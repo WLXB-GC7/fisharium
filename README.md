@@ -102,6 +102,12 @@ node tools/validate-state.mjs fixtures/example.state.v1.json fixtures/example.st
 | `LICENSE` | MIT License（原创代码；第三方素材许可见上） |
 | `tools/` | 构建、校验、测试脚本 |
 
+### 从 GitHub 安装
+
+1. 点本页右上角绿色的 **Code → Download ZIP**，解压。
+2. 在 DSH 打开「插件」页 →「添加插件」→ 选择解压出来的 `fisharium` 文件夹（或用插件管理器 `install_bundle`，target 填这个文件夹的完整路径）。
+3. 启用后，左侧栏出现「鱼境」，点开就是主页。
+
 ## 已知限制（预览版）
 
 - 真实鱼还只有外部适配器这一条路；这个包里没有接任何真实鱼，也没有自动发现、自动映射或一键接入。
