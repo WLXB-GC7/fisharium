@@ -1,0 +1,397 @@
+{
+  "schema": "fisharium.state.v1.2",
+  "capability": "fisharium.state.v1.2",
+  "fish": {
+    "id": "xiaocheng-01",
+    "name": "小澄",
+    "variant": "橙尾"
+  },
+  "generated_at": "2026-12-22T13:00:00+08:00",
+  "source": {
+    "id": "external.xiaocheng",
+    "label": "小澄 · 外部隔离适配器（合成样本 · 非实时）",
+    "kind": "demo"
+  },
+  "brand": {
+    "title": "小澄观测舱",
+    "subtitle": "XIAOCHENG // EXTERNAL ADAPTER",
+    "observer_label": "观测体 07"
+  },
+  "lifetime": {
+    "lived_since": "2026-12-01T09:00:00+08:00",
+    "time_source": "adapter_reported"
+  },
+  "overview": {
+    "strip": [
+      {
+        "key": "working_set",
+        "label": "工作记忆",
+        "value": 63,
+        "unit": "条",
+        "pct": 72
+      },
+      {
+        "key": "context_load",
+        "label": "上下文负荷",
+        "value": 37,
+        "unit": "%",
+        "pct": 37
+      },
+      {
+        "key": "open_loops",
+        "label": "未结线索",
+        "value": 4,
+        "unit": "件"
+      },
+      {
+        "key": "today_replies",
+        "label": "今日回应",
+        "value": 12,
+        "unit": "次"
+      }
+    ],
+    "kpis": [
+      {
+        "key": "valence",
+        "label": "情绪效价",
+        "value": 0.42,
+        "unit": ""
+      },
+      {
+        "key": "memory_items",
+        "label": "记忆条目",
+        "value": 63,
+        "unit": "条"
+      },
+      {
+        "key": "initiatives",
+        "label": "今日主动",
+        "value": 3,
+        "unit": "次"
+      }
+    ]
+  },
+  "readouts": {
+    "bars": [
+      {
+        "key": "energy",
+        "label": "精力",
+        "pct": 82,
+        "tone": "ok"
+      },
+      {
+        "key": "focus",
+        "label": "专注",
+        "pct": 64,
+        "tone": "info"
+      },
+      {
+        "key": "budget",
+        "label": "预算余量",
+        "pct": 71,
+        "tone": "warn"
+      }
+    ],
+    "rows": [
+      {
+        "key": "mood_state",
+        "label": "心情状态",
+        "enum": "active"
+      },
+      {
+        "key": "sleep_state",
+        "label": "睡眠状态",
+        "enum": "awake"
+      },
+      {
+        "key": "mean_strength",
+        "label": "平均强度",
+        "value": 0.57,
+        "unit": "0–1"
+      },
+      {
+        "key": "language_stage",
+        "label": "语言阶段",
+        "enum": "unknown"
+      },
+      {
+        "key": "last_action",
+        "label": "最近动作",
+        "enum": "idle"
+      }
+    ]
+  },
+  "history": {
+    "window_sec": 21600,
+    "series": [
+      {
+        "target_id": "3.4",
+        "metric_key": "valence",
+        "points": [
+          [
+            1797894000,
+            0.43
+          ],
+          [
+            1797895271,
+            0.55
+          ],
+          [
+            1797896541,
+            0.61
+          ],
+          [
+            1797897812,
+            0.61
+          ],
+          [
+            1797899082,
+            0.54
+          ],
+          [
+            1797900353,
+            0.43
+          ],
+          [
+            1797901624,
+            0.3
+          ],
+          [
+            1797902894,
+            0.2
+          ],
+          [
+            1797904165,
+            0.15
+          ],
+          [
+            1797905435,
+            0.17
+          ],
+          [
+            1797906706,
+            0.26
+          ],
+          [
+            1797907976,
+            0.38
+          ],
+          [
+            1797909247,
+            0.5
+          ],
+          [
+            1797910518,
+            0.59
+          ],
+          [
+            1797911788,
+            0.62
+          ],
+          [
+            1797913059,
+            0.58
+          ],
+          [
+            1797914329,
+            0.48
+          ],
+          [
+            1797915600,
+            0.36
+          ]
+        ]
+      },
+      {
+        "target_id": "2.2",
+        "metric_key": "novelty",
+        "points": [
+          [
+            1797894000,
+            0.77
+          ],
+          [
+            1797895662,
+            0.8
+          ],
+          [
+            1797897323,
+            0.75
+          ],
+          [
+            1797898985,
+            0.65
+          ],
+          [
+            1797900646,
+            0.51
+          ],
+          [
+            1797902308,
+            0.39
+          ],
+          [
+            1797903969,
+            0.31
+          ],
+          [
+            1797905631,
+            0.31
+          ],
+          [
+            1797907292,
+            0.37
+          ],
+          [
+            1797908954,
+            0.49
+          ],
+          [
+            1797910615,
+            0.63
+          ],
+          [
+            1797912277,
+            0.74
+          ],
+          [
+            1797913938,
+            0.8
+          ],
+          [
+            1797915600,
+            0.78
+          ]
+        ]
+      },
+      {
+        "target_id": "digestion_reflection",
+        "metric_key": "reflection_cycles",
+        "points": [
+          [
+            1797894000,
+            11.64
+          ],
+          [
+            1797895964,
+            10.23
+          ],
+          [
+            1797897927,
+            8.17
+          ],
+          [
+            1797899891,
+            6.05
+          ],
+          [
+            1797901855,
+            4.51
+          ],
+          [
+            1797903818,
+            4
+          ],
+          [
+            1797905782,
+            4.67
+          ],
+          [
+            1797907745,
+            6.32
+          ],
+          [
+            1797909709,
+            8.47
+          ],
+          [
+            1797911673,
+            10.47
+          ],
+          [
+            1797913636,
+            11.75
+          ],
+          [
+            1797915600,
+            11.92
+          ]
+        ]
+      }
+    ]
+  },
+  "organs": [
+    {
+      "id": "memory_vault",
+      "status": "live",
+      "metrics": [
+        {
+          "key": "episodic_items",
+          "label": "情景条目",
+          "value": 63,
+          "unit": "条"
+        },
+        {
+          "key": "mean_strength",
+          "label": "平均强度",
+          "value": 0.57,
+          "unit": "0–1"
+        }
+      ]
+    },
+    {
+      "id": "affect_modulators",
+      "status": "partial",
+      "metrics": [
+        {
+          "key": "valence",
+          "label": "情绪效价",
+          "value": 0.42,
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "guard_budget_immune",
+      "status": "live",
+      "metrics": [
+        {
+          "key": "budget_headroom",
+          "label": "预算余量",
+          "value": 71,
+          "unit": "%"
+        }
+      ]
+    },
+    {
+      "id": "perception_world",
+      "status": "partial",
+      "metrics": [
+        {
+          "key": "novelty",
+          "label": "新奇度",
+          "value": 0.68,
+          "unit": ""
+        },
+        {
+          "key": "prediction_error",
+          "label": "预测误差",
+          "value": 0.12,
+          "unit": ""
+        }
+      ]
+    },
+    {
+      "id": "digestion_reflection",
+      "status": "partial",
+      "metrics": [
+        {
+          "key": "reflection_cycles",
+          "label": "反思轮次",
+          "value": 9,
+          "unit": "轮"
+        }
+      ]
+    }
+  ]
+}

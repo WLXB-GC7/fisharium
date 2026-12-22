@@ -1,0 +1,47 @@
+{
+  "schema": "fisharium.state.v1.1",
+  "capability": "fisharium.state.v1.1",
+  "fish": {
+    "id": "fisharium-example",
+    "name": "示例鱼 · 小蓝",
+    "variant": "契约样例（非实时）"
+  },
+  "generated_at": "2026-12-22T10:00:00+08:00",
+  "source": {
+    "id": "fixture.example",
+    "label": "示例适配器 · 非实时预览",
+    "kind": "fixture"
+  },
+  "lifetime": {
+    "lived_since": "2026-12-08T09:30:00+08:00",
+    "time_source": "adapter_reported"
+  },
+  "capabilities": {
+    "organs": ["guard_budget_immune", "memory_vault", "affect_modulators", "attention_workspace", "language_cortex", "boundary_privacy", "perception_world", "social_attachment", "action_proactive", "drives_motivation", "plasticity_growth"],
+    "systems": ["S1", "S2", "S3", "S4", "S5", "S6", "S7"]
+  },
+  "organs": [
+    { "id": "guard_budget_immune", "name": "免疫 / 守卫与预算", "status": "live", "source": "fixture.example", "updated_at": "2026-12-22T10:00:00+08:00",
+      "metrics": [
+        { "key": "budget_headroom", "label": "预算余量", "value": 99, "unit": "%", "source": "fixture.example" },
+        { "key": "guard_rules", "label": "守卫规则", "value": 15, "unit": "条", "source": "fixture.example" }
+      ] },
+    { "id": "memory_vault", "name": "记忆库（情景/语义）", "status": "partial", "source": "fixture.example",
+      "metrics": [
+        { "key": "episodic_items", "label": "情景条目", "value": 79, "unit": "条", "source": "fixture.example" },
+        { "key": "mean_strength", "label": "平均强度", "value": 0.68, "unit": "0–1", "source": "fixture.example" }
+      ] },
+    { "id": "affect_modulators", "name": "情绪 / 调质总线", "status": "partial", "source": "fixture.example" },
+    { "id": "attention_workspace", "name": "注意 / 工作空间", "status": "design_only" },
+    { "id": "language_cortex", "name": "语言皮层 / 表达器", "status": "live", "source": "fixture.example",
+      "metrics": [ { "key": "vocabulary", "label": "产出词汇", "value": 0, "unit": "词", "source": "fixture.example" } ] },
+    { "id": "boundary_privacy", "name": "边界 / 隐私与许可", "status": "unavailable", "source": "fixture.example" },
+    { "id": "perception_world", "name": "感知 / 预测与世界模型", "status": "partial", "source": "fixture.example" },
+    { "id": "social_attachment", "name": "社会 / 关系与共同调节", "status": "partial", "source": "fixture.example" },
+    { "id": "action_proactive", "name": "行动 / 克制主动器官", "status": "live", "source": "fixture.example",
+      "metrics": [ { "key": "review_threshold", "label": "复核阈值", "value": 0.62, "unit": "0–1", "source": "fixture.example" } ] },
+    { "id": "drives_motivation", "name": "驱力 / 动机核心", "status": "partial", "source": "fixture.example" },
+    { "id": "plasticity_growth", "name": "发育 / 可塑性与人格演化", "status": "design_only" },
+    { "id": "organic_unknown_sample", "status": "live" }
+  ]
+}

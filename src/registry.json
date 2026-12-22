@@ -1,0 +1,557 @@
+{
+  "schema": "fisharium.registry.v1",
+  "systems": [
+    {
+      "id": "S1",
+      "code": "S1",
+      "name": "生命底盘",
+      "nameEn": "Life support",
+      "tag": "LIFE SUPPORT",
+      "color": "#E0584A",
+      "blurb": "稳态、节律、应激与只读身体接口。所有下游读到的身体，都只是这份快照。",
+      "blurbEn": "Homeostasis, rhythm, stress and a read-only body interface."
+    },
+    {
+      "id": "S2",
+      "code": "S2",
+      "name": "预测与感知",
+      "nameEn": "Prediction & senses",
+      "tag": "PREDICTION & SENSES",
+      "color": "#4FC7B0",
+      "blurb": "从多模态感觉到分层预测编码：它怎样把噪声变成可用的外部。",
+      "blurbEn": "From multimodal sensing to hierarchical predictive coding."
+    },
+    {
+      "id": "S3",
+      "code": "S3",
+      "name": "调制与情感",
+      "nameEn": "Affect & modulation",
+      "tag": "AFFECT & MODULATION",
+      "color": "#E56F9A",
+      "blurb": "调质总线、核心情感、情绪 episode 与慢心境。",
+      "blurbEn": "Modulator bus, core affect, emotion episodes and slow mood."
+    },
+    {
+      "id": "S4",
+      "code": "S4",
+      "name": "注意与意识舞台",
+      "nameEn": "Attention & workspace",
+      "tag": "ATTENTION & WORKSPACE",
+      "color": "#79D7FF",
+      "blurb": "显著性竞争、注意控制、全局工作空间，以及离线模拟与走神。",
+      "blurbEn": "Salience competition, attention control, global workspace, mind-wandering."
+    },
+    {
+      "id": "S5",
+      "code": "S5",
+      "name": "记忆与自我",
+      "nameEn": "Memory & self",
+      "tag": "MEMORY & SELF",
+      "color": "#9B8CE8",
+      "blurb": "工作记忆、情景与语义记忆、遗忘与重放，自我模型与叙事连续性。",
+      "blurbEn": "Working, episodic and semantic memory, forgetting, replay and self-model."
+    },
+    {
+      "id": "S6",
+      "code": "S6",
+      "name": "动机·价值·行动",
+      "nameEn": "Drive, value & action",
+      "tag": "DRIVE · VALUE · ACTION",
+      "color": "#FF8B4D",
+      "blurb": "需求与驱力、奖赏预测、目标承诺、价值权衡与行动选择。",
+      "blurbEn": "Needs and drives, reward prediction, goals, value and action selection."
+    },
+    {
+      "id": "S7",
+      "code": "S7",
+      "name": "社会与成长",
+      "nameEn": "Social & growth",
+      "tag": "SOCIAL & GROWTH",
+      "color": "#E9C46A",
+      "blurb": "依恋与共同调节、心智理论、可塑性、发展、语言与人格慢漂移。",
+      "blurbEn": "Attachment, co-regulation, theory of mind, plasticity, language and growth."
+    }
+  ],
+  "subsystems": [
+    {
+      "id": "1.1",
+      "sys": "S1",
+      "name": "需求向量与资源预算",
+      "tag": "HOMEOSTASIS · RESOURCE LEDGER",
+      "desc": "把身体仿真输出归一化成需求向量，用「报价—承诺—否决」账本决定这一步动作能不能动、能动多少。"
+    },
+    {
+      "id": "1.2",
+      "sys": "S1",
+      "name": "异态预测调节",
+      "tag": "ALLOSTASIS · PREDICTIVE SETPOINT",
+      "desc": "不等到偏差出现才补救：按昼夜节律与当前状态提前抬高或压低设定点，让身体提前调节。"
+    },
+    {
+      "id": "1.3",
+      "sys": "S1",
+      "name": "昼夜节律与睡眠门",
+      "tag": "CIRCADIAN · TWO-PROCESS",
+      "desc": "过程 S（睡意累积）叠在昼夜节律上，经 S 形睡眠门触发入睡；清醒时的小睡窗提供恢复与醒转后反弹。"
+    },
+    {
+      "id": "1.4",
+      "sys": "S1",
+      "name": "应激与异态负荷",
+      "tag": "STRESS · ALLOSTATIC LOAD",
+      "desc": "威胁或持续需求把应激拉高，负荷随应激累积；恢复通道在安全时把负荷拉回基线。"
+    },
+    {
+      "id": "1.5",
+      "sys": "S1",
+      "name": "虚拟身体只读接口",
+      "tag": "READ-ONLY BODY ADAPTER",
+      "desc": "唯一身体入口是只读 BodyObservation：仓库内仿真身体，不接真机、不写硬件。"
+    },
+    {
+      "id": "2.1",
+      "sys": "S2",
+      "name": "多模态感觉编码与特征",
+      "tag": "SENSORY ENCODING",
+      "desc": "把内外刺激编码成统一的感觉特征帧，带自适应增益、习惯化与信号质量。"
+    },
+    {
+      "id": "2.2",
+      "sys": "S2",
+      "name": "分层预测编码",
+      "tag": "HIERARCHICAL PREDICTIVE CODING",
+      "desc": "自上而下预测，自下而上送误差：预测误差 PE 是整套系统最重要的驱动信号之一。"
+    },
+    {
+      "id": "2.3",
+      "sys": "S2",
+      "name": "身体图式与内感受推断",
+      "tag": "INTEROCEPTION · BODY SCHEMA",
+      "desc": "从内脏与身体信号推断当前身体信念（饥饿/疲劳/疼痛/温度应激/安全威胁），并给出自由能代理。"
+    },
+    {
+      "id": "2.4",
+      "sys": "S2",
+      "name": "世界模型与因果",
+      "tag": "WORLD MODEL · CAUSAL",
+      "desc": "统计外部事件（照护者日程等）的转移概率，预测下一刻会发生什么以及有多不确定。"
+    },
+    {
+      "id": "2.5",
+      "sys": "S2",
+      "name": "惊奇、不确定性与新颖性",
+      "tag": "NOVELTY · UNCERTAINTY",
+      "desc": "把预测误差转成新颖性与不确定性信号，为注意竞争与好奇探索提供偏置。"
+    },
+    {
+      "id": "3.1",
+      "sys": "S3",
+      "name": "调质总线",
+      "tag": "MODULATOR BUS",
+      "desc": "DA / NE / OT 三种抽象标量调质经广播改变各模块增益（学习率、探索温度、注意增益、社会显著度等）。"
+    },
+    {
+      "id": "3.2",
+      "sys": "S3",
+      "name": "核心情感与内感受",
+      "tag": "CORE AFFECT",
+      "desc": "把评估、内感受、应激、需求紧迫度与调质合成为效价—唤醒—强度的核心情感状态。"
+    },
+    {
+      "id": "3.3",
+      "sys": "S3",
+      "name": "评估与情绪 episode",
+      "tag": "APPRAISAL · EMOTION EPISODE",
+      "desc": "对事件做相关性、合意性、可控性、紧迫性评估，聚合成有起止、会衰减关闭的情绪 episode。"
+    },
+    {
+      "id": "3.4",
+      "sys": "S3",
+      "name": "心境与情绪调节",
+      "tag": "MOOD · REGULATION",
+      "desc": "心境是与核心情感不同时间尺度的慢变量：低通滤波核心情感，并反向调节负面评估增益。"
+    },
+    {
+      "id": "4.1",
+      "sys": "S4",
+      "name": "显著性竞争",
+      "tag": "SALIENCE COMPETITION",
+      "desc": "每 30 sim s 一拍，多路候选（驱力、预测误差、新颖性、记忆线索等）按显著度竞争进入舞台。"
+    },
+    {
+      "id": "4.2",
+      "sys": "S4",
+      "name": "注意控制",
+      "tag": "ATTENTIONAL CONTROL · INHIBIT GATE",
+      "desc": "注意门控与抑制：低警觉、睡眠或强抑制时把候选压住，不让所有信号都挤上意识舞台。"
+    },
+    {
+      "id": "4.3",
+      "sys": "S4",
+      "name": "全局工作空间",
+      "tag": "GLOBAL WORKSPACE · BROADCAST",
+      "desc": "意识舞台的核心：达到阈值的赢家点燃全局广播（Broadcast），把内容送到全脑各系统。"
+    },
+    {
+      "id": "4.4",
+      "sys": "S4",
+      "name": "元意识与可报告性",
+      "tag": "METACOGNITION · REPORTABILITY",
+      "desc": "对当前舞台内容做元快照，判断哪些内容可被报告/被自己「知道」，形成可报告项计数。"
+    },
+    {
+      "id": "4.5",
+      "sys": "S4",
+      "name": "离线模拟与走神",
+      "tag": "OFFLINE CONSOLIDATION",
+      "desc": "慢时间尺度（睡眠/低负荷）下做离线整合：合并证据、清理开环，不抢在线意识资源。"
+    },
+    {
+      "id": "5.1",
+      "sys": "S5",
+      "name": "工作记忆与情景缓冲",
+      "tag": "WORKING MEMORY",
+      "desc": "容量有限的在线缓冲（K=4 slots）：接住广播内容并交给情景记忆编码，同时为当前意识提供上下文。"
+    },
+    {
+      "id": "5.2",
+      "sys": "S5",
+      "name": "情景记忆",
+      "tag": "EPISODIC MEMORY",
+      "desc": "把有意识的事件编码成带情绪权重的记忆条目；提取时重固化（有冷却），随睡眠/时间衰减并模糊归档。"
+    },
+    {
+      "id": "5.3",
+      "sys": "S5",
+      "name": "语义与程序记忆",
+      "tag": "SEMANTIC · PROCEDURAL",
+      "desc": "语义节点/边从反复共现中形成；程序记忆记录动作技能的成功率、强度与习惯化程度。"
+    },
+    {
+      "id": "5.4",
+      "sys": "S5",
+      "name": "遗忘、睡眠重放与梦",
+      "tag": "FORGETTING · REPLAY",
+      "desc": "遗忘曲线让情景变模糊乃至归档；睡眠门控打开时重放并巩固记忆，提升强度。"
+    },
+    {
+      "id": "5.5",
+      "sys": "S5",
+      "name": "自我模型与元认知",
+      "tag": "SELF-MODEL · AGENCY",
+      "desc": "从自己的动作结果与照护者事件统计「我能做什么、边界在哪」；能力后验用 Beta 分布，能动感来自 AgencyEstimate。"
+    },
+    {
+      "id": "5.6",
+      "sys": "S5",
+      "name": "自传体记忆与叙事连续性",
+      "tag": "AUTOBIOGRAPHICAL NARRATIVE",
+      "desc": "把关键事件串成「我」的经历线：维护叙事节点、检查同时间冲突，计算连贯性。"
+    },
+    {
+      "id": "6.1",
+      "sys": "S6",
+      "name": "需求与驱力",
+      "tag": "DRIVES",
+      "desc": "把需求缺口翻译成八大驱力（能量/睡眠/体温/安全/负荷/好奇/掌控/依恋），按缺口排序生成行动压力。"
+    },
+    {
+      "id": "6.2",
+      "sys": "S6",
+      "name": "奖赏预测与探索",
+      "tag": "RPE · EXPLORE/EXPLOIT",
+      "desc": "用奖赏预测误差 δ 更新价值，并调节探索—利用权衡；当前 RPE 直连增益默认关闭（T-24 评估）。"
+    },
+    {
+      "id": "6.3",
+      "sys": "S6",
+      "name": "目标层级与承诺",
+      "tag": "GOALS · COMMITMENT",
+      "desc": "从高驱动缺口生成目标，承诺值随进展/失败调整，处理冲突与切换。"
+    },
+    {
+      "id": "6.4",
+      "sys": "S6",
+      "name": "价值学习与权衡",
+      "tag": "VALUE LEARNING",
+      "desc": "用可解释的线性价值权重权衡结果、努力、风险与社会收益；权重随经验调整。"
+    },
+    {
+      "id": "6.5",
+      "sys": "S6",
+      "name": "行动选择与能动感",
+      "tag": "ACTION SELECTION · AGENCY",
+      "desc": "softmax 选动作 → 资源账本报价承诺（不足则 veto）→ 发身体 → 看结果算 ok/relieved/能动感。"
+    },
+    {
+      "id": "7.1",
+      "sys": "S7",
+      "name": "照护者/他人模型与依恋",
+      "tag": "ATTACHMENT",
+      "desc": "估计照护者可得性/安全性，形成依恋模式（安全探索、趋近、分离抗议、重聚安抚、陌生人警觉）与探索许可。"
+    },
+    {
+      "id": "7.2",
+      "sys": "S7",
+      "name": "共同调节与社会缓冲",
+      "tag": "CO-REGULATION · SOCIAL BUFFER",
+      "desc": "照护者在场时缓冲压力：降低有效压力增益、提升安抚/同步，形成社会缓冲。"
+    },
+    {
+      "id": "7.3",
+      "sys": "S7",
+      "name": "心智理论与社会学习",
+      "tag": "THEORY OF MIND",
+      "desc": "观察照护者/陌生人的偏好与行为-结果相依性，维护他人偏好与 contingency 摘要。"
+    },
+    {
+      "id": "7.4",
+      "sys": "S7",
+      "name": "可塑性与敏感期",
+      "tag": "PLASTICITY · SENSITIVE WINDOWS",
+      "desc": "不同模块有不同年龄衰减敏感期与经验依赖增益：越早越可塑，经验越多越巩固。"
+    },
+    {
+      "id": "7.5",
+      "sys": "S7",
+      "name": "发展阶段与里程碑",
+      "tag": "MILESTONES",
+      "desc": "13 个成长里程碑（从感觉运动、依恋、因果到双词组合），达成即写入里程碑事件。"
+    },
+    {
+      "id": "7.6",
+      "sys": "S7",
+      "name": "语言习得与内部言语",
+      "tag": "LANGUAGE ACQUISITION",
+      "desc": "照护者语言输入经门控决定 L0→L3 阶段；统计理解词库、产出词与心理词库；当前不接 LLM。"
+    },
+    {
+      "id": "7.7",
+      "sys": "S7",
+      "name": "气质、人格慢漂移与意义",
+      "tag": "TEMPERAMENT · IDENTITY · MEANING",
+      "desc": "气质四维（外倾/负性情感/努力控制/亲和）随长期经验慢漂移；意义生成维护连贯性/目的/显著性。"
+    }
+  ],
+  "regions": {
+    "chest_core": {
+      "zh": "胸腔核心",
+      "en": "Chest core"
+    },
+    "head_voice": {
+      "zh": "头与表达",
+      "en": "Head & voice"
+    },
+    "brain": {
+      "zh": "脑与工作空间",
+      "en": "Brain & workspace"
+    },
+    "gut_memory": {
+      "zh": "肠与记忆",
+      "en": "Gut & memory"
+    },
+    "limbs_action": {
+      "zh": "四肢与行动",
+      "en": "Limbs & action"
+    },
+    "shield_system": {
+      "zh": "盾与边界",
+      "en": "Shield system"
+    },
+    "timeline_growth": {
+      "zh": "时间与成长",
+      "en": "Timeline & growth"
+    }
+  },
+  "organs": [
+    {
+      "id": "clock_rhythm",
+      "name": "昼夜钟 / 节律核",
+      "nameEn": "Clock / circadian core",
+      "region": "chest_core",
+      "covers": [
+        "1.3"
+      ],
+      "blurb": "节律时相、睡眠门与休息窗口。",
+      "blurbEn": "Circadian phase, sleep gate and rest windows."
+    },
+    {
+      "id": "homeostasis_energy",
+      "name": "内感受 / 能量稳态",
+      "nameEn": "Interoception / energy",
+      "region": "chest_core",
+      "covers": [
+        "1.1",
+        "1.2",
+        "1.5",
+        "2.3"
+      ],
+      "blurb": "能量、睡眠压力与身体内感受的稳态约束。",
+      "blurbEn": "Energy, sleep pressure and interoceptive homeostasis."
+    },
+    {
+      "id": "sleep_gate",
+      "name": "睡眠门 / 休息态",
+      "nameEn": "Sleep gate / rest",
+      "region": "chest_core",
+      "covers": [
+        "1.3",
+        "5.4"
+      ],
+      "blurb": "睡眠与安静窗，以及休息时主动行为的门控。",
+      "blurbEn": "Sleep and quiet windows, gating proactive behaviour at rest."
+    },
+    {
+      "id": "perception_world",
+      "name": "感知 / 预测与世界模型",
+      "nameEn": "Perception / world model",
+      "region": "head_voice",
+      "covers": [
+        "2.1",
+        "2.2",
+        "2.4",
+        "2.5"
+      ],
+      "blurb": "感觉编码、预测与世界模型的输入侧。",
+      "blurbEn": "Sensory encoding, prediction and world-model input."
+    },
+    {
+      "id": "affect_modulators",
+      "name": "情绪 / 调质总线",
+      "nameEn": "Affect / modulators",
+      "region": "chest_core",
+      "covers": [
+        "3.1",
+        "3.2",
+        "3.3",
+        "3.4"
+      ],
+      "blurb": "情绪效价、唤醒与调质通道。",
+      "blurbEn": "Valence, arousal and modulator channels."
+    },
+    {
+      "id": "attention_workspace",
+      "name": "注意 / 工作空间",
+      "nameEn": "Attention / workspace",
+      "region": "brain",
+      "covers": [
+        "4.1",
+        "4.2",
+        "4.3"
+      ],
+      "blurb": "显著性竞争、注意控制与全局工作空间。",
+      "blurbEn": "Salience competition, attention control and the global workspace."
+    },
+    {
+      "id": "memory_vault",
+      "name": "记忆库（情景/语义）",
+      "nameEn": "Memory vault",
+      "region": "gut_memory",
+      "covers": [
+        "5.1",
+        "5.2",
+        "5.3"
+      ],
+      "blurb": "情景、语义与程序记忆的存取。",
+      "blurbEn": "Storage and recall of episodic, semantic and procedural memory."
+    },
+    {
+      "id": "digestion_reflection",
+      "name": "消化 / 反思与日结",
+      "nameEn": "Reflection / digestion",
+      "region": "gut_memory",
+      "covers": [
+        "4.5",
+        "5.4",
+        "5.6"
+      ],
+      "blurb": "离线反思、日结与走神。",
+      "blurbEn": "Offline reflection, daily digest and mind-wandering."
+    },
+    {
+      "id": "drives_motivation",
+      "name": "驱力 / 动机核心",
+      "nameEn": "Drives / motivation",
+      "region": "chest_core",
+      "covers": [
+        "6.1",
+        "6.2",
+        "6.3",
+        "6.4"
+      ],
+      "blurb": "好奇、无聊、伸手倾向与目标排程。",
+      "blurbEn": "Curiosity, boredom, reach-out urges and goal scheduling."
+    },
+    {
+      "id": "language_cortex",
+      "name": "语言皮层 / 表达器",
+      "nameEn": "Language cortex",
+      "region": "head_voice",
+      "covers": [
+        "7.6"
+      ],
+      "blurb": "表达、语言与可替换的生成后端。",
+      "blurbEn": "Expression, language and a replaceable generation backend."
+    },
+    {
+      "id": "action_proactive",
+      "name": "行动 / 克制主动器官",
+      "nameEn": "Proactive action",
+      "region": "limbs_action",
+      "covers": [
+        "6.5"
+      ],
+      "blurb": "主动行动的门控与克制。",
+      "blurbEn": "Gating and restraint of proactive action."
+    },
+    {
+      "id": "social_attachment",
+      "name": "社会 / 关系与共同调节",
+      "nameEn": "Social attachment",
+      "region": "head_voice",
+      "covers": [
+        "7.1",
+        "7.2",
+        "7.3"
+      ],
+      "blurb": "依恋、共同调节与社会学习。",
+      "blurbEn": "Attachment, co-regulation and social learning."
+    },
+    {
+      "id": "guard_budget_immune",
+      "name": "免疫 / 守卫与预算",
+      "nameEn": "Guard / budget / immune",
+      "region": "shield_system",
+      "covers": [
+        "1.4",
+        "4.4"
+      ],
+      "blurb": "预算、守卫、熔断与应激负荷。",
+      "blurbEn": "Budget, guards, circuit breakers and allostatic load."
+    },
+    {
+      "id": "boundary_privacy",
+      "name": "边界 / 隐私与许可",
+      "nameEn": "Boundary / privacy",
+      "region": "shield_system",
+      "covers": [
+        "5.5"
+      ],
+      "blurb": "隐私边界、许可与数据隔离。",
+      "blurbEn": "Privacy boundary, permission and data isolation."
+    },
+    {
+      "id": "plasticity_growth",
+      "name": "发育 / 可塑性与人格演化",
+      "nameEn": "Plasticity / growth",
+      "region": "timeline_growth",
+      "covers": [
+        "7.4",
+        "7.5",
+        "7.7"
+      ],
+      "blurb": "可塑性、发展与人格的慢漂移。",
+      "blurbEn": "Plasticity, development and slow personality drift."
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "fisharium.state.v1",
+  "capability": "fisharium.state.v1",
+  "fish": {
+    "id": "fisharium-example",
+    "name": "示例鱼",
+    "variant": "契约样例"
+  },
+  "generated_at": "2026-12-22T00:00:00+08:00",
+  "source": {
+    "id": "fixture.example",
+    "label": "示例适配器 · 仅契约样例，不是真实鱼数据",
+    "kind": "fixture"
+  },
+  "organs": [
+    {
+      "id": "memory_vault",
+      "name": "记忆库（情景/语义）",
+      "status": "partial",
+      "source": "fixture.example",
+      "updated_at": "2026-12-22T00:00:00+08:00",
+      "metrics": [
+        { "key": "episodic_items", "label": "情景条目", "value": 79, "unit": "条", "source": "fixture.example" },
+        { "key": "mean_strength", "label": "平均强度", "value": 0.68, "unit": "0–1", "source": "fixture.example" }
+      ]
+    },
+    {
+      "id": "guard_budget_immune",
+      "name": "免疫 / 守卫与预算",
+      "status": "live",
+      "source": "fixture.example",
+      "metrics": [
+        { "key": "budget_headroom", "label": "预算余量", "value": 99, "unit": "%", "source": "fixture.example" }
+      ]
+    },
+    {
+      "id": "boundary_privacy",
+      "status": "unavailable",
+      "source": "fixture.example"
+    },
+    {
+      "id": "plasticity_growth",
+      "status": "design_only"
+    }
+  ]
+}
