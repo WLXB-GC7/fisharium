@@ -1,5 +1,9 @@
 # 大肥鱼状态面板（预览版） / Fisharium
 
+[![tests](https://github.com/WLXB-GC7/fisharium/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/WLXB-GC7/fisharium/actions/workflows/tests.yml)
+
+**English:** Fisharium is a digital-life Room for DeepSeek Harness — read-only state adapters, a room HUD with director shots and captioned calls. Voice, microphone and camera are optional external bridges; the main plugin makes no network requests. See [installation](#安装) and `optional/` for the local reference bridge.
+
 一个装在 DeepSeek Harness 里的**数字生命房间**。默认首页（有适配器状态时）是 Fisharium Room：大肥鱼住在自己的数字房间里，用大字幕和它视频通话。旧的 7 系统 / 37 小系统 / 15 器官观测面板仍留在源码和「默认模式」里，但不再是默认入口。
 
 **状态只读**：状态数字来自你单独安装的适配器，主包不写鱼、不调用模型、不访问网络。通话/语音/麦克风/摄像头只走你另行安装的 CallProvider / camera 桥（见下）；作者本机的参考桥在 `optional/fisharium-call-lanwei/`，不是通用开箱包。没有适配器时显示中性空态，不铺模板；显式开启「默认模式」才回旧回放 DEMO，缺的数值仍显示 `？`，不会编一份假数据。
