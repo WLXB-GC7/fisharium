@@ -2,21 +2,36 @@
 
 [![tests](https://github.com/WLXB-GC7/fisharium/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/WLXB-GC7/fisharium/actions/workflows/tests.yml)
 
-**English:** Fisharium is a digital-life Room for DeepSeek Harness — read-only state adapters, a room HUD with director shots and captioned calls. Voice, microphone and camera are optional external bridges; the main plugin makes no network requests. See [installation](#安装) and `optional/` for the local reference bridge.
+**English:** Fisharium is a digital-life Room and ABYSS seven-system explorer for DeepSeek Harness — read-only state adapters, a room HUD with director shots and captioned calls. Voice, microphone and camera are optional external bridges; the main plugin makes no network requests. See [installation](#安装) and `optional/` for the local reference bridge.
 
-一个装在 DeepSeek Harness 里的**数字生命房间**。默认首页（有适配器状态时）是 Fisharium Room：大肥鱼住在自己的数字房间里，用大字幕和它视频通话。旧的 7 系统 / 37 小系统 / 15 器官观测面板仍留在源码和「默认模式」里，但不再是默认入口。
+一个装在 DeepSeek Harness 里的**数字生命房间**。默认首页（有适配器状态时）是 Fisharium Room：大肥鱼住在自己的数字房间里，用大字幕和它视频通话。旧的 7 系统 / 37 小系统 / 15 器官观测面板仍留在源码和「经典皮肤」里，但不再是默认入口。
 
-**状态只读**：状态数字来自你单独安装的适配器，主包不写鱼、不调用模型、不访问网络。通话/语音/麦克风/摄像头只走你另行安装的 CallProvider / camera 桥（见下）；作者本机的参考桥在 `optional/fisharium-call-lanwei/`，不是通用开箱包。没有适配器时显示中性空态，不铺模板；显式开启「默认模式」才回旧回放 DEMO，缺的数值仍显示 `？`，不会编一份假数据。
+**状态只读**：状态数字来自你单独安装的适配器，主包不写鱼、不调用模型、不访问网络。通话/语音/麦克风/摄像头只走你另行安装的 CallProvider / camera 桥（见下）；作者本机的参考桥在 `optional/fisharium-call-lanwei/`，不是通用开箱包。没有适配器时显示中性空态，不铺模板；显式开启「经典皮肤」才回旧回放 DEMO，缺的数值仍显示 `？`，不会编一份假数据。
 
-![Fisharium Room 0.26 主页：数字生命房间、大肥鱼、HUD 与通话入口](docs/preview-room-026.webp)
+![Fisharium 0.27 ABYSS 总览：7 个系统的星图](docs/preview-abyss-027.webp)
 
-- 当前版本：**0.26.0 预览版**
+- 当前版本：**0.27.0**
 - GitHub：<https://github.com/WLXB-GC7/fisharium>
 - 引擎：DeepSeek Harness `0.3.0-rc.4` 及以上（`engines.dsh: ^0.3.0-rc.4`）
 - 包名：`@local/fisharium`（bundle id：`fisharium`）
 - Host 端是空 `apply`；Client 端除 React 外无依赖。
+- 变更记录：[CHANGELOG.md](CHANGELOG.md)
 
-## Fisharium Room（0.26.0 默认首页）
+## 0.27.0 · ABYSS / 深潜（新默认）
+
+![Fisharium 0.27 系统核心：记忆与自我](docs/preview-abyss-core-027.webp)
+
+从 Room 的 `↓ 下潜 DIVE`（或按 Enter）开始：短入场 → 7 系统引力透镜总览 → 系统核心 → 子系统详情。
+
+- **键鼠完整可玩**：`1–7` 选择系统 / 子系统，`← →` 切换，`Tab` 移动焦点，`Enter` / 空格确认，`Esc` 返回上一层，`M` 减弱动态；画面上的按钮可以用鼠标直接点击。Room 左上「操作指南」列了同一套快捷键。
+- **7 大系统 / 37 小系统**：每个系统有自己的 ABYSS 核心场；系统核心可看到关联器官、当前指标与历史；没有对应数据时仍如实显示空历史 / 未映射。
+- **旧皮肤还在**：顶栏「经典皮肤」点亮时回到原版 7×37 / 15 器官旧回放，不读适配器、不伪造数值；关掉它即回到新的 ABYSS 默认体验。旧皮肤保留原有布局、HUD 与帧动画，仍可正常切换。
+- **外壳统一**：顶栏、接入页、设置/支持弹层、通话页和详情页标题统一为深蓝 + 冰蓝细线 + 方角控件，内容、按钮顺序与数据契约不变。
+- **手势入口不启用**：0.27 的公开界面只使用键盘和鼠标；手势实验不进入发布包。
+
+## Fisharium Room（0.27.0 默认首页）
+
+![Fisharium Room 0.26 主页：数字生命房间、大肥鱼、HUD 与通话入口](docs/preview-room-026.webp)
 
 - 有 adapter 状态时，首页进入 Room：用户按提示词生成的数字生命房间清板（不是电影截图）、居中放大的大肥鱼、参考图式 HUD。
 - **0.23.0 · reference layout，live state**：沿用 0.17 的 1080×563 参考图字位/白灰细框/码条/暂停块，但所有读数和功能字段来自真实 adapter state：顶栏是 `overview.strip` 的真实项目（例如 `WORKING SET 63条` / `CONTEXT LOAD 37%` / `OPEN LOOPS 4件`），左栏分组是 `OVERVIEW`（strip）、`INNER SIGNAL`（kpis）、`ACTIVE READOUT`（bars）、`TRACE`（rows）；`ALERTS` 是 `result.warnings.length`；右上 `RECOGNITION` 是真实 `SUBJECT`（fish.name）/`SOURCE`（state.source.kind）/`STATE`（READY）/`SYNC`（generated_at）；底部左侧年/月/日来自 `lifetime`，D 右边是现实时钟 `HH:MM:SS`（每秒走）；底部 ratio 来自真实 bars，右侧 memory 字段或 source 来自 state。没有对应值时显示 `？`，不回退参考图假数。
@@ -32,17 +47,17 @@
 - **底部几何 / 24 小时进度条**：白条已挪到屏幕最底端（不再被画布上下留白顶起来）；白条是 24 小时进度条，明亮填充宽度 = 当前本地时间占 24h 的比例，每秒更新，带 `role=progressbar`。底部数据块上移到白条上方（含参考图那条细白分隔线），时间整体左移 7px 去掉暂停块后多余空隙。
 - **0.20.0 窗口模式修复·三层响应式**：不再用一整张 1080×563 画布“硬撑满高”。现在 `.fh-ref-canvas`（顶栏、左栏、摄像头/识别）**贴住 Room 顶端**用宽度算比例（`s=min(w/1080,h/563)`），`.fh-ref-bottomcanvas`（分隔线/暂停块/生活时长/ratio）**单独贴住屏幕底部并在进度条上方**，`.fh-room-daybar` 固定在屏幕 `bottom:0`。中间多出的/不足的高度由背景吸收，不再把顶部推离；删掉 1080/1050px 下隐藏 HUD 的旧规则，小窗口是等比缩小而不是消失。1415×887 窗口与 1920 全屏都检查过，顶部和最底部均贴住，无互相遮挡。
 - 已移除 `room-ref-memory-map.png` 和所有 `roomRefMap` 引用；背景和大肥鱼已去色成灰阶/白灰。
-- 默认主页**不展示** 7 系统 / 15 器官 / 动态 anatomy。这些旧的观察、开关和数据仍留在源码以及「默认模式」回退里，adapter 契约不因此改变。
+- 默认主页**不展示** 7 系统 / 15 器官 / 动态 anatomy。这些旧的观察、开关和数据仍留在源码以及「经典皮肤」回退里，adapter 契约不因此改变。
 - 0.15.0 新素材：`assets/media/room-yaya.webp`（数字房间清板）、`assets/media/pet-idleBreath.webm`（待机呼吸、眨眼、轻歪头）、`assets/media/pet-listen.webm`（看镜头、歪头、轻点头）。后两条由用户按 `docs/ROOM_PROMPTS.md` 用图生视频生成，经 chroma key / despill 做成透明 VP9-alpha（1280×720，24fps，10s）。
 - Room 的 0.22 Director 使用 `idleBreath`（全身）、`approach_01`、`withdraw_01`、`bust_idle_01`、`bust_listen_01`、`bust_speak_01`、`bust_teary_01`。更早的 `listen`、8 段 dsh-pet HD 素材和 `usePetClips` A/B 双视频切换还在（旧舞台/回退用）。播放顺序由 `roomDirector`（full / approach / bust / withdraw）与真实 call 状态驱动：`onLiveSubtitle` 带 `connected/phase/role/ts`。`prefers-reduced-motion` 或暂停块会停视频和 CSS transition。
 - 来源说明：`assets/licenses/fisharium-room-2026-12-23.md`。素材不是从电影截图抠的，也没有图丫丫的脸或演员 likeness。
 - 公开来源参考过：1905 美术访谈（对称房间、双床、双门、桌、竖线、时间切片），科学顾问访谈（70 年、37℃），NGA / 小红书影迷对参数区 / 倒计时的观察；这些只作为设计方向，不把影迷复刻当官方 UI 规范。
 
-## 旧主舞台（默认模式 / 回退）
+## 旧主舞台（经典皮肤 / 回退）
 
 - 原站样式的蓝黑 HUD：550W 环、实景房间、大胶囊舱、7 系统 dock、生活时长和原站动作片段。
 - 8 段 dsh-pet 1600×900 动作（idle、seek、wave、sleep、happy、eat、explore、uneasy），双视频淡入；支持 `prefers-reduced-motion`、页面隐藏时暂停、手动暂停动效。
-- **默认模式**：顶栏一键切换。开着时不读任何适配器，回到大肥鱼旧回放；所有带数字的值都显示 `？`，进度条 0 宽。状态存在本机 `localStorage`。
+- **经典皮肤**：顶栏一键切换。开着时不读任何适配器，回到大肥鱼旧回放；所有带数字的值都显示 `？`，进度条 0 宽。状态存在本机 `localStorage`。
 - 顶栏的「接入你的鱼」是一页给 DSH / 其他 agent 的接入提示词：按你的养鱼方式（已有 DSH 适配器 / 本地 JSON 文件 / HTTP API 等）选一张卡，再点「复制这段话」。`file` 和 `api` 两种方式要先让 DSH 写一层只读适配器；在那之前页面不会把它们说成已支持。**接状态只做状态**——页面下方的「声音、麦克风、摄像头是另外的桥」明确说明这几项是可选 provider / camera bridge，不会随状态适配器自动启用；四段 prompt 也都要求不要顺带安装/调用这些桥。
 - 单点流光：一次只有一个 2.5px 的边光。主页是暖红色，7 个系统页各用对应系统色；鼠标停在某个按钮或小系统卡上时它跟过去。它只描边，不填按钮，不染文字。
 - 全屏：全屏时点系统页不会退出全屏，按 Esc 才退出。
@@ -72,14 +87,14 @@
 - **语音输出**：CallProvider 声明 `audioOut:true`，用 `session.emit("audio", {blob})` 交给 Fisharium 的 `<audio>` 播放；TTS 或原生语音由 provider 负责。主包不带 TTS、不存音频、不碰 key。蓝尾参考桥用 Breeze Blue，并把她的原生 voice-only 回复转成原声播放 + 本机 ASR 字幕。
 - **麦克风输入**：`capabilities.audioIn:true`，可选 `pushToTalk:true` + `beginTalk()`/`endTalk()`。声明 pushToTalk 时，「接通」不请求麦克风；用户点「说话」才由 provider 请求，`说完` 结束后录音送自己的 ASR，再用 `sendText` 写回同一个会话。接口/清理规则见 `CALL_CONTRACT.md`。主包本身没有录音器。
 - **摄像头在场感**：可选 `provider.camera` bridge（`subscribe` / `snapshot` / `start` / `stop`）。DSH 主窗口的 Electron 权限只允许麦克风，直接 `getUserMedia({video})` 会被拒 `NotAllowedError`；作者参考桥按需起本机 Python/OpenCV helper，输出本机预览与 `presence.visible/nearness/light/motion/centered`，Fisharium 据此调整 HUD 和 Director 的远近。画面默认只在本机，不发给 AstrBot，不上传。
-- **作者的蓝尾参考桥**：`optional/fisharium-call-lanwei/`，依赖 AstrBot/8899、SenseVoice/8898、ffmpeg、带 OpenCV 的 Python（模型见其 `tools/models/`）、Breeze Blue 配置及本机路径；**不是通用一键包**。它跑在这里是因为本机已经有这些服务。别人要用，请先读 `optional/fisharium-call-lanwei/README.md`，自己改地址/路径/服务并把 key 留在本机凭据/环境变量里。没有装、没配或服务没开时，界面显示未接入/阻塞/失败，不会假拨号、不会伪造视频或数据。装不了桥，状态面板和「默认模式」仍能正常用。
+- **作者的蓝尾参考桥**：`optional/fisharium-call-lanwei/`，依赖 AstrBot/8899、SenseVoice/8898、ffmpeg、带 OpenCV 的 Python（模型见其 `tools/models/`）、Breeze Blue 配置及本机路径；**不是通用一键包**。它跑在这里是因为本机已经有这些服务。别人要用，请先读 `optional/fisharium-call-lanwei/README.md`，自己改地址/路径/服务并把 key 留在本机凭据/环境变量里。没有装、没配或服务没开时，界面显示未接入/阻塞/失败，不会假拨号、不会伪造视频或数据。装不了桥，状态面板和「经典皮肤」仍能正常用。
 
 ## 接入你的鱼
 
 本包**原生支持**两种东西：
 
 1. 在 `window.Fisharium` 上注册的外部适配器（其它 DSH 插件）。
-2. 默认模式 / 内置示例（只是看界面；内置示例是合成样例，不是真鱼）。
+2. 经典皮肤 / 内置示例（只是看界面；内置示例是合成样例，不是真鱼）。
 
 文件、HTTP API、SSE、MQTT 这几种，需要先让 DSH 按「接入你的鱼」里的提示词写一个只读适配器。适配器可以注册 `fisharium.state.v1`、`v1.1`、`v1.2` 或 v2；新鱼推荐 `fisharium.state.v2`（见上），旧 adapter 什么都不用改。最小形状（旧 v1/v1.2 路径）：
 
@@ -125,7 +140,7 @@ const unregister = window.Fisharium.registerAdapter({
 - 插件本身没有 `fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource`，没有 iframe，没有远程 URL。
 - 没有 Host 端文件读取/网络接口；Host 的 `apply` 是空的。
 - 只读 `window.Fisharium` 适配器 hub 里的状态；没有适配器就读不到任何鱼的数据。
-- 设置、默认模式、背景图选项存在本机浏览器 `localStorage`（`fisharium.settings.v1`、`fh_default_mode`、`fisharium.bgimage.v1`）。本地背景图片只存在自己的浏览器里，不上传。
+- 设置、经典皮肤、背景图选项存在本机浏览器 `localStorage`（`fisharium.settings.v1`、`fh_default_mode`、`fisharium.bgimage.v1`）。本地背景图片只存在自己的浏览器里，不上传。
 - 状态文档只接受白名单字段，拒绝原始文本、HTML、URL、CSS、任意颜色和自定义器官。
 - 「支持开发者」弹层里有一张随包附带的微信收款码图，只有点了才显示，可在设置里永久隐藏。没有支付回调、没有统计。
 - 你安装的第三方适配器/通话 provider/摄像头桥可能有自己的文件/网络/设备权限行为；那属于它们自己的隐私边界，不是这个面板做的。可选蓝尾参考桥只在本机调用 8899/8898/Breeze/本机摄像头 helper；不要把 API key 写进 client、状态文档、prompt、截图或日志。
@@ -144,6 +159,7 @@ const unregister = window.Fisharium.registerAdapter({
 node tools/build-client.mjs    # src/ → client.js
 node --check client.js
 node tools/test.mjs            # 当前 903 / 0
+node tools/test-pelagic.mjs    # 当前 19 项导航 / 引导检查
 node tools/validate-state.mjs fixtures/example.state.v1.json fixtures/example.state.json fixtures/example.state.v1.2.json
 ```
 
@@ -155,7 +171,7 @@ node tools/validate-state.mjs fixtures/example.state.v1.json fixtures/example.st
 | --- | --- |
 | `client.js` | 已构建的 Client（单文件，包含样式、资产和词典） |
 | `index.js`、`cordis.patch.yml`、`package.json` | bundle 清单，Host `apply` 为空 |
-| `src/` | `client-template.js`、`styles.css`、`dictionary.json`、`registry.json`、`validator.js`、`origin/` 作用域化原站 CSS |
+| `src/` | `client-template.js`、`styles.css`、`dictionary.json`、`registry.json`、`validator.js`、`pelagic.js`、`origin/` 作用域化原站 CSS |
 | `locale/`、`docs/`、`icon.svg` | 插件列表文案、详情页和图标 |
 | `assets/media/`、`assets/licenses/` | 8 段动作、房间图、二维码与第三方许可 |
 | `fixtures/` | v1 / v1.1 / v1.2 旧样例 + v2 dynamic / legacy_15 样例 |
@@ -163,15 +179,16 @@ node tools/validate-state.mjs fixtures/example.state.v1.json fixtures/example.st
 | `CALL_CONTRACT.md` | CallProvider `fisharium.call.v1` 契约（含 pushToTalk / notice）与清理规则 |
 | `optional/fisharium-call-lanwei/` | 作者本机的蓝尾参考桥：真实会话/语音/麦克风/摄像头；依赖外部服务，非通用包 |
 | `LICENSE` | MIT License（原创代码；第三方素材许可见上） |
-| `tools/` | 构建、校验、测试脚本 |
+| `tools/` | 构建、校验、测试脚本（含 `test-pelagic.mjs` 的 ABYSS 导航检查） |
+| `CHANGELOG.md` | 版本变更记录 |
 
 ## 常见问题（先看这里）
 
 - **页面正常，但没有声音 / 没有麦克风按钮 / 摄像头报错**：主包只有 UI。语音输出、麦克风输入、摄像头分别要 `audioOut:true` 的 CallProvider、`pushToTalk:true` 的 provider，或 `provider.camera` 桥；见上面「声音、麦克风、摄像头：可选桥」和 `optional/README.md`。没装或没配好时保持状态面板可用，不要硬装。
 - **通话显示未接入 provider，或接通蓝尾失败**：`optional/fisharium-call-lanwei` 只连作者本机的 8899 聊天/AstrBot、8898 SenseVoice、Breeze 配置、ffmpeg、带 cv2 的 Python；先确认这些真的在运行且路径正确。它不会自己改服务，也不会发送「假接通」。
 - **摄像头显示 CAMERA BLOCKED / CAMERA DENIED**：DSH 主窗口的权限会拒绝直接 `getUserMedia({video})`；参考 helper 使用本机 Python + OpenCV + YuNet。检查 Python/cv2、模型文件、端口 8896 是否被占、摄像头是否被别的程序占用；再点一次 `ENABLE CAMERA`。如果参考桥没装，这个按钮当然不会工作。
-- **「接入你的鱼」后数字还是旧演示**：关掉顶栏「默认模式」，确认来源 chip 是你的 adapter；`file`/`api` 需要按页面提示词让 DSH 写只读适配器。提示词只接状态，**不会**顺带接语音/麦克风/摄像头桥。
-- **只想先看界面**：打开「默认模式」或设置里的内置示例；数字显示 `？`，不读真实鱼，也不会请求麦克风/摄像头或接通话。
+- **「接入你的鱼」后数字还是旧演示**：关掉顶栏「经典皮肤」，确认来源 chip 是你的 adapter；`file`/`api` 需要按页面提示词让 DSH 写只读适配器。提示词只接状态，**不会**顺带接语音/麦克风/摄像头桥。
+- **只想先看界面**：打开「经典皮肤」或设置里的内置示例；数字显示 `？`，不读真实鱼，也不会请求麦克风/摄像头或接通话。
 
 ## 已知限制（预览版）
 
@@ -179,5 +196,6 @@ node tools/validate-state.mjs fixtures/example.state.v1.json fixtures/example.st
 - 小系统的图表 v1：只有直系 history 折线和百分比 gauge。没有这两类数据的卡就只显示数字或 `？`。
 - 子系统详情、器官详情仍是较早的 `fh-*` 详情样式，没有逐像素复刻原站。
 - 仅在 DSH 桌面端的 1920×1032 和 1440×900 窗口实测；更窄的窗口没测，不是手机版。
+- 手势交互不在 0.27 的公开界面；要恢复实验需要另行接入和验证，不在本版本的发布范围。
 - 接口和视觉都可能在正式版前改。
 - 主包不内置 TTS、ASR、摄像头检测或真实鱼的 adapter；`optional/fisharium-call-lanwei` 是作者本机参考桥（Windows 路径/AstrBot/8899/8898/Python OpenCV/Breeze），其他机器要改环境后再试。没配好时相关控件会明确失败/禁用。

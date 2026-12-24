@@ -1277,3 +1277,118 @@
 .fh-root .fh-connect-extra li{position:relative;padding:8px 10px 8px 28px;border:1px solid rgba(198,213,226,.14);background:rgba(8,10,12,.62);font-size:11px;line-height:1.55;color:rgba(214,225,234,.82)}
 .fh-root .fh-connect-extra li::before{content:"";position:absolute;left:11px;top:15px;width:5px;height:5px;border:1px solid #8ebfdd;transform:rotate(45deg)}
 .fh-root .fh-connect-extra .fh-connect-extra-own{margin-top:0;color:rgba(255,194,176,.78)}
+
+/* PELAGIC • keep the right column clear even with CALL expanded */
+.fh-root .fh-room-reference::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(90deg,#08131f55,transparent 32%,transparent 70%,#09111a52),linear-gradient(0deg,#070a1359,transparent 26%,transparent 82%,#1018294f);box-shadow:inset 0 0 90px #090e172b}
+.fh-root .fh-room-reference .fh-ref-left{border-left:1px solid #c4f0ff50;padding-left:6px;background:linear-gradient(90deg,#08142540,transparent)}
+.fh-root .fh-room-reference .fh-ref-top{border-color:#f1eee59a;background:linear-gradient(#081423b0,#0b131829)}
+.fh-root .fh-dive-tools{position:absolute;left:6.3%;top:2.1%;z-index:10;display:flex;gap:.55vw;align-items:center}
+.fh-root .fh-dive-tools button,.fh-root .fh-dive-help button{cursor:pointer;letter-spacing:.09em;color:#f1eee5;font:600 clamp(11px,.82vw,18px) Consolas,"Microsoft YaHei";border:1px solid #f1eee560;padding:.43em .76em;background:#0d141aae}
+.fh-root .fh-dive-tools button:first-child{border-color:#f99b6eaa;box-shadow:inset 3px 0 #ff613a;background:linear-gradient(90deg,#cb492b var(--charge,0%),#1d1917db 0)}
+.fh-root .fh-dive-tools button:hover,.fh-root .fh-dive-help button:hover{color:#ffae87;border-color:#ff693f}
+.fh-root .fh-dive-tools button:disabled,.fh-root .fh-dive-help button:disabled{opacity:.48;cursor:not-allowed}
+.fh-root .fh-pelagic{position:absolute;display:none;inset:0;width:100%;height:100%;z-index:35;outline:none}
+.fh-root .fh-dive-help{position:absolute;top:10%;left:5%;max-height:77%;overflow:auto;z-index:32;background:#0d1217f7;color:#f1eee5;border-top:3px solid #ff693f;padding:28px;width:min(380px,65%);box-shadow:0 20px 65px #0008;font:15px/1.65 "Microsoft YaHei"}
+.fh-root .fh-dive-help small{color:#ff9169;letter-spacing:3px}
+.fh-root .fh-dive-help button:first-child{float:right}
+.fh-root .fh-dive-help p{border-top:1px solid #ffffff21;margin:0;padding:7px 0}
+
+/* R4 shell pass: carry the ABYSS instrument-panel language into the host topbar.
+   Layout, labels, order and functionality are unchanged. */
+.fh-root .fh-top{position:relative;min-height:52px;color:#e7f7ff;background:linear-gradient(90deg,#020b13f7,#04131df2 46%,#030a11f7);border-bottom:1px solid #8aefff2e;box-shadow:inset 0 -26px 30px -30px #6bd4ff55}
+.fh-root .fh-top::after{content:"";position:absolute;left:18px;right:18px;bottom:-1px;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,#8aefff80 18%,#8aefff1a 80%,transparent)}
+.fh-root .fh-brand{gap:10px}
+.fh-root .fh-brand-mark{width:22px;height:22px;color:#8aefff;filter:drop-shadow(0 0 5px #63d8ff38)}
+.fh-root .fh-brand-title{font-family:var(--fh-mono,"Consolas"),"Microsoft YaHei";letter-spacing:.09em;color:#effbff}
+.fh-root .fh-brand-sub{font-family:var(--fh-mono,"Consolas"),"Microsoft YaHei";letter-spacing:.08em;color:#9cb8c8b8}
+.fh-root .fh-crumbs{gap:4px}
+.fh-root .fh-crumb{border-radius:2px;padding:4px 8px;font-family:var(--fh-mono,"Consolas"),"Microsoft YaHei";font-size:11px;letter-spacing:.055em;color:#b7d4e3a6}
+.fh-root .fh-crumb:hover{color:#ffd4ba;background:#ff8e5a14}
+.fh-root .fh-crumb[aria-current="page"]{color:#f1fcff;font-weight:600}
+.fh-root .fh-crumb-sep{color:#8aefff59;font-family:var(--fh-mono,"Consolas"),monospace;font-size:10px}
+.fh-root .fh-top-meta{gap:6px}
+.fh-root .fh-topbtn,.fh-root .fh-adapter-select{min-height:28px;border-radius:2px;padding:5px 10px;border:1px solid #8fd2ed33;background:#04101ace;color:#cfe9f5;font-family:var(--fh-mono,"Consolas"),"Microsoft YaHei";font-size:11px;font-weight:600;letter-spacing:.065em;transition:color .16s,border-color .16s,background-color .16s}
+.fh-root .fh-topbtn:hover{border-color:#8aefff8c;background:#0a202ddb;color:#fff}
+.fh-root .fh-topbtn.fh-mode-btn[aria-pressed="true"]{border-color:#ff9a648c !important;background:#2b170fcc !important;color:#ffe0ca !important}
+.fh-root .fh-src{max-width:320px;padding:5px 9px;border-radius:2px;border-color:#8fd2ed33;background:#030c138c;color:#bedee8b8;font-family:var(--fh-mono,"Consolas"),"Microsoft YaHei";font-size:10px;letter-spacing:.03em}
+.fh-root .fh-src-dot{width:5px;height:5px}
+.fh-root .fh-adapter-select{max-width:210px;background-color:#05131d;color:#dff6ff}
+.fh-root .fh-adapter-select option{background:#06121b;color:#dff6ff}
+
+/* R8 connect pass: replace the old carbon-stripe surface with ABYSS glass/navy,
+   square the controls and lift the body type for legibility. Markup untouched. */
+.fh-root .fh-connect-view{background-color:#02070e !important;background-image:radial-gradient(ellipse 72% 58% at 50% -6%,#2b8fbe2e,transparent 64%),radial-gradient(ellipse 30% 46% at 99% 62%,#ff62351c,transparent 68%),linear-gradient(180deg,#02070e 0%,#030b13 56%,#02060b 100%) !important;background-size:auto !important}
+.fh-root .fh-connect-view::before{background:linear-gradient(90deg,transparent,#8aefff6b 22%,#ff8b593d 58%,transparent) !important}
+.fh-root .fh-connect-view .fh-kicker{color:#8aefff9c;letter-spacing:.15em}
+.fh-root .fh-connect-view .fh-code{border-color:#ff996480;background:#2a130e7a;color:#ffc5a6}
+.fh-root .fh-connect-view .fh-dtitle{font-family:Arial,"Microsoft YaHei",sans-serif;letter-spacing:.025em;line-height:1.12;color:#f1fcff;text-shadow:0 0 32px #64d7ff1f}
+.fh-root .fh-connect-view .fh-dsub{max-width:78ch;color:#bcd5e3e6}
+.fh-root .fh-connect-view .fh-dactions{gap:7px}
+.fh-root .fh-connect-view .fh-btn{border-radius:2px;padding:7px 13px;border-color:#8fd2ed3d;background:#04111bcc;color:#d3ecf5;font-family:var(--fh-mono,"Consolas"),"Microsoft YaHei";font-size:11px;font-weight:600;letter-spacing:.07em}
+.fh-root .fh-connect-view .fh-btn:hover{border-color:#8aefff9e;background:#0a2637dd;color:#fff}
+.fh-root .fh-connect-view .fh-btn-primary{border-color:#ff996480;background:linear-gradient(90deg,#9b3922c7,#2d1712c7);color:#ffe5d8}
+.fh-root .fh-connect-view .fh-btn-primary:hover{border-color:#ffb18a;background:linear-gradient(90deg,#b2482fe0,#3b1d15d9)}
+.fh-root .fh-connect-view .fh-connect-pill{border-radius:2px;border-color:#8fd2ed33;background:#04101ab8;color:#b8d5e3;font-size:10px;letter-spacing:.055em}
+.fh-root .fh-connect-view .fh-connect-pill[data-on="true"]{border-color:#8aefff75;color:#ecfaff}
+.fh-root .fh-connect-view .fh-connect-adapters{color:#9cb6c499}
+.fh-root .fh-connect-view .fh-connect-section-head h2,.fh-root .fh-connect-view .fh-connect-guide h2,.fh-root .fh-connect-view .fh-connect-md-head h2,.fh-root .fh-connect-view .fh-connect-extra h2{color:#e8f8ff;font-weight:600;letter-spacing:.035em}
+.fh-root .fh-connect-view .fh-connect-section-head p{color:#9fb7c5c7;font-size:11.5px;line-height:1.6}
+.fh-root .fh-connect-view .fh-connect-method{border-radius:2px;border-color:#8fd2ed29;background:linear-gradient(145deg,#071521e6,#03090ff2);color:#d9eef8;transition:border-color .16s,background-color .16s}
+.fh-root .fh-connect-view .fh-connect-method:hover{border-color:#8aefff80;background:linear-gradient(145deg,#0a1d2be8,#040d15f5)}
+.fh-root .fh-connect-view .fh-connect-method.on{border-color:#8aefffbf;background:linear-gradient(145deg,#0a2636e8,#04121cf5);box-shadow:0 0 0 1px #8aefff1f,inset 0 0 22px #0b90bd1c}
+.fh-root .fh-connect-view .fh-connect-method-top b{font-size:13px;font-weight:600;color:#e7f7ff}
+.fh-root .fh-connect-view .fh-connect-method-top em{color:#8fb4c7a6;font-size:9px;letter-spacing:.06em}
+.fh-root .fh-connect-view .fh-connect-method-desc{color:#c3d9e6cc;font-size:11.5px;line-height:1.6}
+.fh-root .fh-connect-view .fh-connect-guide{margin-top:18px}
+.fh-root .fh-connect-view .fh-connect-guide li{border-radius:2px;border-color:#8fd2ed24;background:#030b1375;color:#bed4e1d9;font-size:12px;line-height:1.6}
+.fh-root .fh-connect-view .fh-connect-guide li::before{color:#ff9b6a;font-size:10px}
+.fh-root .fh-connect-view .fh-connect-extra{border-color:#ff9b6a38;background:#040b12d9}
+.fh-root .fh-connect-view .fh-connect-extra p{color:#b7ccd9d1;font-size:11.5px;line-height:1.65}
+.fh-root .fh-connect-view .fh-connect-extra li{border-color:#8fd2ed1f;background:#0208107d;color:#c1d5e0d9;font-size:12px;line-height:1.6}
+.fh-root .fh-connect-view .fh-connect-extra li::before{border-color:#ffab7d}
+.fh-root .fh-connect-view .fh-connect-extra .fh-connect-extra-own{color:#ffb596bd}
+.fh-root .fh-connect-view .fh-connect-md{border-radius:2px;border-color:#8fd2ed33;background:#020810d1}
+.fh-root .fh-connect-view .fh-connect-md-head{border-bottom-color:#8fd2ed24}
+.fh-root .fh-connect-view .fh-connect-md-hint{color:#8fa9b88a}
+.fh-root .fh-connect-view .fh-connect-prompt-note{color:#95adbdad;font-size:10.5px}
+.fh-root .fh-connect-view .fh-connect-prompt{color:#cce3f0;font-size:11.5px;line-height:1.7}
+.fh-root .fh-connect-view .fh-connect-copy-fail{color:#ffad9c}
+
+/* R8 popover pass: settings/support used the light host overlay and read as a
+   different product. Give the shared popover the same dark ABYSS instrument
+   surface, with clearer labels and squarer controls. Controls untouched. */
+.fh-root .fh-pop-scrim{background:#01050a66}
+.fh-root .fh-pop{top:58px;right:18px;border-radius:2px;padding:16px 17px 14px;background:linear-gradient(160deg,#06131ef7,#030a11fa);color:#dcecf5;border:1px solid #8aefff4f;box-shadow:0 24px 64px #000a,inset 0 0 28px #0b7ba80f;scrollbar-color:#2c5368 #04101a}
+.fh-root .fh-pop-head{margin-bottom:12px}
+.fh-root .fh-pop-head h2{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:15px;font-weight:600;letter-spacing:.06em;color:#effbff}
+.fh-root .fh-pop-close,.fh-root .fh-pop-btn{min-height:27px;border-radius:2px;padding:4px 10px;border:1px solid #8fd2ed3d;background:#04111bcc;color:#cfe9f5;font-family:var(--fh-mono,"Consolas"),"Microsoft YaHei";font-size:11px;font-weight:600;letter-spacing:.055em}
+.fh-root .fh-pop-close{background:transparent;color:#a7c3d3}
+.fh-root .fh-pop-close:hover,.fh-root .fh-pop-btn:hover{border-color:#8aefff99;background:#0a2637dd;color:#fff}
+.fh-root .fh-pop-group{border-top-color:#8aefff24}
+.fh-root .fh-pop-group h3{margin-bottom:8px;color:#8aefffbb;font-family:var(--fh-mono,"Consolas"),"Microsoft YaHei";font-size:11px;font-weight:600;letter-spacing:.11em}
+.fh-root .fh-radio,.fh-root .fh-check{padding:6px 0}
+.fh-root .fh-radio input,.fh-root .fh-check input{accent-color:#ff9b6a}
+.fh-root .fh-radio b,.fh-root .fh-check b{color:#d8edf8;font-size:12px;font-weight:600}
+.fh-root .fh-radio em,.fh-root .fh-check em{color:#94afc0;font-size:11px;line-height:1.6}
+.fh-root .fh-range{color:#93afc1;font-size:11px}
+.fh-root .fh-range input{accent-color:#ff9b6a}
+.fh-root .fh-pop-note{color:#8fa9b9;font-size:10.5px}
+.fh-root .fh-pop-error{color:#ffad9c}
+.fh-root .fh-pop-foot{border-top-color:#8aefff24}
+.fh-root .fh-bgthumb{border-radius:2px;border-color:#8fd2ed33}
+.fh-root .fh-support-copy{color:#c8dcea;font-size:12px;line-height:1.8}
+.fh-root .fh-qr{border-radius:2px;border-color:#8fd2ed24;background:#020b12a6}
+.fh-root .fh-qr-box{border-radius:2px;border-color:#ff9b6a80;color:#ffb796}
+
+/* R8 detail pass: all detail pages (including Call) use the ABYSS display sans
+   and darker squared actions, so no screen falls back to the old serif/blue skin. */
+.fh-root .fh-dtitle{font-family:Arial,"Microsoft YaHei",sans-serif;letter-spacing:.025em;line-height:1.12;color:#f1fcff;text-shadow:0 0 32px #64d7ff1f}
+.fh-root .fh-btn{border-radius:2px;padding:7px 13px;border-color:#8fd2ed3d;background:#04111bcc;color:#d3ecf5;font-family:var(--fh-mono,"Consolas"),"Microsoft YaHei";font-size:11px;font-weight:600;letter-spacing:.07em}
+.fh-root .fh-btn:hover{border-color:#8aefff9e;background:#0a2637dd;color:#fff}
+.fh-root .fh-btn-primary{border-color:#ff996480;background:linear-gradient(90deg,#9b3922c7,#2d1712c7);color:#ffe5d8}
+.fh-root .fh-btn-primary:hover{border-color:#ffb18a;background:linear-gradient(90deg,#b2482fe0,#3b1d15d9)}
+.fh-root .fh-call-view .fh-dsub{color:#bcd5e3e6}
+.fh-root .fh-call-headline{border-radius:2px;border-color:#8fd2ed38;background:linear-gradient(135deg,#061825ed,#020911f5)}
+.fh-root .fh-call-btn{border-radius:2px;border-color:#8fd2ed3d;background:#04111bcc;color:#cfe9f5}
+.fh-root .fh-call-btn:hover:not(:disabled){border-color:#8aefff99;background:#0a2637dd}
+.fh-root .fh-call-status,.fh-root .fh-call-peer-tag,.fh-root .fh-call-peer-state{border-radius:2px}

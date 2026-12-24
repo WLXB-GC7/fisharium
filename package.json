@@ -1,6 +1,6 @@
 {
   "name": "@local/fisharium",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "private": true,
   "description": "大肥鱼状态面板 / Fisharium — 装在 DeepSeek Harness 里的数字生命房间：只读状态适配器、Room HUD、导演分镜、字幕、可选通话/语音/麦克风/摄像头桥。",
   "type": "module",
@@ -21,6 +21,7 @@
     "fixtures",
     "tools",
     "README.md",
+    "CHANGELOG.md",
     "STATE_CONTRACT.md",
     "LICENSE",
     "CALL_CONTRACT.md",

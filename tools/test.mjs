@@ -45,7 +45,7 @@ for (const lang of ['en', 'zh']) {
   check(typeof loc.meta.description === 'string' && loc.meta.description.length > 60, `${lang} meta.description is substantive`)
   check(typeof loc.meta.detail === 'string' && file(loc.meta.detail), `${lang} meta.detail resolves to an existing document`)
   const detail = read(loc.meta.detail).trim().split(/\r?\n/)
-  check(detail.length > 4 && /^!\[[^\]]+\]\(preview-room-026\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current Room preview and explains optional bridges`)
+  check(detail.length > 4 && /^!\[[^\]]+\]\(preview-abyss-027\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current ABYSS preview and explains optional bridges`)
 }
 const enDesc = json('locale/en.json').meta.description
 check(/window\.Fisharium\.registerAdapter/.test(enDesc) && /prefers-reduced-motion/.test(enDesc), 'description states adapter seam and motion behaviour')
@@ -199,7 +199,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.26.0', 'package version bumped to 0.26.0 for local camera presence');
+check(pkg.version === '0.27.0', 'package version bumped to 0.27.0 for the ABYSS release');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))
@@ -359,7 +359,7 @@ check(client.includes('FISHARIUM RENDER ERROR') && client.includes('FishariumErr
 check(template.includes("const [defaultMode, setDefaultMode] = useState") && template.includes("window.localStorage.getItem('fh_default_mode')") && template.includes("window.localStorage.setItem('fh_default_mode'"), 'default mode is persisted in localStorage')
 check(template.includes("const effectiveAdapterId = defaultMode ? null :") && template.includes("if (defaultMode) return { kind: 'none', text: t('source.defaultMode') }"), 'default mode stops adapter reads and marks the source chip honestly')
 check(template.includes("className: 'fh-topbtn fh-mode-btn', 'aria-pressed': defaultMode") && template.includes("onClick: () => setDefaultMode(v => !v)") && template.includes('!defaultMode && adapterList.length > 1'), 'default mode toggle is wired; adapter picker hidden while in default mode')
-check(dictZh['mode.default'] === '默认模式' && dictZh['source.defaultMode'].includes('默认模式') && dictEn['mode.default'] === 'Default mode', 'default-mode labels are bilingual')
+check(dictZh['mode.default'] === '经典皮肤' && dictZh['source.defaultMode'].includes('经典皮肤') && dictEn['mode.default'] === 'Classic skin', 'classic-skin labels are bilingual')
 check(template.includes("className: 'fh-edge-light'") && template.includes('ref: edgeRef') && template.includes('ref: fhRootRef'), 'single edge-light overlay is mounted inside the root')
 check(template.includes("scope.querySelectorAll('button:not([disabled]):not(.fh-pop-scrim), [data-ov-sub]')") && template.includes('window.setInterval(step, 4200)') && template.includes('window.setTimeout(step, 1200)'), 'edge-light walks through visible interactive buttons one at a time on a slow timer')
 check(template.includes("root.querySelector('.fh-pop')") && template.includes("const scope = pop || root"), 'when a modal is open, the edge-light only walks modal controls')

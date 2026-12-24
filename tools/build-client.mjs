@@ -40,6 +40,7 @@ const media = {
 }
 
 const replacements = {
+  __PELAGIC__: read('src/pelagic.js'),
   __REGISTRY__: JSON.stringify(registry),
   __DICT__: JSON.stringify(dictionary),
   __CSS__: JSON.stringify(css),

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Fisharium — Preview",
-    "description": "Adds a Fisharium entry to the DSH sidebar: a digital-life Room HUD with director shots, captions and a call card. Read-only external adapters use window.Fisharium.registerAdapter (fisharium.state.v2 dynamic anatomy plus v1/v1.2/legacy_15). The fisharium.call.v1 seam supports phone-style/room calls and a clearly-labelled local mock; voice, microphone and camera come from separate provider/camera bridges, not built-in TTS/ASR. Motion respects prefers-reduced-motion; the main bundle makes no network requests and uses no iframe.",
+    "description": "Adds a Fisharium entry to the DSH sidebar: a digital-life Room HUD plus the 0.27 ABYSS seven-system deep-dive explorer, with director shots, captions and a call card. Read-only external adapters use window.Fisharium.registerAdapter (fisharium.state.v2 dynamic anatomy plus v1/v1.2/legacy_15). The fisharium.call.v1 seam supports phone-style/room calls and a clearly-labelled local mock; voice, microphone and camera come from separate provider/camera bridges, not built-in TTS/ASR. Motion respects prefers-reduced-motion; the main bundle makes no network requests and uses no iframe.",
     "detail": "docs/DETAIL.md"
   }
 }

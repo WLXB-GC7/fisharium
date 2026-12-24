@@ -25,7 +25,7 @@ v1.1 完全向后兼容 v1：只增加可选字段（`lifetime`、`fish.*` 时�
    - `window.Fisharium` 由插件在 `apply` 里挂出，卸载时恢复原值；`registerAdapter` 返回取消注册函数。（内部 hub contract 已升为 `fisharium.adapter.v4`；`registerAdapter` 形状不变。兼容 capability v1 / v1.1 / v1.2 / v2（v2 用独立 validator）。）
    - **多适配器**：可注册多个、互不合并；页面只读当前选中的那个。`>= 2` 个时顶栏出现下拉选择器；选中项被移除时回退到第一个。
    - `read()` 抛错 → 全部器官 `locked`，来源 chip 显示“适配器读取失败”；返回值不合契约 → 全部 `locked` 并显示拒绝原因。
-   - 没有适配器且未显式开「默认模式」→ 中性空态，不铺 15 器官 skeleton；显式开默认模式 → 标注 DEMO 的旧回放，缺的数仍为 `?`。不显示任何编造数值或随机亮灯。
+   - 没有适配器且未显式开「经典皮肤」→ 中性空态，不铺 15 器官 skeleton；显式开经典皮肤 → 标注 DEMO 的旧回放，缺的数仍为 `?`。不显示任何编造数值或随机亮灯。
    - **示例适配器**：设置里可勾选“加载内置示例适配器（仅预览）”；它是 `window.Fisharium.registerAdapter` 的同一条路径，`source.kind: "fixture"`、label 含“非实时预览”。默认关闭；关闭后立刻注销。它不是真实鱼、不读取任何真实数据。
 
 2. **本地 JSON**：任何适配器可以把只读本地 JSON 作为 `read()` 的返回值。`fixtures/example.state.json` 是 v1.1 样例（`fixtures/example.state.v1.json` 是旧 v1 兼容样例）；两者都只是契约样例，UI 默认不加载（除非手动开示例开关，而示例开关用的是内联的同一份 fixture）。
@@ -243,7 +243,7 @@ v1.1 完全向后兼容 v1：只增加可选字段（`lifetime`、`fish.*` 时�
 - dynamic：按 groups → parts 动态渲染；概览 / 分组 / 部件详情。1 组无多余切换条；2–5 组底部水平均分；6–12 组紧凑横向滚动。parts 1–2 舒展双栏；3–6 三列；7+ 紧凑网格。不补空槽、不画 locked。
 - 无数据降级：sparkline 没有直系 series 或点数<2 → metric_only 并标 NO TREND；gauge_pct 需要 unit 为 `%` 且 0–100；bars 需要至少 2 个指标。概览只显示实际上报的 metrics/values。
 - v2 `legacy_15`：仅把 id 匹配既有 15 器官的 parts 投影旧 7×37 / 15 皮肤（其余槽 locked 是旧皮肤语义）；旧 v1 / v1.1 / v1.2 capability 仍走 legacy validator / 皮肤。
-- 没有 adapter（且未手动开默认模式）新显示中性空态。
+- 没有 adapter（且未手动开经典皮肤）新显示中性空态。
 
 ### 举例
 `fixtures/example.state.v2.json`（3 groups / 5 parts / 1 direct history，合成苍鹭）；`fixtures/example.state.v2.legacy15.json` 用于旧皮肤验证；完整字段样例见 `src/validator.js`。外部 demo adapter 通过独立 bundle `@local/fisharium-adapter-v2-demo` 走 `window.Fisharium.registerAdapter` 注册；它不是内置示例开关，不在 @local/fisharium 包里。

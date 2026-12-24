@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "大肥鱼状态面板（预览版）",
-    "description": "在 DSH 左侧栏加入「鱼境」：数字生命房间 HUD，支持外部只读适配器（window.Fisharium.registerAdapter；fisharium.state.v2 动态 anatomy 及旧 v1/v1.2/legacy_15）和 fisharium.call.v1 通话接缝。房间、导演分镜、字幕和通话卡由本包提供；声音/麦克风/摄像头由独立 provider / camera 桥提供（本包不内置 TTS/ASR）。支持 prefers-reduced-motion；主包不发网络请求、不用 iframe。",
+    "description": "在 DSH 左侧栏加入「鱼境」：数字生命房间 HUD 与 0.27 的 ABYSS / 深潜七系统星图，支持外部只读适配器（window.Fisharium.registerAdapter；fisharium.state.v2 动态 anatomy 及旧 v1/v1.2/legacy_15）和 fisharium.call.v1 通话接缝。房间、导演分镜、字幕和通话卡由本包提供；声音/麦克风/摄像头由独立 provider / camera 桥提供（本包不内置 TTS/ASR）。支持 prefers-reduced-motion；主包不发网络请求、不用 iframe。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

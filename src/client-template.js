@@ -879,14 +879,14 @@ window.__ModuleLoader__.load({
 
 这一轮只接状态：不要顺带安装、启用或调用麦克风、语音、摄像头或外置桥；那些要走另外的 provider，由我明确要求后再做。
 
-1. 在当前 DSH 已安装插件里找 @local/fisharium 与任何 fisharium-adapter 插件。列出 adapter 的 id、label、capability；如果已有能用的适配器，安装/启用它，打开「鱼境」，关掉顶栏「默认模式」，确认来源 chip 不是“默认模式 / 示例”，并告诉我它读的是什么来源。
+1. 在当前 DSH 已安装插件里找 @local/fisharium 与任何 fisharium-adapter 插件。列出 adapter 的 id、label、capability；如果已有能用的适配器，安装/启用它，打开「鱼境」，关掉顶栏「经典皮肤」，确认来源 chip 不是“经典皮肤 / 示例”，并告诉我它读的是什么来源。
 2. 如果没有可用适配器：参考已安装的外部适配器插件（例如 fisharium-adapter-xiaocheng）的最小 bundle 形状，新建一个独立的 DSH client 插件；不要改 @local/fisharium 源码。在 apply(ctx) 里等 window.Fisharium 出现后调用：
    window.Fisharium.registerAdapter({ id: 'external.<唯一名>', label: '<来源> · 只读', capability: 'fisharium.state.v1.2', read: async () => state })
    并用 ctx.effect cleanup 调返回值里的 unregister；不要留 interval。
 3. 契约以本机 @local/fisharium 的 STATE_CONTRACT.md 和 fixtures/example.state.v1.2.json 为准：只用 15 个规范器官 id、37 个规范小系统 id；缺失器官标 locked；不写 custom_organs、原始文本、HTML、URL 或 color。source.kind 按真实来源填（live/fixture/demo/replay）；没有数据就留空或 locked，不要编。
-4. 完成后 node --check 并启用插件；回到鱼境（默认模式关）验收：来源 chip 是你的 label；缺失器官显示「未适配」或「？」。最后告诉我 adapter id、插件路径、启用/停用方式，以及哪些器官没有数据。
+4. 完成后 node --check 并启用插件；回到鱼境（经典皮肤关）验收：来源 chip 是你的 label；缺失器官显示「未适配」或「？」。最后告诉我 adapter id、插件路径、启用/停用方式，以及哪些器官没有数据。
 
-若我暂时没有自己的鱼，先不要做假 adapter；改成告诉我怎么先用「默认模式」看界面。`,
+若我暂时没有自己的鱼，先不要做假 adapter；改成告诉我怎么先用「经典皮肤」看界面。`,
       file: `# 任务：用本地文件给 Fisharium 接一条只读的鱼
 
 我的鱼状态文件（把下一行换成真实绝对路径；不知道就先问我，不要扫描硬盘）：
@@ -898,7 +898,7 @@ D:\\path\\to\\fish-state.json
 - 以本机已安装 @local/fisharium 的 STATE_CONTRACT.md 和 fixtures/example.state.v1.2.json 为契约，capability 用 fisharium.state.v1.2。
 - 通过 window.Fisharium.registerAdapter({ id, label, capability, read }) 注册；用 ctx.effect 清理 unregister 和定时器。读文件若要用 Host 侧能力，请用只读方式，并把结果交给 client adapter，不要上传外网。
 - 只读取这个文件，不修改它；source.kind 用 fixture / replay（除非它确实是实时源）；label 里不要放路径、token 或原文。若 JSON 不是 v1.2 形状，先列出字段映射给我确认，再做转换；缺失的器官写 locked，绝不编数据。
-- 启用后回到「鱼境」关掉「默认模式」，确认来源 chip、有数据的器官、未适配和「？」空槽；文件更新后重新打开能读新快照。完成后报告 adapter id、文件路径、启停方法和没提供的器官。`,
+- 启用后回到「鱼境」关掉「经典皮肤」，确认来源 chip、有数据的器官、未适配和「？」空槽；文件更新后重新打开能读新快照。完成后报告 adapter id、文件路径、启停方法和没提供的器官。`,
       api: `# 任务：把已有养鱼服务接进 Fisharium（只读 API 桥接）
 
 我的服务信息（先问我/我给出真实值后再写）：
@@ -913,12 +913,12 @@ D:\\path\\to\\fish-state.json
 - 先用只读请求探测；不要发送写操作、控制指令或删除请求。先跟我确认字段映射，再映射成 FishariumState v1.2（以本机 @local/fisharium 的 STATE_CONTRACT.md 为准）。
 - 通过 window.Fisharium.registerAdapter({ id:'external.<唯一名>', label:'<服务名> · 只读', capability:'fisharium.state.v1.2', read: async () => state }) 注册；用 ctx.effect 清理 unregister、abort 和定时器。
 - 缺失的器官写 locked；缺字段不要编。source.kind 必须是真实来源（实时才写 live，否则 fixture/replay/demo）；label 和错误信息不含密钥、完整 URL 或原始响应。失败时让 Fisharium 显示读取失败，不要回退成旧 DEMO 数字。
-- 完成后 node --check 并启用；回到鱼境关掉「默认模式」，确认来源 chip、读到的真值和未适配槽位。报告 adapter id、调用地址（脱敏）、启停和轮询方式。`,
+- 完成后 node --check 并启用；回到鱼境关掉「经典皮肤」，确认来源 chip、读到的真值和未适配槽位。报告 adapter id、调用地址（脱敏）、启停和轮询方式。`,
       preview: `# 任务：先在 Fisharium 看预览，不接真实数据
 
-1. 打开「鱼境」，点顶栏「默认模式」，确认来源 chip 是「默认模式 · 未接入（预览）」。这是原站旧回放外观，所有数字只显示「？」，不读 adapter，也不会卸载我已装的其他适配器。
+1. 打开「鱼境」，点顶栏「经典皮肤」，确认来源 chip 是「经典皮肤 · 未接入（预览）」。这是原站旧回放外观，所有数字只显示「？」，不读 adapter，也不会卸载我已装的其他适配器。
 2. 如果只是想看内置样例：设置里「加载内置示例数据（仅预览）」可以打开；它是合成样例，不是我的鱼；看完记得关闭。
-3. 以后我的鱼接入后：关闭「默认模式」，再回到「接入你的鱼」复制对应养鱼方式的提示词。现在不要为我的鱼编造任何数据，也不要让预览数值看起来像实时遥测。预览模式本身不请求麦克风、摄像头，也不接通话或外置桥；要这些功能得另装 provider 并在界面里明确开启。`,
+3. 以后我的鱼接入后：关闭「经典皮肤」，再回到「接入你的鱼」复制对应养鱼方式的提示词。现在不要为我的鱼编造任何数据，也不要让预览数值看起来像实时遥测。预览模式本身不请求麦克风、摄像头，也不接通话或外置桥；要这些功能得另装 provider 并在界面里明确开启。`,
     }
     const CONNECT_METHODS = [
       { key: 'adapter', titleKey: 'connect.method.adapter.title', descKey: 'connect.method.adapter.desc', badgeKey: 'connect.badge.native' },
@@ -1950,6 +1950,7 @@ D:\\path\\to\\fish-state.json
 
     // 0.17 · reference-replica Room HUD. The background and the big fish are the
     // two free elements; the overlay is a 1080×563-equivalent scene.
+    __PELAGIC__
     function RoomStage(props) {
       const { t, isZh, motionActive, motionOn, prefersReduced, onToggleMotion, headingRef, result, lifetime, callProviders, onOpenConnect } = props
       const cameraBridge = (Array.isArray(callProviders) ? callProviders : []).map(p => p && p.camera).find(c => c && typeof c.subscribe === 'function' && typeof c.start === 'function' && typeof c.stop === 'function') || null
@@ -2227,6 +2228,7 @@ D:\\path\\to\\fish-state.json
           ? (roomTake % 2 ? 'fh-room-withdraw-b' : 'fh-room-withdraw')
           : 'none'
       return h('section', { className: 'fh-room-stage fh-room-reference' + (callOpen ? ' is-callopen' : ''), ref: rootRef, 'aria-label': t('room.aria') },
+        h(Pelagic, { result, bridge:cameraBridge, ready:cameraState==='ready', blocked:callOpen||liveOn||props.obstructed, reduced:prefersReduced||!motionOn }),
         h('img', { className: 'fh-room-bg', src: MEDIA.roomScene, alt: '', draggable: false }),
         h('div', { className: 'fh-room-shade', 'aria-hidden': 'true' }),
         h('h1', { className: 'fh-sr', tabIndex: -1, ref: headingRef }, fish && fish.name ? fish.name : 'Fisharium'),
@@ -3302,7 +3304,7 @@ D:\\path\\to\\fish-state.json
               key: (activeResult.adapter ? activeResult.adapter.id : 'room') + ':' + replayNonce,
               t, isZh, hidden, motionActive: motionActiveNow, motionOn, prefersReduced,
               onToggleMotion: () => setMotionOn(v => !v),
-              headingRef, result: activeResult, lifetime,
+              headingRef, result: activeResult, lifetime, obstructed: settingsOpen || supportOpen || hidden==='hidden',
               callProviders, onOpenConnect: openConnect,
             })
           } else if (dynamicState) {
