@@ -1,0 +1,11 @@
+* text=auto
+client.js linguist-generated=true
+optional/fisharium-call-lanwei/client.js linguist-generated=true
+*.webm binary
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.svg text
+*.mp3 binary
+*.onnx binary

@@ -1,0 +1,3 @@
+- insert:
+    - id: fisharium-call-lanwei
+      name: '@local/fisharium-call-lanwei'

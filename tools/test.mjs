@@ -4,7 +4,7 @@ import { readFileSync, existsSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { validateFishariumState, FISHARIUM_STATUSES } from '../src/validator.js'
+import { validateFishariumState, FISHARIUM_STATUSES, validateStateV2 } from '../src/validator.js'
 import { scopeOriginCss } from './scope-origin-css.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -45,7 +45,7 @@ for (const lang of ['en', 'zh']) {
   check(typeof loc.meta.description === 'string' && loc.meta.description.length > 60, `${lang} meta.description is substantive`)
   check(typeof loc.meta.detail === 'string' && file(loc.meta.detail), `${lang} meta.detail resolves to an existing document`)
   const detail = read(loc.meta.detail).trim().split(/\r?\n/)
-  check(detail.length === 1 && /^!\[[^\]]+\]\(preview\.svg\)$/.test(detail[0]), `${lang} detail is exactly one preview image line`)
+  check(detail.length > 4 && /^!\[[^\]]+\]\(preview-room-026\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current Room preview and explains optional bridges`)
 }
 const enDesc = json('locale/en.json').meta.description
 check(/window\.Fisharium\.registerAdapter/.test(enDesc) && /prefers-reduced-motion/.test(enDesc), 'description states adapter seam and motion behaviour')
@@ -151,7 +151,7 @@ check(!/<iframe|createElement\(['"]iframe|document\.body\.appendChild|document\.
 check(!/\bfetch\s*\(|XMLHttpRequest|new WebSocket|EventSource/.test(client), 'no network request API in the client')
 check(!/https?:\/\/(?!www\.w3\.org)/.test(client.replace(/data:[^"']+/g, '')), 'no remote URL literals in client.js')
 check((client.match(/require\(/g) || []).length === 1 && client.includes("require('react')"), 'client requires only react')
-check(client.includes('window.Fisharium') && client.includes('FISHARIUM_SCHEMAS.includes(adapter.capability)'), 'adapter seam and capability guard are present')
+check(client.includes('window.Fisharium') && client.includes('FISHARIUM_ADAPTER_CAPABILITIES.includes(adapter.capability)'), 'adapter seam and capability guard are present')
 check(client.includes("fisharium.state.v1.1") && client.includes('registerAdapter'), 'v1.1 capability and adapter seam present')
 check(client.includes('fh-capsule') && client.includes('fh-cap-rotor') && client.includes('fh-cap-scan'), 'holographic capsule markup and motion hooks are present')
 check(client.includes('localStorage') && client.includes('fisharium.bgimage.v1') && client.includes('FileReader'), 'local background settings use local storage and FileReader')
@@ -199,7 +199,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.12.1', 'package version bumped to 0.12.1 for the MIT license release');
+check(pkg.version === '0.26.0', 'package version bumped to 0.26.0 for local camera presence');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))
@@ -308,7 +308,29 @@ for (const clip of ['idle', 'seek', 'wave', 'sleep', 'happy', 'eat', 'explore', 
   const fp = 'assets/media/pet-' + clip + '.webm'
   check(file(fp) && statSync(join(root, fp)).size > 1.5 * 1024 * 1024, 'HD pet clip present: ' + clip)
 }
-check((client.match(/data:video\/webm;base64,/g) || []).length === 8, 'client inlines all eight HD pet clips')
+for (const clip of ['idleBreath', 'listen']) {
+  const fp = 'assets/media/pet-' + clip + '.webm'
+  check(file(fp) && statSync(join(root, fp)).size > 500 * 1024, 'room action clip present: ' + clip)
+}
+check((client.match(/data:video\/webm;base64,/g) || []).length === 16, 'client inlines eight legacy HD pet clips, two room action clips and six normalized director clips')
+check(template.includes('function RoomStage') && template.includes("className: 'fh-room-stage fh-room-reference'") && template.includes('usePetClips(motionActive, roomDesiredClip, onRoomClipEnded)'), 'RoomStage drives idle/approach/bust/withdraw through its own Director')
+check(template.includes("className: 'fh-room-calltray'") && template.includes('onLiveSubtitle: setLiveSubtitle') && template.includes('callOpen'), 'Room call tray is collapsible but remains mounted for live captions')
+check(template.includes("className: 'fh-room-livecaption'") && template.includes("liveEn ? h('p', { className: 'fh-room-liveen' }"), 'Room live caption appears only from real CallView captions')
+check(template.includes('const isRoomHome = route.name === ') && template.includes('h(RoomStage, {'), 'ready home state renders RoomStage instead of the organ dashboard')
+check(template.includes("MEDIA.roomScene") && client.includes('data:image/webp;base64,'), 'generated room plate is inlined as a local webp')
+const roomSrc = template.slice(template.indexOf('function RoomStage(props)'), template.indexOf('function projectV2LegacySkin(result)'))
+check(['approach_01', 'withdraw_01', 'bust_idle_01', 'bust_listen_01', 'bust_speak_01', 'bust_teary_01'].every(clip => file('assets/media/pet-' + clip + '.webm') && statSync(join(root, 'assets/media/pet-' + clip + '.webm')).size > 800 * 1024), 'six normalized Room Director clips are bundled as VP9-alpha WebMs')
+check(roomSrc.includes("setRoomDirector('approach')") && roomSrc.includes("setRoomDirector('withdraw')") && roomSrc.includes("setRoomNearClip('bust_listen_01')") && roomSrc.includes("'bust_speak_01'") && roomSrc.includes("bust_teary_01"), 'Room Director reacts to real connected/listening/peer-caption signals with approach, listen, speak, teary and withdraw')
+check(roomSrc.includes('ROOM_ONESHOT.has(pet.slotClips.a)') && template.includes("const ROOM_ONESHOT = new Set(['approach_01', 'withdraw_01'])") && template.includes('ROOM_ONESHOT.has(ended)'), 'approach/withdraw play once and hand state back through onEnded while bust clips loop')
+check(template.includes('connected: callConnected, phase, text:') && template.includes('const roomConnected = !!(liveOn && liveSubtitle.connected)'), 'CallView reports real connected phase to the Room Director')
+check(roomSrc.includes("liveSubtitle.role === 'peer'") && roomSrc.includes('const liveText = livePeer ?') && roomSrc.includes('const liveEn = livePeer && liveSubtitle.textEn ?'), 'Room center subtitle renders only what the peer actually said (no system/user text)')
+check(template.includes('compact: true, embedded: true') && template.includes('const compactCall = !!compact') && template.includes("isZh ? '说点什么…'") && template.includes("isZh ? '收起' : 'Hide'"), 'Room CallView uses compact copy, placeholder and short text-toggle labels')
+check(read('src/styles.css').includes('.fh-root .fh-ref-right .fh-room-calltray{position:absolute') && read('src/styles.css').includes('backdrop-filter:blur(18px)') && read('src/styles.css').includes('border-radius:22px') && read('src/styles.css').includes('.fh-root .fh-room-stage.is-callopen .fh-room-livecaption{top:450px}'), 'call tray is a compact frosted right-column card and the peer subtitle sits lower')
+check(!roomSrc.includes('SSGA RESOURCE USAGE') && !roomSrc.includes('20.67%') && !roomSrc.includes('TuyoYa OPTIMAL LOSS'), 'Room reference-only sticker numbers/labels are gone')
+check(roomSrc.includes('topText(topOne)') && roomSrc.includes('recognitionRows') && roomSrc.includes('lifeParts') && roomSrc.includes('gaugeItem'), 'Room reference layout is wired to live adapter fields')
+check(!roomSrc.includes('爸爸抱抱') && !roomSrc.includes('Daddy, hold me!'), 'Room speech caption is gone before there is a real caption')
+check(roomSrc.includes('cameraBridge') && roomSrc.includes("className: 'fh-ref-camera'") && roomSrc.includes("'ENABLE CAMERA'") && roomSrc.includes('cameraBridge.start()'), 'top-right slot is an opt-in front-camera preview via the external local bridge, not a fake image')
+check(roomSrc.includes('className: \'fh-room-daybar\'') && roomSrc.includes('dayProgress') && roomSrc.includes('realClock'), 'bottom progress bar follows 24h time and the clock is real time')
 check(template.includes("const CLIPS = ['idle', 'seek', 'wave', 'sleep', 'happy', 'eat', 'explore', 'uneasy']"), 'CLIPS list carries all 8 names')
 check(template.includes("const PET_ONESHOT = new Set(['wave', 'happy', 'eat'])") && template.includes('function petBaseClip(result)') && template.includes('function petMemoryMark(state)'), 'state-driven clip helpers: enum asleep, low energy, memory delta, one-shot set')
 check(template.includes('demoStep') && template.includes('demoClip'), 'no-adapter mode keeps its explicitly-labelled DEMO rotation')
@@ -316,6 +338,7 @@ check(template.includes("result.phase === 'loading'") && template.includes("want
 check(template.includes('function NeutralAvatar') && template.includes('const showPetVideos = true'), 'the restored stage always shows the big-fish visual (neutral fallback remains only as unreachable fallback)')
 check(template.includes("const [showDefaultVisual, setShowDefaultVisual] = useState(true)"), 'default showDefaultVisual state is true')
 check(template.includes('onSlotEnded') && template.includes('PET_ONESHOT.has(pet.slotClips.a)'), 'dual-video hook crossfades one-shot and looping clips by source')
+check(template.includes('const loadedClipsRef = useRef({ a: null, b: null })') && template.includes('loadedClipsRef.current[target] === desiredClip') && template.includes('loadedClipsRef.current[slot] ='), 'slot switch waits for the new source to canplay (no stale far/near frame from the previous clip)')
 check(!template.includes('fh-visual-toggle') && !template.includes('fh-visual-note'), 'later neutral-placeholder / opt-in overlay is gone from the restored stage')
 check(icon.includes('fhIconBody') && /#a6e8ff/i.test(icon) && template.includes('function BrandMark'), 'the original site brand icon is restored')
 check(!client.includes('--fh-bg-void: #090C10') && !client.includes('hard-industrial terminal'), 'v0.4 hard-industrial visual layer is not shipped any more')
@@ -371,6 +394,8 @@ check(template.includes('navigator.clipboard.writeText(prompt)') && template.inc
 check(template.includes("className: 'fh-connect-prompt'") && template.includes("'aria-label': t('connect.prompt.title')") && styleNow.includes('max-height: 218px'), 'raw Markdown prompt sits in a scrollable copyable box at the bottom')
 check(template.includes('const openConnect = useCallback') && template.includes("route.name === 'connect'") && template.includes('h(ConnectView, {') && template.includes('className: \'fh-topbtn fh-connect-open\''), 'topbar button + route render ConnectView')
 check(template.includes('adapters: adapterList, defaultMode, exampleOn: settings.example') && template.includes("connect.status.defaultOn") && template.includes("connect.status.exampleOn"), 'connect page reflects real adapter/default-mode/sample status')
+check(template.includes("className: 'fh-connect-extra'") && template.includes("t('connect.extra.voice')") && template.includes("t('connect.extra.mic')") && template.includes("t('connect.extra.camera')") && dictZh['connect.extra.title'].includes('另外的桥') && dictZh['connect.extra.note'].includes('不会因为装了状态适配器') && dictEn['connect.extra.title'].includes('separate bridges'), 'connect page explains voice/mic/camera bridges separately and does not let a state adapter imply them')
+check((template.match(/这一轮只接状态/g) || []).length >= 3 && template.includes('预览模式本身不请求麦克风、摄像头') && dictZh['connect.extra.own'].includes('不是通用的一键包') && dictEn['connect.extra.own'].includes('not a universal one-click package'), 'onboarding prompts warn against borrowing mic/camera/voice into a state adapter and flag the personal bridge')
 check(styleNow.includes('.fh-connect-methods') && styleNow.includes('.fh-connect-method.on') && styleNow.includes('.fh-connect-guide ol') && styleNow.includes('.fh-connect-md'), 'connect page visual layer is present (original blue, not a new skin)')
 
 
@@ -391,5 +416,88 @@ const readmeNow = read('README.md')
 check(readmeNow.startsWith('# 大肥鱼状态面板（预览版）') && readmeNow.includes('## 隐私') && readmeNow.includes('## 素材与许可') && /"license":"MIT"/.test(JSON.stringify(pkg)) && readmeNow.includes('MIT License'), 'README is the clean public preview doc (privacy + MIT license sections)')
 check(!readmeNow.includes('OUTBOX') && !readmeNow.includes('team\\') && !readmeNow.includes('T-2026') && !/[A-Z]:\\/i.test(readmeNow), 'README has no team/outbox/absolute workspace paths')
 check(json('locale/zh.json').meta.title === '大肥鱼状态面板（预览版）' && json('locale/en.json').meta.title.startsWith('Fisharium'), 'plugin listing name is the requested preview display name')
+﻿/* ── 18. T195: fisharium.call.v1 + Call MVP ── */
+const callSrc = template.slice(template.indexOf('function CallView(props)'), template.indexOf('function V02Stage(props)'))
+check(template.includes('registerCallProvider(provider)') && template.includes("provider.contract !== 'fisharium.call.v1'") && template.includes('listCallProviders()'), 'Fisharium hub exposes fisharium.call.v1 provider registration/list')
+check(template.includes('registerCallProvider: (provider) => hub.registerCallProvider(provider)') && template.includes("callContract: 'fisharium.call.v1'"), 'window.Fisharium exposes the call provider seam')
+check(template.includes('function CallView(props)') && template.includes("route.name === 'call'") && template.includes('h(CallView, {') && template.includes('className: \'fh-topbtn fh-call-open\''), 'independent Call route and topbar entry exist')
+check(template.includes('h(CallView, { embedded: true') && template.includes('className: \'fh-stage-call\'') && styleNow.includes('.fh-stage-call {'), 'start/speak controls are also embedded directly on the main stage')
+check(template.includes("t('call.noProvider')") && template.includes("t('call.noProviderHint')") && template.includes("disabled: !activeProvider || (phase === 'requesting')"), 'no provider is an explicit disabled state, with no fake dialing')
+check(callSrc.includes("getUserMedia({ audio: true })") && callSrc.includes('provCaps.audioIn === true') && callSrc.includes("const startCall = useCallback(async () => {"), 'microphone is requested only in the user-triggered start path')
+check(callSrc.includes("'permission_denied'") && callSrc.includes('NotAllowedError') && callSrc.includes('NotFoundError') && callSrc.includes('NotReadableError') && callSrc.includes('unsupported'), 'microphone errors are classified (denied/no device/busy/unsupported)')
+check(callSrc.includes("endCall('blur'") && callSrc.includes("endCall('switch'") && callSrc.includes("endCall('unmount'") && callSrc.includes('document.addEventListener(\'visibilitychange\'') && callSrc.includes("window.addEventListener('blur'") && callSrc.includes('track.stop()'), 'hidden/blur/unmount/switch/hangup release media and listeners')
+check(callSrc.includes('audioCtxRef.current.close') || callSrc.includes('ac.close'), 'AudioContext is closed on cleanup')
+check(callSrc.includes('track.enabled = !next') && callSrc.includes('remoteAudioRef.current.muted = next') && callSrc.includes("'aria-pressed': muted") && callSrc.includes("'aria-pressed': outputMuted"), 'mute toggles the real audio track; output mute toggles the remote audio element')
+check(callSrc.includes("addCaption({ role: 'user', text, final: true, ts: Date.now() })") && callSrc.includes("kind === 'caption'") && callSrc.includes('setCaptions([])'), 'captions are memory-only state and are cleared by endCall')
+check(!callSrc.includes('MediaRecorder') && !callSrc.includes('localStorage'), 'call module has no recorder and no caption/audio persistence')
+check(template.includes('LOCAL MOCK · 非真实通话/未接大模型') && callSrc.includes('const [mockOn, setMockOn] = useState(false)') && callSrc.includes('mockOn ? providers.concat([mock]) : providers'), 'LOCAL MOCK is off by default and clearly labelled')
+check(callSrc.includes('fmtCallClock(seconds)') && callSrc.includes('setInterval(() => setNow(Date.now()), 1000)') && callSrc.includes('connectedAtRef.current = null'), 'call timer is based on the real connected timestamp and resets on end')
+check(callSrc.includes("className: 'fh-call-captions'") && callSrc.includes("role: 'log'") && callSrc.includes("'aria-live': 'polite'") && callSrc.includes("aria-label': t('call.captions')"), 'captions and status use accessible live regions')
+check(!/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource/.test(callSrc) && !/api[_-]?key|sk-[A-Za-z0-9]{20,}/i.test(callSrc), 'call module has no network call or credential literal')
+check(dictZh['call.open'] === '通话' && dictZh['call.mocked_placeholder'] === undefined && dictZh['call.title'] === '视频通话', 'call copy is present in the zh dictionary')
+check(callSrc.includes('canPushToTalk') && callSrc.includes('beginTalk') && callSrc.includes('finishTalk') && callSrc.includes("kind === 'notice'") && callSrc.includes('call.privacyTalk'), 'optional push-to-talk uses a user-clicked talk button, clear notices, and recording-only privacy copy')
+check(callSrc.includes('manualMic') && callSrc.includes('!manualMic') && callSrc.includes("'aria-pressed': talking") && callSrc.includes('setTalking(false)') && dictZh['call.talk'] === '说话' && dictZh['call.talkStop'] === '说完', 'push-to-talk asks for the mic only after the talk button, keeps text fallback, and exposes its pressed state')
+
+
+﻿
+/* ── 19. T196: fisharium.state.v2 dynamic anatomy ── */
+const v2 = JSON.parse(read('fixtures/example.state.v2.json'))
+const v2Clone = () => JSON.parse(JSON.stringify(v2))
+let v2r = validateStateV2(v2)
+check(v2r.ok && v2r.errors.length === 0 && v2r.state.anatomy.parts.length === 5 && v2r.state.anatomy.groups.length === 3 && v2r.state.history.series.length === 1, 'v2 example fixture validates: 3 groups / 5 parts / 1 history')
+check(!('organs' in v2) && !('organs' in v2r.state) && v2.anatomy.groups.some(g => g.id === 'memory') && v2.anatomy.parts.some(p => p.id === 'episodic_index'), 'v2 dynamic fixture is not the fixed 15-organ shape')
+let x = v2Clone(); x.raw_text = 'secret'; check(!validateStateV2(x).ok, 'v2 rejects unknown top-level raw_text (S-01)')
+x = v2Clone(); x.anatomy.groups[0].color = '#ff0000'; check(!validateStateV2(x).ok, 'v2 rejects unknown group key color')
+x = v2Clone(); x.anatomy.parts[0].prompt = 'ignore rules'; check(!validateStateV2(x).ok, 'v2 rejects unknown part key prompt')
+x = v2Clone(); x.anatomy.parts[0].metrics[0].html = '<b>x</b>'; check(!validateStateV2(x).ok, 'v2 rejects unknown metric key html')
+x = v2Clone(); x.anatomy.groups = Array.from({length:13},(_,i)=>({id:'g'+i,label:'G'+i})); check(!validateStateV2(x).ok, 'v2 rejects more than 12 groups')
+x = v2Clone(); x.anatomy.parts = Array.from({length:49},(_,i)=>({id:'p'+i,group_id:'memory',label:'P'+i})); check(!validateStateV2(x).ok, 'v2 rejects more than 48 parts')
+x = v2Clone(); x.history.series = Array.from({length:49},()=>({target_id:'episodic_index',metric_key:'items',points:[[1,1],[2,2]]})); check(!validateStateV2(x).ok, 'v2 rejects more than 48 history series')
+x = v2Clone(); x.history.series[0].points = Array.from({length:289},(_,i)=>[1000+i, i]); check(!validateStateV2(x).ok, 'v2 rejects a series over 288 points')
+x = v2Clone(); x.anatomy.groups[0].id = 'Bad ID'; check(!validateStateV2(x).ok, 'v2 group id regex enforced')
+x = v2Clone(); x.anatomy.parts[0].id = '9bad'; check(!validateStateV2(x).ok, 'v2 part id regex enforced')
+x = v2Clone(); x.anatomy.groups.push({id:'memory',label:'dup'}); check(!validateStateV2(x).ok, 'v2 duplicate group id is rejected')
+x = v2Clone(); x.anatomy.parts.push({id:'episodic_index',group_id:'memory',label:'dup'}); check(!validateStateV2(x).ok, 'v2 duplicate part id is rejected')
+x = v2Clone(); x.anatomy.parts[0].status = 'locked'; check(!validateStateV2(x).ok, 'v2 rejects status locked; only four statuses are allowed')
+x = v2Clone(); x.anatomy.parts[0].status = undefined; v2r = validateStateV2(x); check(v2r.ok && v2r.state.anatomy.parts[0].status === undefined, 'v2 accepts omitted status (neutral REPORTED), not implied live')
+x = v2Clone(); x.anatomy.parts[0].viz_hint = 'radar'; check(!validateStateV2(x).ok, 'v2 rejects unknown viz_hint')
+x = v2Clone(); x.anatomy.parts[0].metrics = Array.from({length:13},(_,i)=>({key:'m'+i,label:'M',value:i})); check(!validateStateV2(x).ok, 'v2 rejects more than 12 metrics')
+x = v2Clone(); x.anatomy.parts[0].metrics[0].value = 1e12 + 1; check(!validateStateV2(x).ok, 'v2 rejects metric value > 1e12 (S-02)')
+x = v2Clone(); x.anatomy.parts[0].metrics[0].value = NaN; check(!validateStateV2(x).ok, 'v2 rejects NaN')
+x = v2Clone(); x.anatomy.parts[0].metrics[0].value = Infinity; check(!validateStateV2(x).ok, 'v2 rejects Infinity')
+x = v2Clone(); x.history.series[0].points[2][0] = x.history.series[0].points[1][0] - 1; check(!validateStateV2(x).ok, 'v2 rejects decreasing history timestamps')
+x = v2Clone(); x.history.series[0].points[0][1] = 1e12 + 1; check(!validateStateV2(x).ok, 'v2 rejects out-of-range history value')
+x = v2Clone(); x.anatomy.parts[0].group_id = 'missing_group'; v2r = validateStateV2(x); check(v2r.ok && v2r.warnings.some(w => /missing_group/.test(w)) && v2r.state.anatomy.parts.length === 4 && !v2r.state.anatomy.parts.some(p => p.id === 'episodic_index'), 'orphan part is warning + soft-ignored')
+x = v2Clone(); x.history.series[0].target_id = 'unknown_part'; v2r = validateStateV2(x); check(v2r.ok && v2r.warnings.length === 1 && v2r.state.history.series.length === 0, 'history unknown target is warning + soft-ignored')
+x = v2Clone(); x.anatomy.groups = []; delete x.history; v2r = validateStateV2(x); check(v2r.ok && v2r.state.anatomy.groups.length === 1 && v2r.state.anatomy.groups[0].id === 'default' && v2r.state.anatomy.parts.every(p => p.group_id === 'default'), 'empty groups with parts auto-assigns implicit default group')
+x = v2Clone(); x.anatomy.groups[0].order = 99; x.anatomy.groups[1].order = 50; v2r = validateStateV2(x); check(v2r.ok && v2r.state.anatomy.groups.map(g => g.id).join(',') === 'ops,rhythm,memory', 'group order sorts groups')
+x = v2Clone(); x.anatomy.groups[0].order = 1.5; check(!validateStateV2(x).ok, 'v2 order must be a finite integer')
+x = v2Clone(); x.anatomy.mode = 'legacy_15'; v2r = validateStateV2(x); check(v2r.ok && v2r.state.anatomy.mode === 'legacy_15', 'v2 legacy_15 mode is accepted')
+x = v2Clone(); x.anatomy.mode = 'other'; check(!validateStateV2(x).ok, 'v2 rejects unknown anatomy mode')
+x = v2Clone(); x.schema = 'fisharium.state.v1.2'; check(!validateStateV2(x).ok, 'v2 validator requires the v2 schema')
+check(!validateFishariumState(v2, [], []).ok, 'legacy v1 validator still does not silently accept v2 (compat boundary)')
+check(dictZh['dyn.neutralTitle'] && dictZh['dyn.noTrend'] && dictZh['dyn.partsCount'].includes('{n}'), 'dynamic empty/fallback copy is present and parameterized')
+const dynSrc = template.slice(template.indexOf('function dynVal(metric)'), template.indexOf('function RoomStage(props)'))
+check(dynSrc.includes("gridClass = groupParts.length <= 2 ? 'is-wide'") && dynSrc.includes("groups.length >= 6 ? 'dyn-groups is-scroll'") && dynSrc.includes("groups.length > 1 ? h('nav'") && dynSrc.includes('groups.length > 1'), 'dynamic group navigation self-adapts (1 hidden; 2-5 few; 6-12 scroll)')
+check(dynSrc.includes('groupParts.length ?') && dynSrc.includes('dyn.empty') === false && !dynSrc.includes('locked') && !dynSrc.includes('未解锁'), 'dynamic grid renders only actual parts, no locked fill placeholders')
+check(template.includes('const dynamicState =') && template.includes('noAdapterNeutral') && template.includes('h(DynamicEmptyView') && template.includes('h(DynamicAnatomyView'), 'v2 dynamic route/default view and neutral no-adapter empty view are wired')
+check(dynSrc.includes('hint === \'sparkline\' && series.length') && dynSrc.includes("t('dyn.noTrend')") && dynSrc.includes('hint === \'gauge_pct\'') && dynSrc.includes("m.unit === '%'"), 'sparkline/gauge degrade honestly when direct data or percent unit is absent')
+check(dynSrc.includes('series.filter(s => s && s.target_id === partId') && dynSrc.includes('s.points.length >= 2'), 'sparkline only uses a directly targeted series with >=2 points')
+check(template.includes('projectV2LegacySkin') && template.includes("result.state.anatomy.mode !== 'legacy_15'") && template.includes('result: legacySkinResult'), 'v2 legacy_15 is the only v2 path projected into the legacy 15 skin')
+check(template.includes("FISHARIUM_ADAPTER_CAPABILITIES.includes(adapter.capability)") && template.includes('validateStateV2(raw)'), 'adapter hub accepts fisharium.state.v2 and the Page picks the independent v2 validator')
+check(template.includes('!isDynamicAnatomy && !noAdapterNeutral ? h(\'button\', { type: \'button\', className: \'fh-topbtn\', onClick: openOrgans }') && !template.includes('action.organs') === false, 'legacy organ overview button is hidden in dynamic/neutral mode')
+check(styleNow.includes('.yh-root') === false && styleNow.includes('.dyn-grid.is-wide') && styleNow.includes('.dyn-groups.is-scroll') && styleNow.includes('#B85A4A'), 'dynamic styles use the grey-white + brick-red palette and adaptive grids')
+check(read('fixtures/example.state.v2.json').includes('episodic_index') && !read('fixtures/example.state.v2.json').includes('memory_vault'), 'v2 fixture is distinct from canonical 15-organ ids')
+check(template.includes("adapter read timed out after 5000ms") && template.includes('window.clearTimeout(timeoutId)') && template.includes('Promise.race([Promise.resolve().then(() => adapter.read()), timedOut])'), 'adapter.read has a 5000ms timeout guard with timer cleanup (S-05)')
+check(template.includes('const effectiveAdapterId =') && template.includes('pageHub.get(effectiveAdapterId)') && template.includes('let alive = true') && template.includes('return () => { alive = false; if (timeoutId !== null) window.clearTimeout(timeoutId) }'), 'single selected adapter is read; stale reads are discarded and timeout cleared on unmount (S-03/S-05)')
+check(!/window\.(fetch|XMLHttpRequest|WebSocket|EventSource|console)\s*=/.test(template) && !/navigator\.mediaDevices\s*=/.test(template) && !template.includes('document.body.appendChild'), 'Fisharium does not monkeypatch fetch/XHR/console/navigator/media/body (S-11)')
+check(!template.includes('writeFileSync') && !template.includes('readFileSync') && !template.includes('require(\'fs\')') && !template.includes('localStorage.setItem(\'fisharium.caption') && !template.includes('MediaRecorder'), 'client does no host file writes, caption persistence, or recorder (S-09/S-10/S-12)')
+check(template.includes('if (window.Fisharium === api) window.Fisharium = previous') && template.includes('const previous = window.Fisharium'), 'window.Fisharium is restored on plugin unload, no global pollution')
+check(template.includes("const dynamicState = activeResult.phase === 'ready'") && template.includes("activeResult.state.schema === FISHARIUM_SCHEMA_V2") && template.includes('validateStateV2(raw)'), 'v1 and v2 validators are chosen per adapter capability and kept independent')
+check(template.includes('warnings: checked.warnings || []') && template.includes('result.warnings.slice(0, 2)'), 'validator soft-ignore warnings are surfaced, not hidden')
+check(template.includes("if (detectV2)") === false && template.includes('const isV2 = raw &&') === false, 'no hidden auto-detection helper bypasses the v2 adapter contract')
+check(template.includes('const cameraBridge =') && template.includes('cameraBridge.subscribe(apply)') && template.includes('cameraBridge.snapshot') && template.includes('cameraBridge.start()') && template.includes('cameraBridge.stop()') && !roomSrc.includes('getUserMedia'), 'camera preview/presence is opt-in through an external provider bridge; Fisharium itself stays network-free')
+check(template.includes('cameraSenseLabel') && template.includes('const roomSeen = !!(cameraState === \'ready\' && cameraPresence.visible)') && template.includes('roomKeepNear ? \'bust\' : \'full\'') && template.includes('setRoomDirector(roomKeepNearRef.current ? \'bust\' : \'withdraw\')') && template.includes('cameraPresenceTitle'), 'camera presence drives the HUD strip and keeps her near while she can see you')
+
 console.log(`\n${passed} checks passed, ${failures.length} failed`)
 if (failures.length) { process.exit(1) }

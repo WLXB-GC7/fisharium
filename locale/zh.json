@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "大肥鱼状态面板（预览版）",
-    "description": "在 DSH 左侧栏加入「鱼境」入口：原站样式的数字生命 HUD 主页，可查看 7 大系统、37 个小系统和 15 个数字功能器官。支持默认模式（数字显示 ？）、外部只读适配器（window.Fisharium.registerAdapter，fisharium.state.v1.2）、系统色流光，以及一页给 DSH 的接入提示词。只读，不发网络请求，不用 iframe。 动效尊重 prefers-reduced-motion，页签隐藏时暂停，也可以手动暂停。",
+    "description": "在 DSH 左侧栏加入「鱼境」：数字生命房间 HUD，支持外部只读适配器（window.Fisharium.registerAdapter；fisharium.state.v2 动态 anatomy 及旧 v1/v1.2/legacy_15）和 fisharium.call.v1 通话接缝。房间、导演分镜、字幕和通话卡由本包提供；声音/麦克风/摄像头由独立 provider / camera 桥提供（本包不内置 TTS/ASR）。支持 prefers-reduced-motion；主包不发网络请求、不用 iframe。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

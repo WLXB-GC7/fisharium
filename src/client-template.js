@@ -164,15 +164,16 @@ window.__ModuleLoader__.load({
     const HUB_KEY = '__FISHARIUM_HUB__'
     function createHub() {
       const adapters = []
+      const callProviders = []
       const listeners = new Set()
       const hub = {
-        contract: 'fisharium.adapter.v3',
+        contract: 'fisharium.adapter.v4',
         revision: 0,
         registerAdapter(adapter) {
           if (!adapter || typeof adapter !== 'object') throw new TypeError('adapter must be an object')
           if (typeof adapter.id !== 'string' || adapter.id.length === 0 || adapter.id.length > 64) throw new TypeError('adapter.id must be a non-empty string (max 64)')
-          if (!FISHARIUM_SCHEMAS.includes(adapter.capability)) throw new TypeError('adapter.capability must be one of ' + FISHARIUM_SCHEMAS.join(', '))
-          if (typeof adapter.read !== 'function') throw new TypeError('adapter.read must be a function returning FishariumState v1')
+          if (!FISHARIUM_ADAPTER_CAPABILITIES.includes(adapter.capability)) throw new TypeError('adapter.capability must be one of ' + FISHARIUM_ADAPTER_CAPABILITIES.join(', '))
+          if (typeof adapter.read !== 'function') throw new TypeError('adapter.read must be a function returning FishariumState')
           if (adapters.some(a => a.id === adapter.id)) throw new Error('adapter id already registered: ' + adapter.id)
           adapters.push(adapter)
           hub.revision += 1
@@ -185,13 +186,30 @@ window.__ModuleLoader__.load({
         listAdapters() { return adapters.map(a => ({ id: a.id, label: typeof a.label === 'string' ? a.label : a.id, capability: a.capability })) },
         primary() { return adapters.length ? adapters[0] : null },
         get(id) { return adapters.find(a => a.id === id) || null },
+        registerCallProvider(provider) {
+          if (!provider || typeof provider !== 'object') throw new TypeError('call provider must be an object')
+          if (typeof provider.id !== 'string' || provider.id.length === 0 || provider.id.length > 64) throw new TypeError('call provider.id must be 1-64 chars')
+          if (typeof provider.label !== 'string' || provider.label.length === 0 || provider.label.length > 80) throw new TypeError('call provider.label must be 1-80 chars')
+          if (provider.contract !== 'fisharium.call.v1') throw new TypeError('call provider.contract must be fisharium.call.v1')
+          if (typeof provider.start !== 'function' || typeof provider.stop !== 'function') throw new TypeError('call provider must implement start(session) and stop(reason)')
+          if (callProviders.some(p => p.id === provider.id)) throw new Error('call provider id already registered: ' + provider.id)
+          callProviders.push(provider)
+          hub.revision += 1
+          for (const fn of Array.from(listeners)) try { fn() } catch (e) { /* one listener must not break others */ }
+          return function unregisterCallProvider() {
+            const i = callProviders.indexOf(provider)
+            if (i >= 0) { callProviders.splice(i, 1); hub.revision += 1; for (const fn of Array.from(listeners)) try { fn() } catch (e) {} }
+          }
+        },
+        listCallProviders() { return callProviders.slice() },
+        getCallProvider(id) { return callProviders.find(p => p.id === id) || null },
         subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn) } },
       }
       return hub
     }
     function getHub() {
       const existing = window[HUB_KEY]
-      if (existing && existing.contract === 'fisharium.adapter.v3' && typeof existing.registerAdapter === 'function' && typeof existing.get === 'function') return existing
+      if (existing && existing.contract === 'fisharium.adapter.v4' && typeof existing.registerAdapter === 'function' && typeof existing.get === 'function' && typeof existing.listCallProviders === 'function') return existing
       const hub = createHub()
       window[HUB_KEY] = hub
       return hub
@@ -859,6 +877,8 @@ window.__ModuleLoader__.load({
 
 请只读接入，不修改 Fisharium 本体，不编造任何遥测或数字。
 
+这一轮只接状态：不要顺带安装、启用或调用麦克风、语音、摄像头或外置桥；那些要走另外的 provider，由我明确要求后再做。
+
 1. 在当前 DSH 已安装插件里找 @local/fisharium 与任何 fisharium-adapter 插件。列出 adapter 的 id、label、capability；如果已有能用的适配器，安装/启用它，打开「鱼境」，关掉顶栏「默认模式」，确认来源 chip 不是“默认模式 / 示例”，并告诉我它读的是什么来源。
 2. 如果没有可用适配器：参考已安装的外部适配器插件（例如 fisharium-adapter-xiaocheng）的最小 bundle 形状，新建一个独立的 DSH client 插件；不要改 @local/fisharium 源码。在 apply(ctx) 里等 window.Fisharium 出现后调用：
    window.Fisharium.registerAdapter({ id: 'external.<唯一名>', label: '<来源> · 只读', capability: 'fisharium.state.v1.2', read: async () => state })
@@ -873,6 +893,8 @@ window.__ModuleLoader__.load({
 D:\\path\\to\\fish-state.json
 
 请新建一个独立 DSH adapter 插件，不要改 @local/fisharium 本体。
+
+这一轮只接状态：不要顺带安装、启用或调用麦克风、语音、摄像头或外置桥；那些要走另外的 provider，由我明确要求后再做。
 - 以本机已安装 @local/fisharium 的 STATE_CONTRACT.md 和 fixtures/example.state.v1.2.json 为契约，capability 用 fisharium.state.v1.2。
 - 通过 window.Fisharium.registerAdapter({ id, label, capability, read }) 注册；用 ctx.effect 清理 unregister 和定时器。读文件若要用 Host 侧能力，请用只读方式，并把结果交给 client adapter，不要上传外网。
 - 只读取这个文件，不修改它；source.kind 用 fixture / replay（除非它确实是实时源）；label 里不要放路径、token 或原文。若 JSON 不是 v1.2 形状，先列出字段映射给我确认，再做转换；缺失的器官写 locked，绝不编数据。
@@ -885,6 +907,9 @@ D:\\path\\to\\fish-state.json
 - 鉴权：<从环境变量或凭据库读取；不要写进源码，不要在对话或日志里显示 token>
 
 请新建一个独立 DSH adapter 插件，不要改 @local/fisharium 本体：
+
+这一轮只接状态：不要顺带安装、启用或调用麦克风、语音、摄像头或外置桥；那些要走另外的 provider，由我明确要求后再做。
+
 - 先用只读请求探测；不要发送写操作、控制指令或删除请求。先跟我确认字段映射，再映射成 FishariumState v1.2（以本机 @local/fisharium 的 STATE_CONTRACT.md 为准）。
 - 通过 window.Fisharium.registerAdapter({ id:'external.<唯一名>', label:'<服务名> · 只读', capability:'fisharium.state.v1.2', read: async () => state }) 注册；用 ctx.effect 清理 unregister、abort 和定时器。
 - 缺失的器官写 locked；缺字段不要编。source.kind 必须是真实来源（实时才写 live，否则 fixture/replay/demo）；label 和错误信息不含密钥、完整 URL 或原始响应。失败时让 Fisharium 显示读取失败，不要回退成旧 DEMO 数字。
@@ -893,7 +918,7 @@ D:\\path\\to\\fish-state.json
 
 1. 打开「鱼境」，点顶栏「默认模式」，确认来源 chip 是「默认模式 · 未接入（预览）」。这是原站旧回放外观，所有数字只显示「？」，不读 adapter，也不会卸载我已装的其他适配器。
 2. 如果只是想看内置样例：设置里「加载内置示例数据（仅预览）」可以打开；它是合成样例，不是我的鱼；看完记得关闭。
-3. 以后我的鱼接入后：关闭「默认模式」，再回到「接入你的鱼」复制对应养鱼方式的提示词。现在不要为我的鱼编造任何数据，也不要让预览数值看起来像实时遥测。`,
+3. 以后我的鱼接入后：关闭「默认模式」，再回到「接入你的鱼」复制对应养鱼方式的提示词。现在不要为我的鱼编造任何数据，也不要让预览数值看起来像实时遥测。预览模式本身不请求麦克风、摄像头，也不接通话或外置桥；要这些功能得另装 provider 并在界面里明确开启。`,
     }
     const CONNECT_METHODS = [
       { key: 'adapter', titleKey: 'connect.method.adapter.title', descKey: 'connect.method.adapter.desc', badgeKey: 'connect.badge.native' },
@@ -950,6 +975,16 @@ D:\\path\\to\\fish-state.json
             h('li', null, t('connect.step2')),
             h('li', null, t('connect.step3'))
           )
+        ),
+        h('div', { className: 'fh-connect-extra' },
+          h('h2', null, t('connect.extra.title')),
+          h('p', { className: 'fh-connect-extra-note' }, t('connect.extra.note')),
+          h('ul', null,
+            h('li', null, t('connect.extra.voice')),
+            h('li', null, t('connect.extra.mic')),
+            h('li', null, t('connect.extra.camera'))
+          ),
+          h('p', { className: 'fh-connect-extra-own' }, t('connect.extra.own'))
         ),
         h('div', { className: 'fh-connect-md' },
           h('div', { className: 'fh-connect-md-head' },
@@ -1122,6 +1157,8 @@ D:\\path\\to\\fish-state.json
 
     // Shared dual-video crossfade hook (8 HD dsh-pet clips). Pausing freezes the current frame.
     const PET_ONESHOT = new Set(['wave', 'happy', 'eat'])
+    const ROOM_ONESHOT = new Set(['approach_01', 'withdraw_01'])
+    const CAMERA_PRESENCE_EMPTY = { visible: false, nearness: '', light: '', motion: false, centered: false, mode: 'none' }
     function petBaseClip(result) {
       const state = result && result.state ? result.state : null
       if (!state) return 'idle'
@@ -1152,6 +1189,7 @@ D:\\path\\to\\fish-state.json
       const [slotClips, setSlotClips] = useState(() => ({ a: desiredClip || 'idle', b: desiredClip || 'idle' }))
       const [activeSlot, setActiveSlot] = useState('a')
       const [pendingSlot, setPendingSlot] = useState(null)
+      const loadedClipsRef = useRef({ a: null, b: null })
       const onEndedRef = useRef(onEnded)
       onEndedRef.current = onEnded
 
@@ -1166,9 +1204,10 @@ D:\\path\\to\\fish-state.json
           return
         }
         const targetEl = target === 'a' ? videoARef.current : videoBRef.current
-        if (targetEl && targetEl.readyState >= 2) {
+        if (targetEl && targetEl.readyState >= 2 && loadedClipsRef.current[target] === desiredClip) {
           const previous = activeSlot === 'a' ? videoARef.current : videoBRef.current
           if (previous) previous.pause()
+          try { targetEl.currentTime = 0 } catch (e) {}
           setActiveSlot(target)
           setPendingSlot(null)
           if (motionActive) { const play = targetEl.play(); if (play && typeof play.catch === 'function') play.catch(() => {}) }
@@ -1188,10 +1227,17 @@ D:\\path\\to\\fish-state.json
 
       const onSlotCanPlay = (slot) => {
         const el = slot === 'a' ? videoARef.current : videoBRef.current
-        if (!el || !motionActive) return
+        if (!el) return
+        // canplay is the only proof this slot has decoded the clip that is in
+        // slotClips now. Never trust the old clip's readyState after a src swap:
+        // otherwise the first frame of the new shot can be the previous shot's
+        // far/near image (a one-frame flash at approach/withdraw handoff).
+        loadedClipsRef.current[slot] = slot === 'a' ? slotClips.a : slotClips.b
+        if (!motionActive) return
         if (pendingSlot === slot) {
           const previous = activeSlot === 'a' ? videoARef.current : videoBRef.current
           if (previous && previous !== el) previous.pause()
+          try { el.currentTime = 0 } catch (e) {}
           const play = el.play(); if (play && typeof play.catch === 'function') play.catch(() => {})
           setActiveSlot(slot)
           setPendingSlot(null)
@@ -1202,7 +1248,7 @@ D:\\path\\to\\fish-state.json
       const onSlotEnded = (slot) => {
         if (slot !== activeSlot) return
         const ended = activeSlot === 'a' ? slotClips.a : slotClips.b
-        if (PET_ONESHOT.has(ended) && typeof onEndedRef.current === 'function') onEndedRef.current(ended)
+        if ((PET_ONESHOT.has(ended) || ROOM_ONESHOT.has(ended)) && typeof onEndedRef.current === 'function') onEndedRef.current(ended)
       }
       return { videoARef, videoBRef, activeSlot, slotClips, onSlotCanPlay, onSlotEnded }
     }
@@ -1220,12 +1266,1077 @@ D:\\path\\to\\fish-state.json
       )
     }
 
+    function fmtCallClock(seconds) {
+      const total = Math.max(0, Math.floor(Number(seconds) || 0))
+      const m = Math.floor(total / 60)
+      const s = total % 60
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
+    }
+
+    // Built-in LOCAL MOCK: off by default. It exercises the UI/state path only;
+    // it never claims to be a real provider, an LLM or a voice channel.
+    function createCallMockProvider() {
+      let active = false
+      let session = null
+      const timers = new Set()
+      const later = (ms, fn) => {
+        const id = window.setTimeout(() => { timers.delete(id); if (active) fn() }, ms)
+        timers.add(id)
+      }
+      const emit = (kind, payload) => { if (active && session && typeof session.emit === 'function') session.emit(kind, payload) }
+      return {
+        id: 'fisharium.call.mock',
+        label: 'LOCAL MOCK · 非真实通话/未接大模型',
+        contract: 'fisharium.call.v1',
+        capabilities: { audioIn: true, audioOut: false, videoIn: false, videoOut: false, text: true, captions: true },
+        start(nextSession) {
+          if (active) return
+          active = true
+          session = nextSession
+          emit('state', { state: 'connecting' })
+          later(260, () => emit('state', { state: 'connected' }))
+          later(520, () => emit('caption', { role: 'system', text: 'LOCAL MOCK · 只验证接通/字幕/挂断；不接大模型，也不发送语音。', final: true, ts: Date.now() }))
+        },
+        stop() {
+          active = false
+          for (const id of timers) window.clearTimeout(id)
+          timers.clear()
+          session = null
+        },
+        sendText(text) {
+          if (!active) throw new Error('LOCAL MOCK is not active')
+          emit('caption', { role: 'user', text: String(text), final: true, ts: Date.now() })
+          later(180, () => emit('caption', { role: 'peer', text: 'LOCAL MOCK · 收到：' + String(text), final: true, ts: Date.now() }))
+        },
+        setMuted() {},
+      }
+    }
+
+    function CallView(props) {
+      const { t, isZh, callProviders, motionActive, headingRef, onOpenConnect, onBack, onHome, embedded, onLiveSubtitle, compact } = props
+      const [selectedId, setSelectedId] = useState(null)
+      const [mockOn, setMockOn] = useState(false)
+      const mock = useMemo(() => createCallMockProvider(), [])
+      const providers = Array.isArray(callProviders) ? callProviders.slice() : []
+      const allProviders = mockOn ? providers.concat([mock]) : providers
+      const activeProvider = allProviders.find(p => p.id === selectedId) || allProviders[0] || null
+      const providerIds = allProviders.map(p => p.id).join('|')
+      const caps = activeProvider && activeProvider.capabilities && typeof activeProvider.capabilities === 'object' ? activeProvider.capabilities : {}
+
+      const [phase, setPhase] = useState('idle')
+      const [captions, setCaptions] = useState([])
+      const [muted, setMuted] = useState(false)
+      const [outputMuted, setOutputMuted] = useState(false)
+      const [textOpen, setTextOpen] = useState(false)
+      const [talking, setTalking] = useState(false)
+      const [draft, setDraft] = useState('')
+      const [micIssue, setMicIssue] = useState(null)
+      const [callError, setCallError] = useState(null)
+      const [audioError, setAudioError] = useState(null)
+      const [stateDetail, setStateDetail] = useState('')
+      const [now, setNow] = useState(0)
+
+      const localStreamRef = useRef(null)
+      const sessionRef = useRef(null)
+      const generationRef = useRef(0)
+      const connectedAtRef = useRef(null)
+      const audioCtxRef = useRef(null)
+      const remoteAudioRef = useRef(null)
+      const remoteUrlRef = useRef(null)
+      const outputMutedRef = useRef(false)
+      const startingRef = useRef(false)
+
+      const inCall = phase === 'requesting' || phase === 'connecting' || phase === 'connected' || phase === 'speaking' || phase === 'listening'
+      const callConnected = phase === 'connected' || phase === 'speaking' || phase === 'listening'
+      const canUseText = !!(activeProvider && caps.text === true)
+      const canUseAudioIn = !!(activeProvider && caps.audioIn === true)
+      const canPushToTalk = !!(activeProvider && caps.audioIn === true && activeProvider.pushToTalk === true && typeof activeProvider.beginTalk === 'function' && typeof activeProvider.endTalk === 'function')
+      const isMock = !!(activeProvider && activeProvider.id === 'fisharium.call.mock')
+
+      const cleanupMedia = useCallback(() => {
+        const ls = localStreamRef.current
+        localStreamRef.current = null
+        if (ls && typeof ls.getTracks === 'function') {
+          for (const track of ls.getTracks()) { try { track.stop() } catch (e) {} }
+        }
+        const ac = audioCtxRef.current
+        audioCtxRef.current = null
+        if (ac && typeof ac.close === 'function' && ac.state !== 'closed') {
+          try { const closing = ac.close(); if (closing && typeof closing.catch === 'function') closing.catch(() => {}) } catch (e) {}
+        }
+        const el = remoteAudioRef.current
+        if (el) {
+          const remote = el.srcObject
+          try { el.pause() } catch (e) {}
+          el.srcObject = null
+          if (remote && typeof remote.getTracks === 'function') for (const track of remote.getTracks()) { try { track.stop() } catch (e) {} }
+          try { if (el.hasAttribute('src')) el.removeAttribute('src'); el.load() } catch (e) {}
+        }
+        if (remoteUrlRef.current) { try { URL.revokeObjectURL(remoteUrlRef.current) } catch (e) {}; remoteUrlRef.current = null }
+      }, [])
+
+      const endCall = useCallback(async (reason, nextPhase, opts) => {
+        const options = opts || {}
+        const active = sessionRef.current
+        sessionRef.current = null
+        generationRef.current += 1
+        cleanupMedia()
+        connectedAtRef.current = null
+        outputMutedRef.current = false
+        setNow(Date.now())
+        setMuted(false)
+        setOutputMuted(false)
+        setCaptions([])
+        setTextOpen(false)
+        setTalking(false)
+        setDraft('')
+        setMicIssue(null)
+        if (!options.keepError) setCallError(null)
+        setPhase(nextPhase || 'idle')
+        if (active && typeof active.provider.stop === 'function' && !options.skipStop) {
+          try { const r = active.provider.stop(reason); if (r && typeof r.then === 'function') await r } catch (e) {}
+        }
+      }, [cleanupMedia])
+
+      const addCaption = useCallback((payload) => {
+        if (!payload || typeof payload !== 'object') return
+        const role = payload.role === 'user' || payload.role === 'peer' || payload.role === 'system' ? payload.role : null
+        if (!role) return
+        const raw = typeof payload.text === 'string' ? payload.text.trim().slice(0, 1200) : ''
+        const rawEn = typeof payload.textEn === 'string' ? payload.textEn.trim().slice(0, 1200) : ''
+        if (!raw) return
+        const ts = typeof payload.ts === 'number' && Number.isFinite(payload.ts) ? payload.ts : Date.now()
+        setCaptions(prev => {
+          const last = prev[prev.length - 1]
+          if (last && last.role === role && last.text === raw) return prev
+          return prev.concat([{ id: 'cap-' + ts + '-' + prev.length, role, text: raw, textEn: rawEn, final: !!payload.final, ts }]).slice(-24)
+        })
+      }, [])
+
+      const handleProviderEvent = useCallback((gen, kind, payload) => {
+        const current = sessionRef.current
+        if (!current || current.gen !== gen) return
+        const data = payload && typeof payload === 'object' ? payload : {}
+        if (kind === 'state') {
+          const next = data.state
+          if (next === 'ended') { void endCall('hangup', 'ended', { skipStop: true }); return }
+          if (next === 'error') { setCallError(String(data.detail || '通话提供方报告错误')); void endCall('error', 'error', { skipStop: true, keepError: true }); return }
+          if (next === 'connecting' || next === 'connected' || next === 'speaking' || next === 'listening') {
+            if (next !== 'connecting' && connectedAtRef.current == null) connectedAtRef.current = Date.now()
+            setPhase(next)
+            if (next === 'connected' || next === 'speaking') setTalking(false)
+          }
+          if (data.detail) setStateDetail(String(data.detail).slice(0, 180))
+        } else if (kind === 'caption') {
+          addCaption(data)
+        } else if (kind === 'audio') {
+          const el = remoteAudioRef.current
+          if (!el) return
+          try {
+            if (data.stream && typeof data.stream === 'object') {
+              if (remoteUrlRef.current) { try { URL.revokeObjectURL(remoteUrlRef.current) } catch (e) {}; remoteUrlRef.current = null }
+              el.srcObject = data.stream
+            } else if (data.blob && typeof data.blob === 'object') {
+              if (remoteUrlRef.current) { try { URL.revokeObjectURL(remoteUrlRef.current) } catch (e) {} }
+              remoteUrlRef.current = URL.createObjectURL(data.blob)
+              el.srcObject = null
+              el.src = remoteUrlRef.current
+            }
+            el.muted = outputMutedRef.current
+            const p = el.play && el.play(); if (p && typeof p.catch === 'function') p.catch(err => setAudioError(String(err && err.message || err)))
+          } catch (err) { setAudioError(String(err && err.message || err)) }
+        } else if (kind === 'error') {
+          setCallError(String(data.message || data.code || '通话提供方错误'))
+          void endCall('error', 'error', { skipStop: true, keepError: true })
+        } else if (kind === 'notice') {
+          setCallError(String(data.message || data.text || '通话提示').slice(0, 240))
+        }
+        // video events are intentionally not rendered in P0 (P1 interface only)
+      }, [addCaption, endCall])
+
+      useEffect(() => {
+        const s = sessionRef.current
+        if (s && !allProviders.some(p => p.id === s.provider.id)) void endCall('switch', 'idle')
+      }, [providerIds, endCall])
+
+      useEffect(() => {
+        if (!callConnected) return undefined
+        if (connectedAtRef.current == null) connectedAtRef.current = Date.now()
+        setNow(Date.now())
+        const id = window.setInterval(() => setNow(Date.now()), 1000)
+        return () => window.clearInterval(id)
+      }, [callConnected, phase])
+
+      useEffect(() => {
+        const onVisibility = () => { if (document.visibilityState === 'hidden' && sessionRef.current) void endCall('blur', 'idle') }
+        const onWindowBlur = () => { if (sessionRef.current) void endCall('blur', 'idle') }
+        document.addEventListener('visibilitychange', onVisibility)
+        window.addEventListener('blur', onWindowBlur)
+        return () => {
+          document.removeEventListener('visibilitychange', onVisibility)
+          window.removeEventListener('blur', onWindowBlur)
+          if (sessionRef.current) void endCall('unmount', 'idle')
+        }
+      }, [endCall])
+
+      useEffect(() => {
+        outputMutedRef.current = outputMuted
+        if (remoteAudioRef.current) remoteAudioRef.current.muted = outputMuted
+      }, [outputMuted])
+
+      useEffect(() => {
+        if (!embedded || typeof onLiveSubtitle !== 'function') return
+        if (!inCall) { onLiveSubtitle(null); return }
+        const last = captions.length ? captions[captions.length - 1] : null
+        onLiveSubtitle({ active: true, connected: callConnected, phase, text: last ? last.text : '', textEn: last ? (last.textEn || '') : '', role: last ? last.role : '', ts: last ? last.ts : 0 })
+      }, [embedded, inCall, captions, onLiveSubtitle, phase])
+
+      const startCall = useCallback(async () => {
+        const provider = activeProvider
+        if (!provider || startingRef.current || sessionRef.current) return
+        startingRef.current = true
+        const gen = ++generationRef.current
+        setCaptions([])
+        setCallError(null)
+        setAudioError(null)
+        setStateDetail('')
+        setMicIssue(null)
+        setMuted(false)
+        setTalking(false)
+        setOutputMuted(false)
+        outputMutedRef.current = false
+        connectedAtRef.current = null
+        setNow(Date.now())
+        setPhase('requesting')
+        let stream = null
+        let issue = null
+        const provCaps = provider.capabilities && typeof provider.capabilities === 'object' ? provider.capabilities : {}
+        const manualMic = provider.pushToTalk === true && typeof provider.beginTalk === 'function' && typeof provider.endTalk === 'function'
+        if (provCaps.audioIn === true && !manualMic) {
+          try {
+            if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+              const err = new Error('getUserMedia unavailable'); err.name = 'NotSupportedError'; throw err
+            }
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+          } catch (err) {
+            const name = err && err.name ? String(err.name) : ''
+            issue = (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') ? 'permission_denied'
+              : (name === 'NotFoundError' || name === 'DevicesNotFoundError') ? 'no_device'
+                : (name === 'NotReadableError' || name === 'TrackStartError') ? 'unreadable' : 'unsupported'
+            setMicIssue(issue)
+          }
+        }
+        if (gen !== generationRef.current) { if (stream) for (const track of stream.getTracks()) { try { track.stop() } catch (e) {} }; startingRef.current = false; return }
+        if (issue && provCaps.text !== true) {
+          setCallError(t('call.mic.' + issue))
+          setPhase('error')
+          startingRef.current = false
+          return
+        }
+        if (stream) {
+          localStreamRef.current = stream
+          for (const track of stream.getAudioTracks()) track.enabled = true
+        }
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext
+          if (AC) { audioCtxRef.current = new AC(); if (audioCtxRef.current.state === 'suspended' && audioCtxRef.current.resume) audioCtxRef.current.resume().catch(() => {}) }
+        } catch (e) { audioCtxRef.current = null }
+        const abort = typeof AbortController === 'function' ? new AbortController() : null
+        const session = {
+          callId: 'fhc-' + Date.now(),
+          signal: abort ? abort.signal : undefined,
+          localAudioStream: stream || undefined,
+          emit: (kind, payload) => handleProviderEvent(gen, kind, payload),
+        }
+        sessionRef.current = { gen, provider, session, abort }
+        setPhase('connecting')
+        try {
+          const ret = provider.start(session)
+          if (ret && typeof ret.then === 'function') await ret
+        } catch (err) {
+          if (gen === generationRef.current) {
+            setCallError(String(err && err.message || err))
+            await endCall('error', 'error', { skipStop: true, keepError: true })
+          }
+        }
+        startingRef.current = false
+      }, [activeProvider, endCall, handleProviderEvent, t])
+
+      const chooseProvider = (id) => {
+        if (!id) return
+        if (activeProvider && id === activeProvider.id) return
+        if (sessionRef.current) void endCall('switch', 'idle')
+        setSelectedId(id)
+      }
+
+      const toggleMute = () => {
+        const next = !muted
+        setMuted(next)
+        const stream = localStreamRef.current
+        if (stream) for (const track of stream.getAudioTracks()) track.enabled = !next
+        const active = sessionRef.current
+        if (active && typeof active.provider.setMuted === 'function') {
+          try { const r = active.provider.setMuted(next); if (r && typeof r.catch === 'function') r.catch(() => {}) } catch (e) {}
+        }
+      }
+
+      const toggleOutputMute = () => {
+        const next = !outputMuted
+        outputMutedRef.current = next
+        setOutputMuted(next)
+        if (remoteAudioRef.current) remoteAudioRef.current.muted = next
+      }
+
+      const sendText = async () => {
+        const text = draft.trim()
+        const active = sessionRef.current
+        if (!text || !active || !canUseText || !callConnected) return
+        if (typeof active.provider.sendText !== 'function') { setCallError('CallProvider 未实现 sendText'); return }
+        addCaption({ role: 'user', text, final: true, ts: Date.now() })
+        setDraft('')
+        try { const r = active.provider.sendText(text); if (r && typeof r.catch === 'function') r.catch(err => setCallError(String(err && err.message || err))) } catch (err) { setCallError(String(err && err.message || err)) }
+      }
+
+      const beginTalk = () => {
+        const active = sessionRef.current
+        if (!active || !canPushToTalk || talking || !callConnected || phase !== 'connected') return
+        setCallError(null)
+        setTalking(true)
+        try {
+          const r = active.provider.beginTalk()
+          if (r && typeof r.catch === 'function') r.catch(err => {
+            if (sessionRef.current === active) {
+              setTalking(false)
+              setCallError(String(err && err.message || err))
+            }
+          })
+        } catch (err) {
+          setTalking(false)
+          setCallError(String(err && err.message || err))
+        }
+      }
+      const finishTalk = () => {
+        const active = sessionRef.current
+        if (!talking) return
+        setTalking(false)
+        if (!active) return
+        try {
+          const r = active.provider.endTalk()
+          if (r && typeof r.catch === 'function') r.catch(err => setCallError(String(err && err.message || err)))
+        } catch (err) { setCallError(String(err && err.message || err)) }
+      }
+      const toggleTalk = () => { if (talking) finishTalk(); else beginTalk() }
+
+      const petDesired = phase === 'speaking' ? 'wave' : phase === 'listening' ? 'seek' : 'idle'
+      const pet = usePetClips(!embedded && motionActive && !!activeProvider && inCall, petDesired)
+
+      let statusLabel = 'IDLE'
+      if (!activeProvider) statusLabel = 'DISABLED'
+      else if (micIssue) statusLabel = micIssue === 'permission_denied' ? 'DENIED' : micIssue === 'no_device' ? 'NO MIC' : micIssue === 'unreadable' ? 'MIC BUSY' : 'NO MIC API'
+      else if (phase === 'requesting' || phase === 'connecting') statusLabel = 'CONNECTING'
+      else if (phase === 'connected' || phase === 'speaking' || phase === 'listening') statusLabel = muted ? 'MUTED' : 'LIVE'
+      else if (phase === 'error') statusLabel = 'ERROR'
+      else if (phase === 'ended') statusLabel = 'ENDED'
+      const seconds = connectedAtRef.current != null ? Math.max(0, Math.floor((now - connectedAtRef.current) / 1000)) : 0
+      const shownCaptions = captions.slice(-3)
+      const micMessage = micIssue ? t('call.mic.' + micIssue) : ''
+      const providerLabel = activeProvider ? (activeProvider.label || activeProvider.id) : t('call.noProvider')
+      const detailText = stateDetail ? String(stateDetail) : ''
+      const timerLabel = callConnected ? fmtCallClock(seconds) : '00:00'
+      const primaryLabel = inCall ? t('call.hangup') : t('call.start')
+      const canPrimary = !!activeProvider && !(phase === 'requesting') && !(phase === 'connecting')
+      const compactCall = !!compact
+      const compactProvider = compactCall ? String(providerLabel).split(/[·（(]/)[0].trim() : providerLabel
+      const textToggleLabel = compactCall ? (textOpen ? (isZh ? '收起' : 'Hide') : (isZh ? '文字' : 'Text')) : (textOpen ? t('call.textClose') : t('call.textOpen'))
+      const textPlaceholder = compactCall ? (isZh ? '说点什么…' : 'Say something…') : t('call.textPlaceholder')
+      const outputToggleLabel = compactCall ? (isZh ? (outputMuted ? '开声' : '静音') : (outputMuted ? 'Sound' : 'Mute')) : (outputMuted ? t('call.outputUnmute') : t('call.outputMute'))
+      const talkLabel = talking ? t('call.talkStop') : t('call.talk')
+      const talkAria = talking ? (isZh ? '说完并发送' : 'Done speaking, send') : (isZh ? '点击说话' : 'Speak now')
+      const talkDisabled = !canPushToTalk || !callConnected || (!talking && phase !== 'connected')
+
+      if (embedded) {
+        return h('div', { className: 'fh-stage-call' + (inCall ? ' is-live' : '') + (activeProvider ? ' has-provider' : ' no-provider'), 'data-phase': statusLabel.toLowerCase().replace(/\s+/g, '-'), role: 'region', 'aria-label': t('call.title') },
+          h('div', { className: 'fh-stage-call-top' },
+            h('span', { className: 'fh-stage-call-kicker' }, 'CALL'),
+            activeProvider && !compactCall ? h('span', { className: 'fh-stage-call-mode' }, canUseAudioIn ? 'VOICE' : 'TEXT') : null,
+            h('b', { className: 'fh-stage-call-provider' }, compactProvider),
+            h('span', { className: 'fh-call-status', 'data-phase': statusLabel.toLowerCase().replace(/\s+/g, '-') }, statusLabel),
+            h('span', { className: 'fh-stage-call-timer', 'aria-label': t('call.timer') }, timerLabel),
+            allProviders.length > 1 ? h('select', { className: 'fh-stage-call-select', 'aria-label': t('call.provider.choose'), value: activeProvider ? activeProvider.id : '', onChange: e => chooseProvider(e.target.value) }, allProviders.map(p => h('option', { key: p.id, value: p.id }, p.label || p.id))) : null,
+            (providers.length === 0 || mockOn) ? h('label', { className: 'fh-stage-call-mock' }, h('input', { type: 'checkbox', checked: mockOn, onChange: e => setMockOn(e.target.checked) }), h('span', null, t('call.mockShort'))) : null
+          ),
+          micMessage ? h('div', { className: 'fh-call-alert is-mic', role: 'alert' }, h('span', null, micMessage), canUseText ? h('em', null, t('call.mic.textFallback')) : null) : null,
+          callError ? h('div', { className: 'fh-call-alert', role: 'alert' }, h('span', null, callError)) : null,
+          audioError ? h('div', { className: 'fh-call-alert', role: 'alert' }, h('span', null, audioError)) : null,
+          !activeProvider ? h('p', { className: 'fh-stage-call-empty' }, t('call.noProviderHint'), h('button', { type: 'button', className: 'fh-stage-call-link', onClick: onOpenConnect }, t('call.openConnect'))) : null,
+          h('div', { className: 'fh-stage-call-controls' },
+            h('button', { type: 'button', className: 'fh-call-mainbtn' + (inCall ? ' is-hangup' : ''), disabled: !activeProvider || phase === 'requesting' || phase === 'connecting', onClick: () => { if (inCall) void endCall('hangup', 'idle'); else void startCall() } }, primaryLabel),
+            canPushToTalk ? h('button', { type: 'button', className: 'fh-call-btn' + (talking ? ' is-on is-talking' : ''), disabled: talkDisabled, 'aria-pressed': talking, 'aria-label': talkAria, title: talkAria, onClick: toggleTalk }, talkLabel) : null,
+            canUseAudioIn && !canPushToTalk ? h('button', { type: 'button', className: 'fh-call-btn' + (muted ? ' is-on' : ''), disabled: !localStreamRef.current || !inCall, 'aria-pressed': muted, onClick: toggleMute }, muted ? t('call.unmute') : t('call.mute')) : null,
+            caps.audioOut === true ? h('button', { type: 'button', className: 'fh-call-btn' + (outputMuted ? ' is-on' : ''), disabled: !inCall, 'aria-pressed': outputMuted, 'aria-label': outputMuted ? t('call.outputUnmute') : t('call.outputMute'), title: outputMuted ? t('call.outputUnmute') : t('call.outputMute'), onClick: toggleOutputMute }, outputToggleLabel) : null,
+            canUseText ? h('button', { type: 'button', className: 'fh-call-btn' + (textOpen ? ' is-on' : ''), disabled: !inCall, 'aria-expanded': textOpen, 'aria-label': textOpen ? t('call.textClose') : t('call.textOpen'), title: textOpen ? t('call.textClose') : t('call.textOpen'), onClick: () => setTextOpen(v => !v) }, textToggleLabel) : null,
+            compactCall ? null : h('span', { className: 'fh-stage-call-privacy' }, t('call.privacy'))
+          ),
+          canUseText && textOpen ? h('form', { className: 'fh-stage-call-form', onSubmit: e => { e.preventDefault(); void sendText() } },
+            h('label', { htmlFor: 'fhStageCallTextInput', className: 'fh-sr' }, t('call.textInput')),
+            h('input', { id: 'fhStageCallTextInput', type: 'text', value: draft, onChange: e => setDraft(e.target.value), placeholder: textPlaceholder, disabled: !callConnected, maxLength: 500, autoComplete: 'off' }),
+            h('button', { type: 'submit', className: 'fh-btn', disabled: !callConnected || !draft.trim() }, t('call.send'))
+          ) : null,
+          h('audio', { ref: remoteAudioRef, className: 'fh-call-remote-audio', muted: outputMuted, playsInline: true })
+        )
+      }
+
+      const peerNode = activeProvider
+        ? h('div', { className: 'fh-call-peer' + (callConnected ? ' is-live' : ''), 'data-state': phase },
+            h('video', { ref: pet.videoARef, className: 'fh-call-vid' + (pet.activeSlot === 'a' ? ' on' : ''), src: MEDIA.pet[pet.slotClips.a], muted: true, loop: !PET_ONESHOT.has(pet.slotClips.a), playsInline: true, preload: 'auto', tabIndex: -1, 'aria-hidden': 'true', onCanPlay: () => pet.onSlotCanPlay('a'), onEnded: () => pet.onSlotEnded('a') }),
+            h('video', { ref: pet.videoBRef, className: 'fh-call-vid' + (pet.activeSlot === 'b' ? ' on' : ''), src: MEDIA.pet[pet.slotClips.b], muted: true, loop: !PET_ONESHOT.has(pet.slotClips.b), playsInline: true, preload: 'auto', tabIndex: -1, 'aria-hidden': 'true', onCanPlay: () => pet.onSlotCanPlay('b'), onEnded: () => pet.onSlotEnded('b') }),
+            h('div', { className: 'fh-call-peer-tag' }, isMock ? 'LOCAL MOCK · 非真实通话' : t('call.peerLabel')),
+            h('div', { className: 'fh-call-peer-state' }, callConnected ? t('call.connected') : t('call.standby')),
+            h('div', { className: 'fh-call-captions', role: 'log', 'aria-live': 'polite', 'aria-label': t('call.captions') },
+              shownCaptions.length ? shownCaptions.map((c, i) => h('p', { key: c.id, className: 'fh-call-cap is-' + c.role + (i === shownCaptions.length - 1 ? ' is-last' : '') }, h('span', null, t('call.role.' + c.role) + '  '), c.text)) : h('p', { className: 'fh-call-cap is-empty' }, t('call.noCaptions'))
+            )
+          )
+        : h('div', { className: 'fh-call-peer is-empty', role: 'status' },
+            h('div', { className: 'fh-call-empty-mark', 'aria-hidden': 'true' }, 'NO PROVIDER'),
+            h('b', null, t('call.noProvider')),
+            h('p', null, t('call.noProviderHint')),
+            h('button', { type: 'button', className: 'fh-btn', onClick: onOpenConnect }, t('call.openConnect'))
+          )
+
+      return h('section', { className: 'fh-detail fh-call-view' },
+        h('header', { className: 'fh-dhead' },
+          h('div', { className: 'fh-dhead-main' },
+            h('p', { className: 'fh-kicker' }, h('span', { className: 'fh-code' }, 'CALL'), t('call.kicker')),
+            h('h1', { className: 'fh-dtitle', tabIndex: -1, ref: headingRef }, t('call.title')),
+            h('p', { className: 'fh-dsub' }, t('call.subtitle'))
+          ),
+          h('div', { className: 'fh-dactions' },
+            h('button', { type: 'button', className: 'fh-btn fh-btn-primary', onClick: onBack }, t('action.back')),
+            h('button', { type: 'button', className: 'fh-btn', onClick: onHome }, t('action.home'))
+          )
+        ),
+        h('div', { className: 'fh-call-headline' },
+          h('div', { className: 'fh-call-source' }, h('span', null, t('call.source')), h('b', null, providerLabel)),
+          h('span', { className: 'fh-call-status', 'data-phase': statusLabel.toLowerCase().replace(/\s+/g, '-') }, statusLabel),
+          h('span', { className: 'fh-call-timer', 'aria-label': t('call.timer') }, timerLabel)
+        ),
+        h('div', { className: 'fh-call-tools' },
+          allProviders.length > 1 ? h('label', { className: 'fh-call-picker' }, h('span', null, t('call.provider.choose')),
+            h('select', { value: activeProvider ? activeProvider.id : '', onChange: e => chooseProvider(e.target.value), 'aria-label': t('call.provider.choose') },
+              allProviders.map(p => h('option', { key: p.id, value: p.id }, p.label || p.id))
+            )
+          ) : null,
+          h('label', { className: 'fh-call-mock' },
+            h('input', { type: 'checkbox', checked: mockOn, onChange: e => setMockOn(e.target.checked) }),
+            h('span', null, t('call.mockEnable'))
+          )
+        ),
+        h('div', { className: 'fh-call-stage' },
+          peerNode,
+          h('audio', { ref: remoteAudioRef, className: 'fh-call-remote-audio', muted: outputMuted, playsInline: true })
+        ),
+        detailText ? h('p', { className: 'fh-call-detail' }, detailText) : null,
+        micMessage ? h('div', { className: 'fh-call-alert is-mic', role: 'alert' }, h('b', null, t('call.mic.title')), h('span', null, micMessage), canUseText ? h('em', null, t('call.mic.textFallback')) : null) : null,
+        callError ? h('div', { className: 'fh-call-alert', role: 'alert' }, h('b', null, t('call.error')), h('span', null, callError)) : null,
+        audioError ? h('div', { className: 'fh-call-alert', role: 'alert' }, h('b', null, t('call.audioError')), h('span', null, audioError)) : null,
+        h('div', { className: 'fh-call-controls' },
+          h('button', { type: 'button', className: 'fh-call-mainbtn' + (inCall ? ' is-hangup' : ''), disabled: !activeProvider || (phase === 'requesting') || (phase === 'connecting'), onClick: () => { if (inCall) void endCall('hangup', 'idle'); else void startCall() } }, primaryLabel),
+          canPushToTalk ? h('button', { type: 'button', className: 'fh-call-btn' + (talking ? ' is-on is-talking' : ''), disabled: talkDisabled, 'aria-pressed': talking, 'aria-label': talkAria, title: talkAria, onClick: toggleTalk }, talkLabel) : null,
+          canUseAudioIn && !canPushToTalk ? h('button', { type: 'button', className: 'fh-call-btn' + (muted ? ' is-on' : ''), disabled: !localStreamRef.current || !inCall, 'aria-pressed': muted, onClick: toggleMute }, muted ? t('call.unmute') : t('call.mute')) : null,
+          h('button', { type: 'button', className: 'fh-call-btn' + (outputMuted ? ' is-on' : ''), disabled: !inCall, 'aria-pressed': outputMuted, onClick: toggleOutputMute }, outputMuted ? t('call.outputUnmute') : t('call.outputMute')),
+          canUseText ? h('button', { type: 'button', className: 'fh-call-btn' + (textOpen ? ' is-on' : ''), disabled: !inCall, 'aria-expanded': textOpen, onClick: () => setTextOpen(v => !v) }, textOpen ? t('call.textClose') : t('call.textOpen')) : null,
+          h('span', { className: 'fh-call-privacy' }, canPushToTalk ? t('call.privacyTalk') : t('call.privacy'))
+        ),
+        canUseText && textOpen ? h('form', { className: 'fh-call-textform', onSubmit: e => { e.preventDefault(); void sendText() } },
+          h('label', { htmlFor: 'fhCallTextInput', className: 'fh-sr' }, t('call.textInput')),
+          h('input', { id: 'fhCallTextInput', type: 'text', value: draft, onChange: e => setDraft(e.target.value), placeholder: t('call.textPlaceholder'), disabled: !callConnected, maxLength: 500, autoComplete: 'off' }),
+          h('button', { type: 'submit', className: 'fh-btn', disabled: !callConnected || !draft.trim() }, t('call.send')),
+          h('p', null, t('call.textHint'))
+        ) : null,
+        h('div', { className: 'fh-call-note' },
+          h('span', null, t('call.boundary')),
+          h('span', null, t('call.noProvider') + ' ⇢ ' + t('call.noProviderHint'))
+        )
+      )
+    }
+    function dynVal(metric) {
+      return fmtNumber(metric.value) + (metric.unit ? metric.unit : '')
+    }
+    function dynStatusName(part, t) {
+      if (!part.status) return t('dyn.statusReported')
+      const key = 'status.' + part.status
+      const value = t(key)
+      return value === key ? part.status : value
+    }
+    function dynRange(status) { return status || 'reported' }
+    function dynSeriesFor(state, partId) {
+      const series = state && state.history && Array.isArray(state.history.series) ? state.history.series : []
+      return series.filter(s => s && s.target_id === partId && Array.isArray(s.points) && s.points.length >= 2)
+    }
+    function dynStatusBadge(props) {
+      const { part, t } = props
+      return h('span', { className: 'dyn-status', 'data-status': dynRange(part.status) }, dynStatusName(part, t))
+    }
+    function DynSparkline(props) {
+      const points = props.points
+      if (!Array.isArray(points) || points.length < 2) return null
+      let min = Infinity
+      let max = -Infinity
+      for (const p of points) { if (p[1] < min) min = p[1]; if (p[1] > max) max = p[1] }
+      const span = max - min || 1
+      const coords = points.map((p, i) => (i / (points.length - 1) * 100).toFixed(2) + ',' + (37 - ((p[1] - min) / span) * 31).toFixed(2)).join(' ')
+      return h('svg', { className: 'dyn-spark', viewBox: '0 0 100 40', preserveAspectRatio: 'none', role: 'img', 'aria-label': props.label || 'trend' },
+        h('line', { x1: 0, y1: 37, x2: 100, y2: 37, className: 'dyn-spark-axis' }),
+        h('polyline', { points: coords, className: 'dyn-spark-line', vectorEffect: 'non-scaling-stroke' })
+      )
+    }
+    function DynGauge(props) {
+      const metric = props.metric
+      const pct = Math.max(0, Math.min(100, metric.value))
+      return h('div', { className: 'dyn-gauge', role: 'img', 'aria-label': metric.label + ' ' + dynVal(metric) },
+        h('div', { className: 'dyn-gauge-cells', 'aria-hidden': 'true' }, Array.from({ length: 24 }, (_, i) => h('i', { key: i, className: i < Math.round(pct / 100 * 24) ? 'on' : '' }))),
+        h('b', { className: 'dyn-gauge-value' }, dynVal(metric))
+      )
+    }
+    function DynBars(props) {
+      const list = Array.isArray(props.metrics) ? props.metrics.slice(0, 4) : []
+      if (list.length < 2) return null
+      let max = 1
+      for (const m of list) max = Math.max(max, Math.abs(m.value))
+      return h('div', { className: 'dyn-bars' }, list.map(m => h('div', { key: m.key, className: 'dyn-bar-row' },
+        h('span', { className: 'dyn-bar-label' }, m.label),
+        h('i', { className: 'dyn-bar-track' }, h('b', { style: { width: (Math.abs(m.value) / max * 100).toFixed(1) + '%' } })),
+        h('em', { className: 'dyn-bar-value' }, dynVal(m))
+      )))
+    }
+    function DynMetricList(props) {
+      const list = Array.isArray(props.metrics) ? props.metrics.slice(0, props.limit || 3) : []
+      if (!list.length) return h('p', { className: 'dyn-muted' }, props.t('dyn.noMetrics'))
+      return h('dl', { className: 'dyn-metrics' }, list.map(m => h('div', { key: m.key },
+        h('dt', null, m.label),
+        h('dd', null, dynVal(m))
+      )))
+    }
+    function DynamicPartCard(props) {
+      const { part, state, t, onOpen } = props
+      const hint = part.viz_hint || 'metric_only'
+      const metrics = Array.isArray(part.metrics) ? part.metrics : []
+      const series = dynSeriesFor(state, part.id)
+      let viz = null
+      let degrade = ''
+      if (hint === 'sparkline' && series.length) viz = h(DynSparkline, { points: series[0].points, label: part.label + ' · ' + series[0].metric_key })
+      else if (hint === 'gauge_pct' && metrics.some(m => m.unit === '%' && m.value >= 0 && m.value <= 100)) viz = h(DynGauge, { metric: metrics.find(m => m.unit === '%' && m.value >= 0 && m.value <= 100) })
+      else if (hint === 'bars' && metrics.length >= 2) viz = h(DynBars, { metrics })
+      else if (hint === 'counter' && metrics.length) viz = h('div', { className: 'dyn-counter' }, h('b', null, fmtNumber(metrics[0].value)), h('span', null, metrics[0].unit || ''), h('small', null, metrics[0].label))
+      else if (hint === 'badge') viz = h('div', { className: 'dyn-badge-big' }, dynStatusName(part, t))
+      else viz = h(DynMetricList, { metrics, t, limit: 3 })
+      if (hint === 'sparkline' && !series.length) degrade = t('dyn.noTrend')
+      else if (hint === 'gauge_pct' && !metrics.some(m => m.unit === '%' && m.value >= 0 && m.value <= 100)) degrade = t('dyn.noPct')
+      else if (hint === 'bars' && metrics.length < 2) degrade = t('dyn.noBars')
+      if (hint !== 'metric_only' && hint !== 'badge' && degrade) viz = h(DynMetricList, { metrics, t, limit: 2 })
+      return h('article', { className: 'dyn-card', 'data-viz': hint },
+        h('div', { className: 'dyn-card-head' }, h('span', { className: 'dyn-card-code' }, part.short_code || part.id.slice(0, 4).toUpperCase()), dynStatusBadge({ part, t })),
+        h('h3', { className: 'dyn-card-title' }, h('button', { type: 'button', className: 'dyn-card-open', onClick: () => onOpen(part.id) }, part.label)),
+        h('p', { className: 'dyn-card-id' }, part.id),
+        viz,
+        degrade ? h('p', { className: 'dyn-degrade' }, degrade) : null,
+        hint !== 'metric_only' && hint !== 'badge' && !degrade ? h(DynMetricList, { metrics, t, limit: 2 }) : null
+      )
+    }
+    function DynamicPartDetail(props) {
+      const { part, state, t, onBack } = props
+      const metrics = Array.isArray(part.metrics) ? part.metrics : []
+      const series = dynSeriesFor(state, part.id)
+      const group = state.anatomy.groups.find(g => g.id === part.group_id)
+      return h('section', { className: 'dyn-detail', 'aria-label': t('dyn.detail') },
+        h('div', { className: 'dyn-detail-top' },
+          h('button', { type: 'button', className: 'dyn-back', onClick: onBack }, '← ' + t('dyn.back')),
+          dynStatusBadge({ part, t })
+        ),
+        h('p', { className: 'dyn-kicker' }, t('dyn.detail') + ' / ' + (group ? group.label : part.group_id)),
+        h('h2', { className: 'dyn-detail-title' }, part.label, h('span', { className: 'dyn-detail-code' }, part.short_code || '')),
+        h('p', { className: 'dyn-detail-id' }, part.id + ' · ' + part.group_id),
+        h('div', { className: 'dyn-detail-grid' },
+          h('section', { className: 'dyn-panel' },
+            h('h3', null, t('dyn.metrics')),
+            metrics.length ? h('dl', { className: 'dyn-detail-metrics' }, metrics.map(m => h('div', { key: m.key },
+              h('dt', null, m.label),
+              h('dd', null, dynVal(m)),
+              m.source || m.updated_at ? h('small', null, [m.source, m.updated_at].filter(Boolean).join(' · ')) : null
+            ))) : h('p', { className: 'dyn-muted' }, t('dyn.noMetrics'))
+          ),
+          h('section', { className: 'dyn-panel' },
+            h('h3', null, t('dyn.history')),
+            series.length ? series.slice(0, 6).map(s => h('div', { key: s.metric_key + '-' + s.points.length, className: 'dyn-history-item' },
+              h('span', { className: 'dyn-history-key' }, s.metric_key),
+              h(DynSparkline, { points: s.points, label: s.metric_key + ' history' }),
+              h('small', null, s.points.length + ' points')
+            )) : h('p', { className: 'dyn-muted' }, t('dyn.noTrend'))
+          )
+        ),
+        h('p', { className: 'dyn-detail-meta' }, [part.source || state.source.label, part.updated_at].filter(Boolean).join(' · '))
+      )
+    }
+    function DynamicAnatomyView(props) {
+      const { t, isZh, state, headingRef, onOpenConnect, result, callProviders } = props
+      const groups = state.anatomy.groups || []
+      const parts = state.anatomy.parts || []
+      const [groupId, setGroupId] = useState(groups[0] ? groups[0].id : null)
+      const [partId, setPartId] = useState(null)
+      const [liveSubtitle, setLiveSubtitle] = useState(null)
+      useEffect(() => {
+        setGroupId(groups[0] ? groups[0].id : null)
+        setPartId(null)
+        setLiveSubtitle(null)
+      }, [state])
+      const activeGroup = groups.find(g => g.id === groupId) || groups[0] || null
+      const groupParts = activeGroup ? parts.filter(p => p.group_id === activeGroup.id) : parts
+      const activePart = partId ? parts.find(p => p.id === partId) || null : null
+      const summary = state.overview || {}
+      const readouts = state.readouts || {}
+      const strip = Array.isArray(summary.strip) ? summary.strip : []
+      const kpis = Array.isArray(summary.kpis) ? summary.kpis : []
+      const bars = Array.isArray(readouts.bars) ? readouts.bars : []
+      const rows = Array.isArray(readouts.rows) ? readouts.rows : []
+      const isSample = state.source && (state.source.kind === 'demo' || state.source.kind === 'fixture' || state.source.kind === 'replay')
+      const sourceLine = isSample ? t('source.demo', { label: state.source.label }) : t('source.adapter', { label: state.source.label })
+      const title = state.brand && state.brand.title ? state.brand.title : state.fish.name
+      const sub = state.brand && state.brand.subtitle ? state.brand.subtitle : state.fish.name
+      const groupsClass = groups.length >= 6 ? 'dyn-groups is-scroll' : 'dyn-groups is-few'
+      const gridClass = groupParts.length <= 2 ? 'is-wide' : groupParts.length <= 6 ? 'is-three' : 'is-compact'
+      const liveCaption = liveSubtitle && liveSubtitle.active ? liveSubtitle.text : ''
+      return h('section', { className: 'dyn-root', 'aria-label': t('dyn.kicker') },
+        h('div', { className: 'dyn-head' },
+          h('div', { className: 'dyn-head-main' },
+            h('p', { className: 'dyn-kicker' }, 'FISHARIUM / ' + t('dyn.kicker')),
+            h('h1', { className: 'dyn-title', tabIndex: -1, ref: headingRef }, title),
+            h('p', { className: 'dyn-sub' }, (state.brand && state.brand.observer_label ? state.brand.observer_label + ' · ' : '') + sub + ' · ' + state.fish.name)
+          ),
+          h('div', { className: 'dyn-head-meta' },
+            h('span', { className: 'dyn-source' + (isSample ? ' is-sample' : '') }, sourceLine),
+            h('span', { className: 'dyn-count' }, groups.length + ' groups / ' + parts.length + ' parts')
+          )
+        ),
+        strip.length ? h('div', { className: 'dyn-strip' }, strip.map(s => h('span', { key: s.key }, s.label, h('b', null, fmtNumber(s.value) + (s.unit || ''))))) : null,
+        (kpis.length || bars.length || rows.length) ? h('div', { className: 'dyn-summary' },
+          kpis.length ? h('section', { className: 'dyn-kpi-row' }, kpis.map(k => h('div', { key: k.key, className: 'dyn-kpi' }, h('span', null, k.label), h('b', null, fmtNumber(k.value) + (k.unit || ''))))) : null,
+          bars.length ? h('section', { className: 'dyn-readout-bars' }, bars.map(b => h('div', { key: b.key, className: 'dyn-readout-bar' }, h('span', null, b.label), h('i', null, h('b', { style: { width: Math.max(0, Math.min(100, b.pct)) + '%' } })), h('em', null, fmtNumber(b.pct) + '%')))) : null,
+          rows.length ? h('section', { className: 'dyn-readout-rows' }, rows.map(r => h('div', { key: r.key }, h('span', null, r.label), h('b', null, r.enum !== undefined ? (t('status.' + r.enum) === 'status.' + r.enum ? r.enum : t('status.' + r.enum)) : fmtNumber(r.value) + (r.unit || ''))))) : null
+        ) : null,
+        activePart ? h(DynamicPartDetail, { part: activePart, state, t, onBack: () => setPartId(null) }) : h('section', { className: 'dyn-group' },
+          groups.length > 1 ? h('nav', { className: groupsClass, 'aria-label': t('dyn.groupsAria') }, groups.map(g => h('button', { key: g.id, type: 'button', className: 'dyn-group-tab', 'aria-pressed': activeGroup && g.id === activeGroup.id, onClick: () => { setGroupId(g.id); setPartId(null) } }, h('small', null, g.short_code), h('span', null, g.label)))) : null,
+          h('div', { className: 'dyn-group-head' },
+            h('h2', null, activeGroup ? activeGroup.label : t('dyn.noGroup')),
+            h('span', null, t('dyn.partsCount', { n: groupParts.length })),
+            activeGroup ? h('small', null, activeGroup.short_code) : null
+          ),
+          groupParts.length ? h('div', { className: 'dyn-grid ' + gridClass + (groupParts.length <= 2 ? ' two' : '') }, groupParts.map(p => h(DynamicPartCard, { key: p.id, part: p, state, t, onOpen: setPartId }))) : h('div', { className: 'dyn-empty' }, h('b', null, t('dyn.noParts')), h('p', null, t('dyn.noPartsHint'))),
+          liveCaption ? h('p', { className: 'dyn-live-sub', 'aria-live': 'polite' }, liveCaption) : null,
+          result && Array.isArray(result.warnings) && result.warnings.length ? h('p', { className: 'dyn-warn' }, t('dyn.warnings') + ' · ' + result.warnings.slice(0, 2).join(' · ')) : null
+        ),
+        h(CallView, { embedded: true, t, isZh, callProviders: callProviders || [], motionActive: false, onOpenConnect, onLiveSubtitle: setLiveSubtitle })
+      )
+    }
+
+    function DynamicEmptyView(props) {
+      const { t, onOpenConnect } = props
+      return h('section', { className: 'dyn-neutral', role: 'status' },
+        h('p', { className: 'dyn-kicker' }, 'FISHARIUM / DYNAMIC ANATOMY'),
+        h('h1', null, t('dyn.neutralTitle')),
+        h('p', null, t('dyn.neutralSub')),
+        h('button', { type: 'button', className: 'fh-btn', onClick: onOpenConnect }, t('dyn.neutralAction'))
+      )
+    }
+
+    // 0.17 · reference-replica Room HUD. The background and the big fish are the
+    // two free elements; the overlay is a 1080×563-equivalent scene.
+    function RoomStage(props) {
+      const { t, isZh, motionActive, motionOn, prefersReduced, onToggleMotion, headingRef, result, lifetime, callProviders, onOpenConnect } = props
+      const cameraBridge = (Array.isArray(callProviders) ? callProviders : []).map(p => p && p.camera).find(c => c && typeof c.subscribe === 'function' && typeof c.start === 'function' && typeof c.stop === 'function') || null
+      const rootRef = useRef(null)
+      const [roomScale, setRoomScale] = useState({ x: 1, y: 1 })
+      const [now, setNow] = useState(() => Date.now())
+      const [cameraState, setCameraState] = useState('idle')
+      const [cameraPresence, setCameraPresence] = useState(CAMERA_PRESENCE_EMPTY)
+      const [cameraIssue, setCameraIssue] = useState('')
+      const [cameraFrameUrl, setCameraFrameUrl] = useState('')
+      const [liveSubtitle, setLiveSubtitle] = useState(null)
+      const [callOpen, setCallOpen] = useState(false)
+      const [roomDirector, setRoomDirector] = useState('full')
+      const [roomNearClip, setRoomNearClip] = useState('bust_idle_01')
+      const [roomTake, setRoomTake] = useState(0)
+      const roomConnectedRef = useRef(false)
+      const roomSpeechTimerRef = useRef(0)
+      const roomLastCaptionRef = useRef('')
+      const roomWasConnectedRef = useRef(false)
+      const roomWasSpeakingRef = useRef(false)
+      const roomKeepNearRef = useRef(false)
+      useEffect(() => {
+        const el = rootRef.current
+        if (!el) return undefined
+        const fit = () => {
+          const rect = el.getBoundingClientRect()
+          if (rect.width > 0 && rect.height > 0) {
+            const sx = Math.min(rect.width / 1080, rect.height / 563)
+            setRoomScale(prev => Math.abs(prev.x - sx) < 0.0005 ? prev : { x: sx, y: sx })
+          }
+        }
+        fit()
+        if (typeof ResizeObserver === 'function') {
+          const ro = new ResizeObserver(fit)
+          ro.observe(el)
+          return () => ro.disconnect()
+        }
+        window.addEventListener('resize', fit)
+        return () => window.removeEventListener('resize', fit)
+      }, [])
+      const liveOn = !!(liveSubtitle && liveSubtitle.active)
+      const livePeer = !!(liveOn && liveSubtitle.role === 'peer')
+      const liveText = livePeer ? (liveSubtitle.text || '') : ''
+      const liveEn = livePeer && liveSubtitle.textEn ? String(liveSubtitle.textEn).slice(0, 1200) : ''
+      const roomConnected = !!(liveOn && liveSubtitle.connected)
+      const roomSeen = !!(cameraState === 'ready' && cameraPresence.visible)
+      const roomKeepNear = !!(roomConnected || roomSeen)
+      roomConnectedRef.current = roomConnected
+      roomKeepNearRef.current = roomKeepNear
+
+      // Director: fullbody idle → approach → bust states → withdraw → fullbody idle.
+      // prefersReduced skips both transitions (no autoplay of a moving clip).
+      useEffect(() => {
+        if (prefersReduced) {
+          const next = roomKeepNear ? 'bust' : 'full'
+          if (roomDirector !== next) setRoomDirector(next)
+          return
+        }
+        if (roomKeepNear) {
+          if (roomDirector === 'full') {
+            setRoomTake(n => n + 1)
+            setRoomDirector('approach')
+          }
+        } else if (roomDirector === 'bust') {
+          setRoomDirector('withdraw')
+        }
+      }, [roomKeepNear, roomDirector, prefersReduced])
+
+      // The text provider emits listening → speaking → connected, and captions.
+      // User talking = bust_listen; peer reply = bust_speak (or bust_teary for
+      // affect words), held for a readable beat, then bust_idle.
+      useEffect(() => {
+        if (!roomConnected) {
+          roomWasConnectedRef.current = false
+          roomWasSpeakingRef.current = false
+          roomLastCaptionRef.current = ''
+          if (roomSpeechTimerRef.current) {
+            window.clearTimeout(roomSpeechTimerRef.current)
+            roomSpeechTimerRef.current = 0
+          }
+          setRoomNearClip('bust_idle_01')
+          return
+        }
+        if (!roomWasConnectedRef.current) {
+          roomWasConnectedRef.current = true
+          roomWasSpeakingRef.current = false
+          roomLastCaptionRef.current = ''
+          if (roomSpeechTimerRef.current) {
+            window.clearTimeout(roomSpeechTimerRef.current)
+            roomSpeechTimerRef.current = 0
+          }
+          setRoomNearClip('bust_idle_01')
+        }
+        const phase = liveSubtitle.phase || ''
+        const role = liveSubtitle.role || ''
+        const text = liveSubtitle.text || ''
+        const wasSpeaking = roomWasSpeakingRef.current
+        if (phase === 'speaking') {
+          roomWasSpeakingRef.current = true
+          setRoomNearClip(prev => (prev === 'bust_speak_01' || prev === 'bust_teary_01') ? prev : 'bust_speak_01')
+        }
+        if (role === 'user' || phase === 'listening') {
+          roomWasSpeakingRef.current = false
+          if (roomSpeechTimerRef.current) {
+            window.clearTimeout(roomSpeechTimerRef.current)
+            roomSpeechTimerRef.current = 0
+          }
+          setRoomNearClip('bust_listen_01')
+          return
+        }
+        if (role === 'peer' && text) {
+          const key = String(liveSubtitle.ts || 0) + '|' + text
+          if (key !== roomLastCaptionRef.current) {
+            roomLastCaptionRef.current = key
+            const teary = /(抱抱|想你|爱你|舍不得|泪|哭|委屈|心疼|感动|别怕|不怕|辛苦|累|一直在|回来|乖)/.test(text)
+            setRoomNearClip(teary ? 'bust_teary_01' : 'bust_speak_01')
+            if (roomSpeechTimerRef.current) window.clearTimeout(roomSpeechTimerRef.current)
+            roomSpeechTimerRef.current = 0
+            if (teary) {
+              const hold = Math.min(9000, Math.max(5200, 1400 + text.length * 130))
+              roomSpeechTimerRef.current = window.setTimeout(() => {
+                roomSpeechTimerRef.current = 0
+                if (roomConnectedRef.current) setRoomNearClip('bust_idle_01')
+              }, hold)
+            }
+          }
+        }
+        if (phase === 'connected' && wasSpeaking) {
+          roomWasSpeakingRef.current = false
+          if (!roomSpeechTimerRef.current) setRoomNearClip(prev => prev === 'bust_speak_01' ? 'bust_idle_01' : prev)
+        }
+        if (role === 'system' && phase === 'connected' && !roomSpeechTimerRef.current) {
+          setRoomNearClip('bust_idle_01')
+        }
+      }, [roomConnected, liveSubtitle])
+
+      useEffect(() => () => {
+        if (roomSpeechTimerRef.current) {
+          window.clearTimeout(roomSpeechTimerRef.current)
+          roomSpeechTimerRef.current = 0
+        }
+      }, [])
+
+      const onRoomClipEnded = useCallback((ended) => {
+        if (ended === 'approach_01') setRoomDirector(roomKeepNearRef.current ? 'bust' : 'withdraw')
+        else if (ended === 'withdraw_01') {
+          if (roomKeepNearRef.current) {
+            setRoomTake(n => n + 1)
+            setRoomDirector('approach')
+          } else setRoomDirector('full')
+        }
+      }, [])
+      const roomDesiredClip = roomDirector === 'approach' ? 'approach_01'
+        : roomDirector === 'withdraw' ? 'withdraw_01'
+          : roomDirector === 'bust' ? roomNearClip
+            : 'idleBreath'
+      const pet = usePetClips(motionActive, roomDesiredClip, onRoomClipEnded)
+      const state = result && result.state ? result.state : null
+      const fish = state && state.fish ? state.fish : null
+      useEffect(() => {
+        const id = window.setInterval(() => setNow(Date.now()), 1000)
+        return () => window.clearInterval(id)
+      }, [])
+      useEffect(() => {
+        if (!cameraBridge) {
+          setCameraState('unavailable')
+          setCameraIssue('')
+          setCameraPresence(CAMERA_PRESENCE_EMPTY)
+          setCameraFrameUrl('')
+          return undefined
+        }
+        const apply = snapshot => {
+          if (!snapshot) return
+          setCameraState(String(snapshot.state || 'idle'))
+          setCameraIssue(String(snapshot.issue || '').slice(0, 160))
+          setCameraPresence(snapshot.presence || CAMERA_PRESENCE_EMPTY)
+          setCameraFrameUrl(String(snapshot.frameUrl || ''))
+        }
+        apply(cameraBridge.snapshot ? cameraBridge.snapshot() : null)
+        return cameraBridge.subscribe(apply)
+      }, [cameraBridge])
+      useEffect(() => {
+        if (!cameraBridge) return undefined
+        return () => { try { const r = cameraBridge.stop(); if (r && typeof r.catch === 'function') r.catch(() => {}) } catch (e) {} }
+      }, [cameraBridge])
+      const startCamera = useCallback(async () => {
+        if (!cameraBridge) { setCameraIssue('camera bridge unavailable'); setCameraState('unavailable'); return }
+        setCameraState('requesting')
+        setCameraIssue('')
+        try { await cameraBridge.start() } catch (err) {
+          setCameraIssue(String(err && err.message || err).slice(0, 160))
+          setCameraState('blocked')
+        }
+      }, [cameraBridge])
+      const stopCamera = useCallback(() => {
+        if (!cameraBridge) return
+        try { const r = cameraBridge.stop(); if (r && typeof r.catch === 'function') r.catch(() => {}) } catch (e) {}
+      }, [cameraBridge])
+      const motionLabel = prefersReduced ? t('action.motionReduced') : motionOn ? t('action.motionPause') : t('action.motionPlay')
+      let cameraSenseLabel = ''
+      if (cameraState === 'ready') {
+        if (cameraPresence.mode === 'none') cameraSenseLabel = 'LOCAL · …'
+        else if (cameraPresence.visible) {
+          const near = cameraPresence.nearness === 'near' ? 'NEAR' : cameraPresence.nearness === 'mid' ? 'MID' : 'FAR'
+          cameraSenseLabel = (cameraPresence.mode === 'face' ? '' : 'EST · ') + near + (cameraPresence.centered ? ' · CENTER' : '')
+        } else {
+          cameraSenseLabel = cameraPresence.light === 'dark' ? 'DARK' : cameraPresence.light === 'dim' ? 'DIM · AWAY' : (cameraPresence.mode === 'face' ? 'AWAY' : 'NO FACE')
+        }
+      }
+      const cameraPresenceTitle = isZh ? '只在本机分析画面，不上传。' : 'Analyzed locally on this device; video is not uploaded.'
+      const cameraBlockedLabel = /NotAllowed|SecurityError/.test(cameraIssue) ? 'CAMERA DENIED · RETRY' : /NotReadable|TrackStart/.test(cameraIssue) ? 'CAMERA BUSY · RETRY' : /NotFound|DevicesNotFound/.test(cameraIssue) ? 'NO CAMERA' : 'CAMERA BLOCKED · RETRY'
+      // The 0.17 composition stays; these are now live adapter fields.
+      // The reference's invented SSGA/SSOA/neuron numbers intentionally die here.
+      const source = state && state.source ? state.source : null
+      const sourceKind = source && source.kind ? source.kind : null
+      const sampleSource = sourceKind === 'fixture' || sourceKind === 'demo' || sourceKind === 'replay'
+      const overview = state && state.overview && typeof state.overview === 'object' ? state.overview : {}
+      const readouts = state && state.readouts && typeof state.readouts === 'object' ? state.readouts : {}
+      const strip = Array.isArray(overview.strip) ? overview.strip.slice(0, 4) : []
+      const kpis = Array.isArray(overview.kpis) ? overview.kpis.slice(0, 3) : []
+      const bars = Array.isArray(readouts.bars) ? readouts.bars.slice(0, 3) : []
+      const rows = Array.isArray(readouts.rows) ? readouts.rows.slice(0, 5) : []
+      const upperKey = (item) => item ? String(item.key || item.label || '').replace(/[_-]+/g, ' ').toUpperCase() : ''
+      const plainValue = (item) => {
+        if (!item) return '？'
+        if (item.enum !== undefined) return String(item.enum).toUpperCase()
+        if (typeof item.value === 'number' && Number.isFinite(item.value)) return fmtNumber(item.value) + (item.unit || '')
+        if (typeof item.pct === 'number' && Number.isFinite(item.pct)) return fmtNumber(item.pct) + '%'
+        return '？'
+      }
+      const leftSections = [
+        { id: 'overview', title: 'OVERVIEW', rows: strip.map(item => ({ label: upperKey(item), value: plainValue(item) })) },
+        { id: 'inner', title: 'INNER SIGNAL', rows: kpis.map(item => ({ label: upperKey(item), value: plainValue(item) })) },
+        { id: 'readout', title: 'ACTIVE READOUT', rows: bars.map(item => ({ label: upperKey(item), value: typeof item.pct === 'number' ? fmtNumber(item.pct) + '%' : plainValue(item) })) },
+        { id: 'trace', title: 'TRACE', rows: rows.map(item => ({ label: upperKey(item), value: plainValue(item) })) },
+      ].filter(section => section.rows.length)
+      if (!leftSections.length) {
+        leftSections.push({ id: 'source', title: 'SOURCE', rows: [
+          { label: 'FISH', value: fish && fish.name ? fish.name : '？' },
+          { label: 'ADAPTER', value: sourceKind ? String(sourceKind).toUpperCase() : '？' },
+        ] })
+      }
+      const topOne = strip[0] || kpis[0] || bars[0] || null
+      const topTwo = strip[1] || kpis[1] || bars[1] || null
+      const topThree = strip[2] || kpis[2] || bars[2] || null
+      const topText = (item) => item ? upperKey(item) + ' ' + plainValue(item) : '？'
+      const gaugeItem = bars.find(item => /attention|focus|memory/i.test(String(item.key || ''))) || bars[0] || null
+      const gaugePct = gaugeItem && typeof gaugeItem.pct === 'number' ? Math.max(0, Math.min(100, gaugeItem.pct)) : null
+      const gaugeLabel = gaugeItem ? upperKey(gaugeItem) + ' RATIO' : 'ACTIVE RATIO'
+      const gaugeValue = gaugePct === null ? '？' : fmtNumber(gaugePct) + '%'
+      const memoryItem = strip.concat(kpis).find(item => /memory|remember|记忆/i.test(String(item.key || '') + ' ' + String(item.label || ''))) || null
+      const capacityLabel = memoryItem ? upperKey(memoryItem) : 'SOURCE'
+      const capacityValue = memoryItem ? plainValue(memoryItem) : (sourceKind ? (sampleSource ? 'SAMPLE' : 'ADAPTER') : '？')
+      const stamp = state && state.generated_at ? String(state.generated_at).replace('T', ' ').slice(11, 19) : '？'
+      const warnCount = result && Array.isArray(result.warnings) ? result.warnings.length : 0
+      const lifeSeconds = lifetime ? (lifetime.kind === 'since' ? Math.max(0, Math.floor((now - lifetime.ms) / 1000)) : lifetime.secs) : null
+      const lifeText = lifetime ? formatLife(lifeSeconds, false) : '？'
+      const lifeParts = /^(\d+) Y (\d+) M (\d+) D /.exec(lifeText)
+      const clockDate = new Date(now)
+      const realClock = String(clockDate.getHours()).padStart(2, '0') + ':' + String(clockDate.getMinutes()).padStart(2, '0') + ':' + String(clockDate.getSeconds()).padStart(2, '0')
+      const dayProgress = Math.max(0, Math.min(100, ((clockDate.getHours() * 3600 + clockDate.getMinutes() * 60 + clockDate.getSeconds()) / 86400) * 100))
+      const recognitionRows = [
+        ['SUBJECT', fish && fish.name ? fish.name : '？'],
+        ['SOURCE', sourceKind ? String(sourceKind).toUpperCase() : (sampleSource ? 'SAMPLE' : '？')],
+        ['STATE', state ? 'READY' : '？'],
+        ['SYNC', stamp],
+      ]
+      const roomClipClass = (clip) => clip === 'approach_01' ? ' is-approach'
+        : clip === 'withdraw_01' ? ' is-withdraw'
+          : /^bust_/.test(clip) ? ' is-bust'
+            : ''
+      const roomAnimationName = (clip) => clip === 'approach_01'
+        ? (roomTake % 2 ? 'fh-room-approach-b' : 'fh-room-approach')
+        : clip === 'withdraw_01'
+          ? (roomTake % 2 ? 'fh-room-withdraw-b' : 'fh-room-withdraw')
+          : 'none'
+      return h('section', { className: 'fh-room-stage fh-room-reference' + (callOpen ? ' is-callopen' : ''), ref: rootRef, 'aria-label': t('room.aria') },
+        h('img', { className: 'fh-room-bg', src: MEDIA.roomScene, alt: '', draggable: false }),
+        h('div', { className: 'fh-room-shade', 'aria-hidden': 'true' }),
+        h('h1', { className: 'fh-sr', tabIndex: -1, ref: headingRef }, fish && fish.name ? fish.name : 'Fisharium'),
+        h('div', { className: 'fh-ref-canvas', style: { '--fh-ref-sx': String(roomScale.x), '--fh-ref-sy': String(roomScale.y) } },
+          h('div', { className: 'fh-ref-top' },
+            h('span', { className: 'fh-ref-logo', 'aria-hidden': 'true' }),
+            h('div', { className: 'fh-ref-top-a' },
+              h('i', { className: 'fh-ref-code', 'aria-hidden': 'true' }),
+              h('span', null, topText(topOne))
+            ),
+            h('div', { className: 'fh-ref-top-b' },
+              h('span', { className: 'fh-ref-top-line1' }, topText(topTwo), h('i', { className: 'fh-ref-code', 'aria-hidden': 'true' })),
+              h('span', { className: 'fh-ref-top-line2' }, h('i', { className: 'fh-ref-code', 'aria-hidden': 'true' }), ' ' + topText(topThree))
+            ),
+            h('div', { className: 'fh-ref-alerts' }, h('span', null, 'ALERTS'), h('b', null, String(warnCount))),
+            h('div', { className: 'fh-ref-neuron' },
+              h('span', null, gaugeLabel + ' ' + gaugeValue),
+              h('i', { className: 'fh-ref-code', 'aria-hidden': 'true' })
+            )
+          ),
+          h('aside', { className: 'fh-ref-left' },
+            leftSections.map(section => h('section', { key: section.title, className: 'fh-ref-block' },
+              h('h2', null, section.title),
+              section.rows.map((row, i) => h('div', { key: i, className: 'fh-ref-row' },
+                h('span', null, row.label),
+                h('b', null, row.value)
+              ))
+            ))
+          ),
+          h('aside', { className: 'fh-ref-right' },
+            h('div', { className: 'fh-ref-camera' + (cameraState === 'ready' ? ' is-live' : '') + (cameraState === 'ready' && cameraPresence.visible ? ' has-you' : ''), 'aria-label': 'FRONT CAMERA', 'data-state': cameraState, 'data-presence': cameraState === 'ready' ? (cameraPresence.visible ? cameraPresence.nearness || 'mid' : cameraPresence.mode === 'none' ? 'sensing' : 'away') : 'off' },
+              cameraState === 'ready'
+                ? h(React.Fragment, null,
+                    cameraFrameUrl
+                      ? h('img', { className: 'fh-ref-camera-video', src: cameraFrameUrl, alt: '前置摄像头画面', draggable: false, onClick: stopCamera })
+                      : h('div', { className: 'fh-ref-camera-wait', 'aria-hidden': 'true' }, '…'),
+                    h('button', { type: 'button', className: 'fh-ref-camera-stop', onClick: stopCamera, 'aria-label': '关闭前置摄像头', title: '关闭前置摄像头' }, 'FRONT · LIVE'),
+                    cameraSenseLabel ? h('span', { className: 'fh-ref-camera-sense', title: cameraPresenceTitle }, cameraSenseLabel) : null
+                  )
+                : h('div', { className: 'fh-ref-camera-idle' },
+                    h('span', { className: 'fh-ref-camera-title' }, 'FRONT CAMERA'),
+                    h('button', {
+                      type: 'button', className: 'fh-ref-camera-start',
+                      disabled: cameraState === 'requesting' || cameraState === 'unavailable',
+                      title: cameraIssue || undefined,
+                      onClick: () => { void startCamera() },
+                    }, cameraState === 'requesting' ? 'REQUESTING…' : cameraState === 'unavailable' ? 'NO CAMERA' : cameraState === 'blocked' ? cameraBlockedLabel : 'ENABLE CAMERA')
+                  )
+            ),
+            h('h2', { className: 'fh-ref-recog-title' }, 'RECOGNITION'),
+            h('div', { className: 'fh-ref-recog' }, recognitionRows.map((item, i) => h('div', { key: item[0], className: 'fh-ref-reco' + ((i === 0 || i === 3) ? ' is-hi' : '') },
+              h('span', null, item[0]), h('b', { title: item[1] }, item[1])
+            ))),
+            h('button', {
+              type: 'button', className: 'fh-ref-calltoggle' + (liveOn ? ' is-live' : ''),
+              'aria-expanded': !!callOpen, onClick: () => setCallOpen(v => !v),
+            }, callOpen ? 'HIDE CALL' : (liveOn ? 'CALL · LIVE' : 'CALL')),
+            h('div', { className: 'fh-room-calltray', hidden: !callOpen, 'aria-hidden': !callOpen },
+              h(CallView, { compact: true, embedded: true, t, isZh, callProviders: callProviders || [], motionActive: false, onOpenConnect, onLiveSubtitle: setLiveSubtitle })
+            )
+          ),
+          liveText ? h('div', { className: 'fh-room-livecaption', role: 'status', 'aria-live': 'polite' },
+            h('p', { className: 'fh-room-livezh' }, liveText),
+            liveEn ? h('p', { className: 'fh-room-liveen' }, liveEn) : null
+          ) : null
+        ),
+        h('div', { className: 'fh-ref-bottomcanvas', style: { '--fh-ref-sx': String(roomScale.x) } },
+          h('div', { className: 'fh-ref-bottom' },
+            h('button', { type: 'button', className: 'fh-ref-pause', disabled: !!prefersReduced, onClick: onToggleMotion, 'aria-label': motionLabel, title: motionLabel },
+              h('span', { className: (motionOn && !prefersReduced) ? 'fh-ref-pause-glyph is-pause' : 'fh-ref-pause-glyph is-play', 'aria-hidden': 'true' })
+            ),
+            h('div', { className: 'fh-ref-count' },
+              lifeParts ? h(React.Fragment, null,
+                h('span', { key: 'y' }, lifeParts[1]), h('small', { key: 'yu' }, 'Y'),
+                h('span', { key: 'm' }, lifeParts[2]), h('small', { key: 'mu' }, 'M'),
+                h('span', { key: 'd' }, lifeParts[3]), h('small', { key: 'du' }, 'D'),
+                h('span', { key: 't' }, realClock)
+              ) : h('span', null, lifeText)
+            ),
+            h('div', { className: 'fh-ref-ratio' }, h('span', null, gaugeLabel), h('b', null, gaugeValue)),
+            h('div', { className: 'fh-ref-capacity' }, h('span', null, capacityLabel + ' ' + capacityValue), h('i', { className: 'fh-ref-capacity-code', 'aria-hidden': 'true' }))
+          )
+        ),
+        h('div', { className: 'fh-room-daybar', role: 'progressbar', 'aria-label': '24 小时进度', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(dayProgress) }, h('i', { style: { width: dayProgress + '%' } })),
+        h('div', { className: 'fh-room-figure', 'aria-hidden': 'true' },
+          h('video', { ref: pet.videoARef, className: 'fh-room-vid' + (pet.activeSlot === 'a' ? ' is-on' : '') + roomClipClass(pet.slotClips.a), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.a) }, src: MEDIA.pet[pet.slotClips.a], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.a), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('a'), onEnded: () => pet.onSlotEnded('a') }),
+          h('video', { ref: pet.videoBRef, className: 'fh-room-vid' + (pet.activeSlot === 'b' ? ' is-on' : '') + roomClipClass(pet.slotClips.b), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.b) }, src: MEDIA.pet[pet.slotClips.b], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.b), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('b'), onEnded: () => pet.onSlotEnded('b') })
+        )
+      )
+    }
+
+    function projectV2LegacySkin(result) {
+      if (!result || result.phase !== 'ready' || !result.state || result.state.schema !== FISHARIUM_SCHEMA_V2 || !result.state.anatomy || result.state.anatomy.mode !== 'legacy_15') return result
+      const byId = new Map((result.state.anatomy.parts || []).map(p => [p.id, p]))
+      const organs = []
+      for (const o of ORGANS) {
+        const part = byId.get(o.id)
+        if (!part) continue
+        organs.push({ id: o.id, name: part.label, status: part.status || 'unavailable', source: part.source, updated_at: part.updated_at, metrics: Array.isArray(part.metrics) ? part.metrics : [] })
+      }
+      return Object.assign({}, result, { state: Object.assign({}, result.state, { organs, capabilities: { organs: organs.map(o => o.id) } }) })
+    }
+
     function V02Stage(props) {
-      const { t, isZh, motionActive, motionOn, prefersReduced, onToggleMotion, onReplay, onOpenSystem, onOpenOrgans, lifetime, hidden, organStates, headingRef, result, showDefaultVisual, onToggleDefaultVisual } = props
+      const { t, isZh, motionActive, motionOn, prefersReduced, onToggleMotion, onReplay, onOpenSystem, onOpenOrgans, lifetime, hidden, organStates, headingRef, result, showDefaultVisual, onToggleDefaultVisual, callProviders, onOpenConnect } = props
       const stageRef = useRef(null)
       const [fullscreen, setFullscreen] = useState(false)
       const [now, setNow] = useState(() => Date.now())
       const [hoverSysId, setHoverSysId] = useState(null)
+      const [liveSubtitle, setLiveSubtitle] = useState(null)
       const fullscreenTarget = () => {
         const s = stageRef.current
         return s && s.closest ? (s.closest('.fh-viewport') || s) : s
@@ -1360,6 +2471,12 @@ D:\\path\\to\\fish-state.json
       const recogStage = demoMode ? '？' : '？'
       const capMetaMain = demoMode ? t('stage.caption.metaMood') : (sourceLabel || '？')
       const capMetaSub = demoMode ? t('stage.caption.metaLang') : t('status.' + systemStatus(shownSys.id, organStates))
+      const liveCaptionOn = !!(liveSubtitle && liveSubtitle.active)
+      const liveCaptionText = liveCaptionOn ? (liveSubtitle.text || t('call.subtitle.waiting')) : capLine
+      const liveCaptionRole = liveSubtitle && liveSubtitle.role ? liveSubtitle.role : ''
+      const liveCaptionEn = liveCaptionOn
+        ? (liveCaptionRole === 'peer' ? t('call.subtitle.peer') : liveCaptionRole === 'user' ? t('call.subtitle.user') : t('call.subtitle.system'))
+        : t('stage.caption.sub')
 
       const demoStrip = [
         [t('stage.strip.load'), '？', 3, null],
@@ -1491,9 +2608,9 @@ D:\\path\\to\\fish-state.json
             ),
             h('section', { className: 'life-center' },
               h('div', { className: 'life-window', id: 'heroStage', 'aria-hidden': 'true' }),
-              h('div', { className: 'life-caption' },
-                h('div', { className: 'caption-id' }, h('b', null, capName), h('span', { id: 'v20HeroSub' }, capLine)),
-                h('div', { className: 'caption-en' }, t('stage.caption.sub')),
+              h('div', { className: 'life-caption' + (liveCaptionOn ? ' is-live-sub' : '') },
+                h('div', { className: 'caption-id' }, h('b', null, capName), h('span', { id: 'v20HeroSub', 'aria-live': liveCaptionOn ? 'polite' : undefined }, liveCaptionText)),
+                h('div', { className: 'caption-en' }, liveCaptionEn),
                 h('div', { className: 'caption-meta', id: 'v20Mood' }, h('span', null, capMetaMain), h('span', null, capMetaSub))
               )
             ),
@@ -1553,7 +2670,8 @@ D:\\path\\to\\fish-state.json
               h('div', { className: 'mf-bar' }, h('i', { id: 'memStrengthFill', style: { width: '0%' } }))
             )
           )
-        )
+        ),
+        h(CallView, { embedded: true, t, isZh, callProviders, motionActive, onOpenConnect, onLiveSubtitle: setLiveSubtitle })
       )
     }
 
@@ -1862,6 +2980,7 @@ D:\\path\\to\\fish-state.json
 
         const hubRevision = useSyncExternalStore(subscribeHub, getHubRevision, getHubRevision)
         const hidden = useSyncExternalStore(subscribeVisibility, getVisibility, getVisibility)
+        const callProviders = pageHub.listCallProviders()
 
         const [stack, setStack] = useState(() => [{ name: 'stage' }])
         const route = stack[stack.length - 1]
@@ -2012,25 +3131,36 @@ D:\\path\\to\\fish-state.json
           }
           const meta = { id: adapter.id, label: typeof adapter.label === 'string' ? adapter.label : adapter.id }
           setReadResult(prev => ({ phase: 'loading', state: prev.state, error: '', adapter: meta }))
-          Promise.resolve().then(() => adapter.read()).then((raw) => {
+          let timeoutId = null
+          const timedOut = new Promise((_, reject) => {
+            timeoutId = window.setTimeout(() => reject(new Error('adapter read timed out after 5000ms')), 5000)
+          })
+          Promise.race([Promise.resolve().then(() => adapter.read()), timedOut]).then((raw) => {
+            if (timeoutId !== null) window.clearTimeout(timeoutId)
             if (!alive) return
-            const checked = validateFishariumState(raw, ORGANS.map(o => o.id), SUBSYSTEMS.map(s => s.id))
+            const wantsV2 = adapter.capability === FISHARIUM_SCHEMA_V2 || !!(raw && (raw.schema === FISHARIUM_SCHEMA_V2 || raw.capability === FISHARIUM_SCHEMA_V2))
+            const checked = wantsV2 ? validateStateV2(raw) : validateFishariumState(raw, ORGANS.map(o => o.id), SUBSYSTEMS.map(s => s.id))
             if (!checked.ok) setReadResult({ phase: 'invalid', state: null, error: checked.errors[0] || 'invalid', adapter: meta })
-            else setReadResult({ phase: 'ready', state: checked.state, error: '', adapter: meta })
+            else setReadResult({ phase: 'ready', state: checked.state, error: '', adapter: meta, warnings: checked.warnings || [] })
           }).catch((err) => {
+            if (timeoutId !== null) window.clearTimeout(timeoutId)
             if (!alive) return
             setReadResult({ phase: 'error', state: null, error: String(err && err.message ? err.message : err), adapter: meta })
           })
-          return () => { alive = false }
+          return () => { alive = false; if (timeoutId !== null) window.clearTimeout(timeoutId) }
         }, [hubRevision, retryNonce, effectiveAdapterId])
 
         const activeResult = readResult
+        const legacySkinResult = useMemo(() => projectV2LegacySkin(activeResult), [activeResult])
+        const dynamicState = activeResult.phase === 'ready' && activeResult.state && activeResult.state.schema === FISHARIUM_SCHEMA_V2 && activeResult.state.anatomy && activeResult.state.anatomy.mode === 'dynamic' ? activeResult.state : null
+        const isDynamicAnatomy = !!dynamicState
+        const noAdapterNeutral = activeResult.phase === 'none' && !defaultMode
 
         const organStates = useMemo(() => {
           const out = {}
           const byId = {}
-          if (activeResult.state && Array.isArray(activeResult.state.organs)) {
-            for (const o of activeResult.state.organs) byId[o.id] = o
+          if (legacySkinResult.state && Array.isArray(legacySkinResult.state.organs)) {
+            for (const o of legacySkinResult.state.organs) byId[o.id] = o
           }
           for (const o of ORGANS) {
             const d = byId[o.id]
@@ -2038,14 +3168,14 @@ D:\\path\\to\\fish-state.json
               ? {
                   status: d.status,
                   metrics: Array.isArray(d.metrics) ? d.metrics : [],
-                  source: d.source || (activeResult.state && activeResult.state.source && activeResult.state.source.label) || '',
+                  source: d.source || (legacySkinResult.state && legacySkinResult.state.source && legacySkinResult.state.source.label) || '',
                   updated_at: d.updated_at || null,
                   name: d.name || '',
                 }
               : lockedOrganState()
           }
           return out
-        }, [activeResult.state])
+        }, [legacySkinResult.state])
 
         const lifetime = activeResult.phase === 'ready' ? resolveLifetime(activeResult.state) : null
 
@@ -2099,6 +3229,7 @@ D:\\path\\to\\fish-state.json
         const openOrgan = useCallback((organId) => go({ name: 'organ', organId }), [go])
         const openOrgans = useCallback(() => setStack([{ name: 'stage' }, { name: 'organs' }]), [])
         const openConnect = useCallback(() => setStack(prev => (prev[prev.length - 1] && prev[prev.length - 1].name === 'connect') ? prev : [...prev, { name: 'connect' }]), [])
+        const openCall = useCallback(() => setStack(prev => (prev[prev.length - 1] && prev[prev.length - 1].name === 'call') ? prev : [...prev, { name: 'call' }]), [])
         const cycleSystem = useCallback((delta) => setStack(prev => {
           const top = prev[prev.length - 1]
           if (!top || top.name !== 'system') return prev
@@ -2156,26 +3287,46 @@ D:\\path\\to\\fish-state.json
           if (crumb.name === 'system') { const s = SYS_BY_ID[crumb.sysId]; return s ? s.code + ' ' + dataName(s, isZh) : 'S' }
           if (crumb.name === 'subsystem') { const s = SUB_BY_ID[crumb.subId]; return s ? s.id + ' ' + s.name : 'Subsystem' }
           if (crumb.name === 'organ') { const o = ORGAN_BY_ID[crumb.organId]; return o ? dataName(o, isZh) : 'Organ' }
-          if (crumb.name === 'organs') return t('nav.organs')
+          if (crumb.name === 'organs') return isDynamicAnatomy ? t('nav.parts') : t('nav.organs')
           if (crumb.name === 'connect') return t('connect.crumb')
+          if (crumb.name === 'call') return t('call.crumb')
           return ''
         }
 
         const motionActiveNow = motionOn && !prefersReduced && hidden !== 'hidden'
+        const isRoomHome = route.name === 'stage' && activeResult.phase === 'ready' && !!activeResult.state
         let content = null
         if (route.name === 'stage') {
-          content = h(V02Stage, {
-            key: replayNonce,
-            t, isZh, hidden,
-            motionActive: motionActiveNow,
-            motionOn, prefersReduced,
-            onToggleMotion: () => setMotionOn(v => !v),
-            onReplay: () => setReplayNonce(n => n + 1),
-            onOpenSystem: openSystem,
-            onOpenOrgans: openOrgans,
-            lifetime, organStates, headingRef, result: activeResult,
-            showDefaultVisual, onToggleDefaultVisual: () => setShowDefaultVisual(v => !v),
-          })
+          if (isRoomHome) {
+            content = h(RoomStage, {
+              key: (activeResult.adapter ? activeResult.adapter.id : 'room') + ':' + replayNonce,
+              t, isZh, hidden, motionActive: motionActiveNow, motionOn, prefersReduced,
+              onToggleMotion: () => setMotionOn(v => !v),
+              headingRef, result: activeResult, lifetime,
+              callProviders, onOpenConnect: openConnect,
+            })
+          } else if (dynamicState) {
+            content = h(DynamicAnatomyView, {
+              t, isZh, state: dynamicState, headingRef, result: activeResult,
+              callProviders, onOpenConnect: openConnect,
+            })
+          } else if (noAdapterNeutral) {
+            content = h(DynamicEmptyView, { t, onOpenConnect: openConnect })
+          } else {
+            content = h(V02Stage, {
+              key: replayNonce,
+              t, isZh, hidden,
+              motionActive: motionActiveNow,
+              motionOn, prefersReduced,
+              onToggleMotion: () => setMotionOn(v => !v),
+              onReplay: () => setReplayNonce(n => n + 1),
+              onOpenSystem: openSystem,
+              onOpenOrgans: openOrgans,
+              lifetime, organStates, headingRef, result: legacySkinResult,
+              showDefaultVisual, onToggleDefaultVisual: () => setShowDefaultVisual(v => !v),
+              callProviders, onOpenConnect: openConnect,
+            })
+          }
         } else if (route.name === 'system') {
           const sys = SYS_BY_ID[route.sysId]
           content = sys ? h(V02System, {
@@ -2201,15 +3352,22 @@ D:\\path\\to\\fish-state.json
             headingRef,
           }) : h('div', { className: 'fh-detail' }, h('div', { className: 'fh-plain' }, h('h3', null, 'Organ not found')))
         } else if (route.name === 'organs') {
-          content = h(OrgansView, {
-            t, isZh, organStates, result: activeResult,
-            onBack: back, onHome: home, onOpenOrgan: openOrgan,
-            headingRef,
-          })
+          content = dynamicState
+            ? h(DynamicAnatomyView, { t, isZh, state: dynamicState, headingRef, result: activeResult, callProviders, onOpenConnect: openConnect })
+            : h(OrgansView, {
+                t, isZh, organStates, result: activeResult,
+                onBack: back, onHome: home, onOpenOrgan: openOrgan,
+                headingRef,
+              })
         } else if (route.name === 'connect') {
           content = h(ConnectView, {
             t, isZh, adapters: adapterList, defaultMode, exampleOn: settings.example,
             onBack: back, onHome: home, headingRef,
+          })
+        } else if (route.name === 'call') {
+          content = h(CallView, {
+            t, isZh, callProviders, motionActive: motionActiveNow,
+            onOpenConnect: openConnect, onBack: back, onHome: home, headingRef,
           })
         }
 
@@ -2232,6 +3390,7 @@ D:\\path\\to\\fish-state.json
             ))
           ),
           h('div', { className: 'fh-top-meta' },
+            !isRoomHome ? h('button', { type: 'button', className: 'fh-topbtn fh-call-open', onClick: openCall }, t('call.open')) : null,
             h('button', { type: 'button', className: 'fh-topbtn fh-connect-open', onClick: openConnect }, t('connect.open')),
             h('button', {
               type: 'button', className: 'fh-topbtn fh-mode-btn', 'aria-pressed': defaultMode,
@@ -2251,7 +3410,7 @@ D:\\path\\to\\fish-state.json
             (source.kind === 'invalid' || source.kind === 'error')
               ? h('button', { type: 'button', className: 'fh-topbtn', onClick: () => setRetryNonce(n => n + 1) }, t('action.retry'))
               : null,
-            h('button', { type: 'button', className: 'fh-topbtn', onClick: openOrgans }, t('action.organs')),
+            !isRoomHome && !isDynamicAnatomy && !noAdapterNeutral ? h('button', { type: 'button', className: 'fh-topbtn', onClick: openOrgans }, t('action.organs')) : null,
             settings.showSupport
               ? h('button', { type: 'button', className: 'fh-topbtn', 'aria-haspopup': 'dialog', onClick: () => { setSupportOpen(v => !v); setSettingsOpen(false) } }, t('action.support'))
               : null,
@@ -2375,10 +3534,13 @@ D:\\path\\to\\fish-state.json
         const hub = getHub()
         const api = {
           version: 1,
-          contract: 'fisharium.adapter.v2',
+          contract: 'fisharium.adapter.v4',
           stateSchema: 'fisharium.state.v1.1',
           registerAdapter: (adapter) => hub.registerAdapter(adapter),
           listAdapters: () => hub.listAdapters(),
+          registerCallProvider: (provider) => hub.registerCallProvider(provider),
+          listCallProviders: () => hub.listCallProviders(),
+          callContract: 'fisharium.call.v1',
           subscribe: (fn) => hub.subscribe(fn),
         }
         ctx.effect(() => {

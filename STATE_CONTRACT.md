@@ -1,4 +1,6 @@
-# FishariumState v1 / v1.1 / v1.2 契约
+# FishariumState v1 / v1.1 / v1.2 / v2 契约
+
+> **v2 动态部件（2026-12-23）**：新鱼推荐 `fisharium.state.v2`，字段表见文件末尾 §9。独立 `validateStateV2`；旧的 `validateFishariumState` 仍只接受 v1/v1.1/v1.2，旧皮肤和旧 adapter 不变。v2 的 `anatomy.mode: "dynamic"` 不套 15 器官、不画 locked 占位；只有 v2 `legacy_15` 或旧 v1.x 才走旧 7×37 皮肤。
 
 状态：v1.2（2026-12-22）。**接受** `fisharium.state.v1`、`fisharium.state.v1.1` 与 `fisharium.state.v1.2`；`capability` 取同样三个值之一。破坏性改动必须换新版本；新增可选字段先改本文件与 `src/validator.js`。
 
@@ -20,10 +22,10 @@ v1.1 完全向后兼容 v1：只增加可选字段（`lifetime`、`fish.*` 时�
    })
    ```
 
-   - `window.Fisharium` 由插件在 `apply` 里挂出，卸载时恢复原值；`registerAdapter` 返回取消注册函数。（内部 hub contract 已升为 `fisharium.adapter.v3`；`registerAdapter` 形状不变。兼容 capability v1 / v1.1 / v1.2。）
+   - `window.Fisharium` 由插件在 `apply` 里挂出，卸载时恢复原值；`registerAdapter` 返回取消注册函数。（内部 hub contract 已升为 `fisharium.adapter.v4`；`registerAdapter` 形状不变。兼容 capability v1 / v1.1 / v1.2 / v2（v2 用独立 validator）。）
    - **多适配器**：可注册多个、互不合并；页面只读当前选中的那个。`>= 2` 个时顶栏出现下拉选择器；选中项被移除时回退到第一个。
    - `read()` 抛错 → 全部器官 `locked`，来源 chip 显示“适配器读取失败”；返回值不合契约 → 全部 `locked` 并显示拒绝原因。
-   - 没有适配器 → 所有器官 `locked`；不显示任何编造数值或随机亮灯。
+   - 没有适配器且未显式开「默认模式」→ 中性空态，不铺 15 器官 skeleton；显式开默认模式 → 标注 DEMO 的旧回放，缺的数仍为 `?`。不显示任何编造数值或随机亮灯。
    - **示例适配器**：设置里可勾选“加载内置示例适配器（仅预览）”；它是 `window.Fisharium.registerAdapter` 的同一条路径，`source.kind: "fixture"`、label 含“非实时预览”。默认关闭；关闭后立刻注销。它不是真实鱼、不读取任何真实数据。
 
 2. **本地 JSON**：任何适配器可以把只读本地 JSON 作为 `read()` 的返回值。`fixtures/example.state.json` 是 v1.1 样例（`fixtures/example.state.v1.json` 是旧 v1 兼容样例）；两者都只是契约样例，UI 默认不加载（除非手动开示例开关，而示例开关用的是内联的同一份 fixture）。
@@ -209,3 +211,39 @@ v1.1 完全向后兼容 v1：只增加可选字段（`lifetime`、`fish.*` 时�
 - v1.2：只增加可选 `brand` / `overview` / `readouts` / `history`；不加 `custom_organs`；主舞台按适配器数据驱动、缺项 `？`，无适配器才 DEMO 预览；直系 history 才画真实折线，真实 `%` 才画 gauge。
 - v1.1：增加 `lifetime`、`fish.*` 时间别名、`capabilities`、扩展 `source.kind`；未知器官改为忽略 + warning；新增多适配器选择、示例 fixture 开关、背景设置、生活时长、状态排序 —— 均向后兼容。
 - v2（未来，不在本单）：可能增加 Host 路由 `/api/fisharium/state`、真实二维码、云同步等。
+
+
+## 9. fisharium.state.v2 · 动态部件（2026-12-23，当前推荐）
+
+`validateStateV2(doc)` 是独立校验器；`validateFishariumState` 的旧 v1/v1.1/v1.2 分支与上限保持原样。v2 的 capability 也必须是 `fisharium.state.v2`。
+
+### 顶层（strict whitelist）
+- 必填：`schema`, `capability`, `fish`（同 v1.1）, `generated_at`, `source`, `anatomy`。
+- 可选且规则同 v1.2：`lifetime`, `brand` (title≤24/subtitle≤40/observer_label≤24), `overview` (strip≤6,kpis≤4), `readouts` (bars≤6,rows≤12), `history`。
+- 不允许 `organs`, `raw_text`, `dialogue`, `prompt`, `content`, `html`, `color`, `css`, `path`, `url`, `avatar_url` 等未知键；任一处未知键整份拒收。
+
+### anatomy
+- `mode?`: `dynamic`（默认）或 `legacy_15`；其他拒收。
+- `groups`: 可空数组，≤12；`{id,label,short_code?,order?}`。
+  - id：`^[a-z][a-z0-9_-]{0,31}$`，唯一；label 1–24 字符禁控制符；short_code 1–6，缺省 id 大写前 3；order 有限整数（用于稳定排序；没有 order 保持声明序）。
+  - groups 为空但 parts 非空：自动生成隐式 `default` 组。
+- `parts`: ≤48，全局 id 唯一；`{id,group_id,label,short_code?,status?,viz_hint?,metrics?,source?,updated_at?}`。
+  - id：`^[a-z][a-z0-9_.-]{0,47}$`；group_id 必填，匹配不到 groups → warning + 软忽略该部件。
+  - label 1–32 禁控制符；short_code 1–8；status 只能 `live|partial|design_only|unavailable` 或省略（省略=中性 REPORTED，不假 live）；viz_hint 只能 `metric_only|gauge_pct|bars|sparkline|counter|badge`。
+  - metrics ≤12，规则同 v1.1：key regex、label≤40、有限数字 |v|≤1e12、unit≤16、source≤80 / updated_at 可选。
+  - 未知 group_id 的部件被过滤后，引用它的 history series 也成为未知 target（warning 后过滤）。
+
+### history
+- `window_sec?`：正整数 ≤604800；`series≤48`（v2 放宽了 v1.2 的 32）。
+- 每条 `{target_id,metric_key,points}`：metric_key 匹配 `^[a-z][a-z0-9_.-]{0,31}$`；points ≤288，`[unix_sec, finite number]`，|v|≤1e12，时间戳非降序。
+- target_id 必须匹配保留下来的 part id；匹配不到→warning+软忽略整条 series，不报错。
+- 只有 points≥2 且 target_id===part.id 才画 sparkline；绝不把曲线借给其他部件或捏造数据。
+
+### 渲染与降级
+- dynamic：按 groups → parts 动态渲染；概览 / 分组 / 部件详情。1 组无多余切换条；2–5 组底部水平均分；6–12 组紧凑横向滚动。parts 1–2 舒展双栏；3–6 三列；7+ 紧凑网格。不补空槽、不画 locked。
+- 无数据降级：sparkline 没有直系 series 或点数<2 → metric_only 并标 NO TREND；gauge_pct 需要 unit 为 `%` 且 0–100；bars 需要至少 2 个指标。概览只显示实际上报的 metrics/values。
+- v2 `legacy_15`：仅把 id 匹配既有 15 器官的 parts 投影旧 7×37 / 15 皮肤（其余槽 locked 是旧皮肤语义）；旧 v1 / v1.1 / v1.2 capability 仍走 legacy validator / 皮肤。
+- 没有 adapter（且未手动开默认模式）新显示中性空态。
+
+### 举例
+`fixtures/example.state.v2.json`（3 groups / 5 parts / 1 direct history，合成苍鹭）；`fixtures/example.state.v2.legacy15.json` 用于旧皮肤验证；完整字段样例见 `src/validator.js`。外部 demo adapter 通过独立 bundle `@local/fisharium-adapter-v2-demo` 走 `window.Fisharium.registerAdapter` 注册；它不是内置示例开关，不在 @local/fisharium 包里。

@@ -1,0 +1,136 @@
+{
+  "schema": "fisharium.state.v2",
+  "capability": "fisharium.state.v2",
+  "fish": {
+    "id": "demo.heron",
+    "name": "苍鹭",
+    "variant": "合成样例",
+    "lived_since": "2026-10-31T08:00:00Z"
+  },
+  "generated_at": "2026-12-23T04:00:00Z",
+  "source": {
+    "id": "external.v2.demo",
+    "label": "苍鹭 · 动态部件合成样例（外部只读）",
+    "kind": "demo"
+  },
+  "lifetime": {
+    "lived_since": "2026-10-31T08:00:00Z",
+    "lived_duration_sec": 4550400,
+    "time_source": "adapter_reported"
+  },
+  "brand": {
+    "title": "苍鹭观测窗",
+    "subtitle": "DYNAMIC ANATOMY / 合成样例",
+    "observer_label": "只读外部演示"
+  },
+  "overview": {
+    "strip": [
+      { "key": "active_loops", "label": "活跃循环", "value": 3, "unit": "条" },
+      { "key": "reported_parts", "label": "自报部件", "value": 5, "unit": "个" },
+      { "key": "focus", "label": "当前专注", "value": 72, "unit": "%", "pct": 72 }
+    ],
+    "kpis": [
+      { "key": "uptime", "label": "连续在线", "value": 18.4, "unit": "h" },
+      { "key": "turns_today", "label": "今日对话", "value": 42, "unit": "轮" },
+      { "key": "open_tasks", "label": "待办", "value": 3, "unit": "项" }
+    ]
+  },
+  "readouts": {
+    "bars": [
+      { "key": "budget_used", "label": "预算使用", "pct": 32, "tone": "info" },
+      { "key": "attention", "label": "注意力", "pct": 74, "tone": "ok" },
+      { "key": "sleep_pressure", "label": "睡眠压力", "pct": 28, "tone": "warn" }
+    ],
+    "rows": [
+      { "key": "pace", "label": "节律状态", "enum": "active" },
+      { "key": "rest", "label": "休息阶段", "enum": "awake" },
+      { "key": "focus_bucket", "label": "专注区间", "value": 2.4, "unit": "h" }
+    ]
+  },
+  "anatomy": {
+    "mode": "dynamic",
+    "groups": [
+      { "id": "memory", "label": "记忆", "short_code": "MEM", "order": 1 },
+      { "id": "rhythm", "label": "情绪与节律", "short_code": "RHY", "order": 2 },
+      { "id": "ops", "label": "日程与预算", "short_code": "OPS", "order": 3 }
+    ],
+    "parts": [
+      {
+        "id": "episodic_index",
+        "group_id": "memory",
+        "label": "情景索引",
+        "short_code": "EPI",
+        "status": "live",
+        "viz_hint": "sparkline",
+        "metrics": [
+          { "key": "items", "label": "条目", "value": 128, "unit": "条" },
+          { "key": "recall_hit_rate", "label": "召回命中率", "value": 74, "unit": "%" }
+        ],
+        "source": "外部只读样例",
+        "updated_at": "2026-12-23T03:58:00Z"
+      },
+      {
+        "id": "memory_clusters",
+        "group_id": "memory",
+        "label": "语义簇",
+        "short_code": "CLU",
+        "status": "partial",
+        "viz_hint": "bars",
+        "metrics": [
+          { "key": "clusters", "label": "语义簇", "value": 18, "unit": "个" },
+          { "key": "nodes", "label": "节点", "value": 232, "unit": "个" }
+        ]
+      },
+      {
+        "id": "rhythm_balance",
+        "group_id": "rhythm",
+        "label": "昼夜节律",
+        "short_code": "RHY",
+        "status": "live",
+        "viz_hint": "bars",
+        "metrics": [
+          { "key": "active_hours", "label": "活跃时长", "value": 9.5, "unit": "h" },
+          { "key": "sleep_hours", "label": "睡眠时长", "value": 7.2, "unit": "h" }
+        ]
+      },
+      {
+        "id": "energy_budget",
+        "group_id": "ops",
+        "label": "预算余量",
+        "short_code": "BUD",
+        "status": "live",
+        "viz_hint": "gauge_pct",
+        "metrics": [
+          { "key": "budget_left_pct", "label": "预算余量", "value": 68, "unit": "%" }
+        ]
+      },
+      {
+        "id": "scheduled_tasks",
+        "group_id": "ops",
+        "label": "待办队列",
+        "short_code": "TODO",
+        "viz_hint": "counter",
+        "metrics": [
+          { "key": "active_tasks", "label": "进行中", "value": 3, "unit": "项" }
+        ]
+      }
+    ]
+  },
+  "history": {
+    "window_sec": 3600,
+    "series": [
+      {
+        "target_id": "episodic_index",
+        "metric_key": "items",
+        "points": [
+          [1766452800, 120],
+          [1766453400, 121],
+          [1766454000, 121],
+          [1766454600, 123],
+          [1766455200, 125],
+          [1766455800, 128]
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "@local/fisharium-call-lanwei",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Real local Lanwei conversation provider for Fisharium Call: proxies the existing 鱼屋 8899 chat session through a same-origin DSH host route, so messages use her real AstrBot persona/history and are recorded on her side.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "client.template.js",
+    "cordis.patch.yml",
+    "README.md",
+    "tools"
+  ],
+  "scripts": {
+    "build": "node tools/build-client.mjs"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

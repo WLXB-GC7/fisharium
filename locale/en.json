@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Fisharium — Preview",
-    "description": "Adds a Fisharium entry to the DSH sidebar: a digital-life HUD home page with 7 systems, 37 subsystems and 15 organs. Includes default mode (numbers show ?), read-only external adapters (window.Fisharium.registerAdapter, fisharium.state.v1.2), system-coloured edge light, and an in-app Markdown prompt to connect your fish through DSH. Read-only: no network requests, no iframe. Motion respects prefers-reduced-motion, pauses while the tab is hidden, and can be paused manually. This bundle makes no network requests and uses no iframe.",
+    "description": "Adds a Fisharium entry to the DSH sidebar: a digital-life Room HUD with director shots, captions and a call card. Read-only external adapters use window.Fisharium.registerAdapter (fisharium.state.v2 dynamic anatomy plus v1/v1.2/legacy_15). The fisharium.call.v1 seam supports phone-style/room calls and a clearly-labelled local mock; voice, microphone and camera come from separate provider/camera bridges, not built-in TTS/ASR. Motion respects prefers-reduced-motion; the main bundle makes no network requests and uses no iframe.",
     "detail": "docs/DETAIL.md"
   }
 }

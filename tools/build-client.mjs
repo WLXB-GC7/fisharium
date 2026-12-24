@@ -20,6 +20,7 @@ const validator = read('src/validator.js').replace(/^export /gm, '')
 const exampleState = json('fixtures/example.state.json')
 
 const roomDataUrl = 'data:image/jpeg;base64,' + readFileSync(join(root, 'assets/media/room.jpg')).toString('base64')
+const roomSceneDataUrl = 'data:image/webp;base64,' + readFileSync(join(root, 'assets/media/room-yaya.webp')).toString('base64')
 const wechatQrDataUrl = 'data:image/png;base64,' + readFileSync(join(root, 'assets/media/wechat-qr.png')).toString('base64')
 const originCss = scopeOriginCss(
   read('src/origin/panel.css'),
@@ -29,8 +30,10 @@ const originCss = scopeOriginCss(
 
 const media = {
   room: roomDataUrl,
+  roomScene: roomSceneDataUrl,
   wechatQr: wechatQrDataUrl,
-  pet: Object.fromEntries(['idle', 'seek', 'wave', 'sleep', 'happy', 'eat', 'explore', 'uneasy'].map((name) => [
+  pet: Object.fromEntries(['idle', 'seek', 'wave', 'sleep', 'happy', 'eat', 'explore', 'uneasy', 'idleBreath', 'listen',
+    'approach_01', 'withdraw_01', 'bust_idle_01', 'bust_listen_01', 'bust_speak_01', 'bust_teary_01'].map((name) => [
     name,
     'data:video/webm;base64,' + readFileSync(join(root, `assets/media/pet-${name}.webm`)).toString('base64'),
   ])),

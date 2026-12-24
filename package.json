@@ -1,8 +1,8 @@
 {
   "name": "@local/fisharium",
-  "version": "0.12.1",
+  "version": "0.26.0",
   "private": true,
-  "description": "大肥鱼状态面板（预览版） / Fisharium — read-only digital-life HUD for DeepSeek Harness. Original-site atmosphere, external FishariumState v1.2 adapters, default preview mode, system-coloured edge light, carbon pages and an in-app connect guide.",
+  "description": "大肥鱼状态面板 / Fisharium — 装在 DeepSeek Harness 里的数字生命房间：只读状态适配器、Room HUD、导演分镜、字幕、可选通话/语音/麦克风/摄像头桥。",
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -22,7 +22,9 @@
     "tools",
     "README.md",
     "STATE_CONTRACT.md",
-    "LICENSE"
+    "LICENSE",
+    "CALL_CONTRACT.md",
+    "optional"
   ],
   "scripts": {
     "build": "node tools/build-client.mjs",
@@ -44,5 +46,10 @@
       ]
     }
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WLXB-GC7/fisharium.git"
+  },
+  "homepage": "https://github.com/WLXB-GC7/fisharium#readme"
 }
