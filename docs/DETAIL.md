@@ -1,4 +1,4 @@
-![dsh-fisharium 0.32.0: the original Room HUD with a digital-life backdrop and the 3D Brain lens](preview-hud-032.webp)
+![dsh-fisharium 0.32.1: the original Room HUD with a digital-life backdrop and the 3D Brain lens](preview-hud-032.webp)
 
 **dsh-fisharium (鱼境)** is an open, local-first observatory for the inner life of AI companions, built as a DeepSeek Harness plugin.
 

@@ -1,4 +1,4 @@
-![dsh-fisharium 0.32.0：原版 Room HUD 配数字生命背景，以及 3D 脑镜](preview-hud-032.webp)
+![dsh-fisharium 0.32.1：原版 Room HUD 配数字生命背景，以及 3D 脑镜](preview-hud-032.webp)
 
 **dsh-fisharium · 鱼境** 是一个开源的、本地优先的 AI 伴侣内里观测室，以 DeepSeek Harness 插件的形式运行。
 
