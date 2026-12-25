@@ -130,13 +130,20 @@ window.__ModuleLoader__.load({
 
     const SETTINGS_KEY = 'fisharium.settings.v1'
     const BG_KEY = 'fisharium.bgimage.v1'
-    const DEFAULT_SETTINGS = { bgMode: 'space', veil: 20, showSupport: true, example: false }
+    const LIFE_THEMES = [
+      ['orbit', '深蓝轨道', 'Deep Orbit'],
+      ['bio', '绿色 01', 'Bio-01'],
+      ['soft', '可爱', 'Soft Pulse'],
+      ['neon', '未来赛博朋克', 'Neon Grid'],
+    ]
+    const DEFAULT_SETTINGS = { lifeTheme: 'orbit', bgMode: 'space', veil: 20, showSupport: true, example: false }
     function loadStoredSettings() {
       try {
         const raw = window.localStorage.getItem(SETTINGS_KEY)
         if (!raw) return Object.assign({}, DEFAULT_SETTINGS)
         const parsed = JSON.parse(raw)
         const settings = Object.assign({}, DEFAULT_SETTINGS, parsed && typeof parsed === 'object' ? parsed : {})
+        if (!LIFE_THEMES.some(([id]) => id === settings.lifeTheme)) settings.lifeTheme = DEFAULT_SETTINGS.lifeTheme
         if (!['space', 'theme', 'local'].includes(settings.bgMode)) settings.bgMode = 'space'
         if (!(typeof settings.veil === 'number' && settings.veil >= 0 && settings.veil <= 80)) settings.veil = 20
         settings.showSupport = settings.showSupport !== false
@@ -978,7 +985,7 @@ D:\\path\\to\\fish-state.json
             h('div', { className: 'fh-connect-start-grid' },
               h('button', { type: 'button', className: 'fh-connect-start-card', 'data-connect-choice': 'newborn', onClick: props.onNewborn },
                 h('span', { className: 'fh-connect-start-tag' }, 'NEWBORN'),
-                h('b', null, t('nb.adopt')),
+                h('b', null, t(props.resume ? 'nb.resume' : 'nb.adopt')),
                 h('span', { className: 'fh-connect-start-desc' }, t('nb.local'))
               ),
               h('button', { type: 'button', className: 'fh-connect-start-card', 'data-connect-choice': 'have', onClick: () => setGuide('have') },
@@ -1980,7 +1987,7 @@ D:\\path\\to\\fish-state.json
           liveCaption ? h('p', { className: 'dyn-live-sub', 'aria-live': 'polite' }, liveCaption) : null,
           result && Array.isArray(result.warnings) && result.warnings.length ? h('p', { className: 'dyn-warn' }, t('dyn.warnings') + ' · ' + result.warnings.slice(0, 2).join(' · ')) : null
         ),
-        h(CallView, { embedded: true, t, isZh, callProviders: callProviders || [], motionActive: false, onOpenConnect, onLiveSubtitle: setLiveSubtitle })
+        !props.readOnly && h(CallView, { embedded: true, t, isZh, callProviders: callProviders || [], motionActive: false, onOpenConnect, onLiveSubtitle: setLiveSubtitle })
       )
     }
 
@@ -1989,6 +1996,247 @@ D:\\path\\to\\fish-state.json
     __PELAGIC__
     __NEWBORN_ROOM__
     __MOBILE__
+    function LifeBackdrop({ theme = 'orbit', active = false, preview = false, nursery = false }) {
+      const ref = useRef(null)
+      const phase = useRef(0)
+      const setPlaying = useRef(null)
+      React.useLayoutEffect(() => { setPlaying.current?.(active) }, [active])
+      React.useLayoutEffect(() => {
+        const canvas = ref.current, room = canvas.parentElement
+        const dive = room.querySelector('.fh-pelagic')
+        const plate = document.createElement('canvas')
+        const sky = plate.getContext('2d'), ctx = canvas.getContext('2d')
+        if (!sky || !ctx) return
+        let w, h, scale, raf, last, unit, centerY, details, playing = active
+        const tau = Math.PI*2
+        function glow(c, x, y, r, color) {
+          const g = c.createRadialGradient(x, y, 0, x, y, r)
+          g.addColorStop(0, color)
+          g.addColorStop(1, 'transparent')
+          c.fillStyle = g
+          c.fillRect(x-r, y-r, r*2, r*2)
+        }
+        function line(c, color, ...points) {
+          c.beginPath()
+          c.moveTo(points[0], points[1])
+          for (let i=2; i<points.length; i+=2) c.lineTo(points[i], points[i+1])
+          c.strokeStyle = color
+          c.stroke()
+        }
+        // The cached plate and the animated accents use the same seeded composition at every size.
+        function resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+          if (w === canvas.clientWidth && h === canvas.clientHeight && scale === dpr) return
+          w = canvas.clientWidth
+          h = canvas.clientHeight
+          if (!w || !h) return
+          scale = dpr
+          canvas.width = plate.width = Math.ceil(w * scale)
+          canvas.height = plate.height = Math.ceil(h * scale)
+          unit = Math.min(w, h*1.75)
+          centerY = h * (nursery ? .355 : .446)
+          details = []
+          let seed = 713
+          const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+          const [base, halo, light] = {
+            orbit: ['#020817','#194e80','#9edaff'],
+            bio: ['#02100e','#0b513f','#67ffd0'],
+            soft: ['#180f23','#803758','#ffb6d9'],
+            neon: ['#08071a','#311963','#bb9aff'],
+          }[theme]
+          sky.setTransform(scale,0,0,scale,w/2,centerY)
+          sky.fillStyle = base
+          sky.fillRect(-w/2,-centerY,w,h)
+          glow(sky,0,0,unit*.52,halo)
+          for (let i=0; i<w*h/1050; i++) {
+            const x = (random()-.5)*w, y = random()*h-centerY, r = random()**6
+            sky.fillStyle = light + (r>.72 ? 'd0' : '55')
+            sky.fillRect(x,y,.8+r,.8+r)
+            if (r>.86) glow(sky,x,y,5,light+'77')
+          }
+          if (theme === 'orbit') {
+            glow(sky,unit*.23,-unit*.16,unit*.32,'#555fb577')
+            // Atmospheric limb beneath the inclined, interrupted orbital tracks.
+            const radius = w*1.28, horizon = h*(nursery ? .155 : .31)
+            const limb = sky.createRadialGradient(0,horizon+radius,radius-h*.14,0,horizon+radius,radius+h*.12)
+            for (const [stop,color] of [[0,'#010818'],[.47,'#0b3356'],[.53,'#308cc2'],[.54,'#b4eeff'],[.55,'#2785c588'],[1,'transparent']])
+              limb.addColorStop(stop,color)
+            sky.fillStyle = limb
+            sky.fillRect(-w/2,horizon-h*.12,w,h)
+            for (const [a,b,tilt] of [[.244,.237,0],[.251,.244,0],[.332,.098,-.39],[.297,.125,.52]]) {
+              const rx = a*unit, ry = b*unit
+              details.push({rx,ry,tilt})
+              sky.save()
+              sky.rotate(tilt)
+              sky.beginPath()
+              sky.ellipse(0,0,rx,ry,0,0,tau)
+              sky.strokeStyle = tilt ? '#a5ddff88' : '#73c7ff66'
+              sky.setLineDash(tilt ? [unit*.34,unit*.018] : [unit*.002,unit*.004])
+              sky.stroke()
+              sky.restore()
+            }
+          } else if (theme === 'bio') {
+            const step = Math.max(4,Math.min(17,unit/80))
+            sky.font = Math.max(5,step*.82)+'px monospace'
+            for (let col=0; col<w/step; col++) {
+              const x = (col+.5)*step-w/2
+              if (Math.abs(x)<unit*.12 || random()<.25) continue
+              const y = random()*h-centerY, span = 6+random()*24
+              const strength = (.34+random()*.62)*Math.min(1,Math.abs(x)/unit*4)
+              details.push({x,y,step})
+              for (let j=0; j<span; j++) {
+                sky.globalAlpha = strength*(1-j/span)
+                sky.fillStyle = '#67ffc1'
+                sky.fillText(random()>.5?'1':'0',x,y-j*step)
+              }
+              sky.globalAlpha = 1
+            }
+            for (const side of [-1,1]) {
+              sky.save()
+              sky.scale(side,1)
+              const u = unit/100
+              for (let i=0; i<7; i++) {
+                const y = (i-3)*u*1.45, end = (14+random()*9)*u
+                line(sky,'#65eab966',w/2,y+6*u,30*u-i*u,y+6*u,24*u-i*u,y,end,y)
+                glow(sky,end,y,4,'#83ffcb')
+              }
+              sky.restore()
+            }
+          } else if (theme === 'soft') {
+            glow(sky,-unit*.26,-h*.12,unit*.32,'#b8548177')
+            glow(sky,unit*.26,h*.03,unit*.31,'#795cc1aa')
+            for (let i=0; i<36; i++) {
+              const x = (i%2?1:-1)*(.19*unit+random()*(w*.40-unit*.19))
+              const y = random()*h-centerY, r = unit*(.003+.038*random()**3)
+              const bubble = sky.createRadialGradient(x,y,0,x,y,r)
+              bubble.addColorStop(0,'#ffd2e111')
+              bubble.addColorStop(.82,'#ffd3e942')
+              bubble.addColorStop(1,'#ffcbe987')
+              sky.fillStyle = bubble
+              sky.beginPath()
+              sky.arc(x,y,r,0,tau)
+              sky.fill()
+              glow(sky,x-r*.46,y-r*.62,r*.33,'#fff8ef')
+              details.push({x,y,r})
+            }
+          } else {
+            const horizon = h*.115
+            for (const side of [-1,1]) {
+              const ink = side<0 ? '#28deff' : '#e85aff'
+              glow(sky,side*unit*.27,horizon,unit*.32,ink+'66')
+              for (let i=0; i<55; i++) {
+                const x = side*(unit*.13+random()*(w*.4-unit*.13))
+                const y = horizon-h*(.04+random()**2*.45)
+                sky.fillStyle = ink+'18'
+                sky.fillRect(x,y,side*unit*.009,horizon-y)
+                line(sky,ink+'66',x,horizon,x,y,x+side*unit*.009,y)
+                details.push({x,y,ink})
+              }
+              line(sky,ink,0,horizon,side*w/2,horizon)
+              for (let i=0; i<=28; i++)
+                line(sky,ink+'66',0,horizon,side*i*w/14,h)
+              for (let i=1; i<=16; i++) {
+                const y = horizon+h*.0024*i*i
+                line(sky,ink+'69',0,y,side*w/2,y)
+              }
+            }
+          }
+          paint()
+        }
+        function paint() {
+          if (!w || !h) return
+          ctx.setTransform(1,0,0,1,0,0)
+          ctx.drawImage(plate,0,0)
+          ctx.setTransform(scale,0,0,scale,w/2,centerY)
+          const t = phase.current
+          details.forEach((d,i) => {
+            if (theme === 'orbit') {
+              if (i===1) return
+              const p = t*(i%2 ? -.036 : .046)+i*2.83+.36
+              ctx.save()
+              ctx.rotate(d.tilt)
+              for (const q of [p,p+Math.PI]) {
+                const x = d.rx*Math.cos(q), y = d.ry*Math.sin(q)
+                const beam = ctx.createLinearGradient(d.rx*Math.cos(q-.52),d.ry*Math.sin(q-.52),x,y)
+                beam.addColorStop(0,'transparent')
+                beam.addColorStop(1,'#b6fcff')
+                ctx.beginPath()
+                ctx.ellipse(0,0,d.rx,d.ry,0,q-.52,q)
+                ctx.strokeStyle = beam
+                ctx.stroke()
+                glow(ctx,x,y,Math.min(20,unit*.022),'#32cdffcc')
+                glow(ctx,x,y,4,'#ffffff')
+              }
+              ctx.restore()
+            } else if (theme === 'bio') {
+              const k = (t*(.52+i%3*.12)+i*7)%16
+              ctx.globalAlpha = Math.sin(k*Math.PI/16)
+              ctx.font = Math.max(5,d.step*.82)+'px monospace'
+              ctx.fillStyle = '#bbffdb'
+              const y = d.y+(Math.floor(k)-10)*d.step
+              ctx.fillText((i+Math.floor(k))%2?'1':'0',d.x,y)
+              glow(ctx,d.x+d.step*.25,y-d.step*.3,d.step,'#43ff9977')
+            } else if (theme === 'soft') {
+              const r = Math.max(2,Math.min(9,d.r*.6))
+              ctx.globalAlpha = .62+.32*Math.sin(t*.6+i)
+              ctx.save()
+              ctx.translate(d.x*.86,d.y+22+Math.sin(t*.36+i)*5)
+              ctx.scale(r,r)
+              ctx.fillStyle = '#ffd9e6'
+              ctx.beginPath()
+              if (i%4===0) {
+                ctx.moveTo(0,1)
+                ctx.bezierCurveTo(-2,-.4,-.6,-1.55,0,-.59)
+                ctx.bezierCurveTo(.6,-1.55,2,-.4,0,1)
+              } else {
+                ctx.moveTo(0,-1)
+                for (let j=0;j<4;j++) { ctx.quadraticCurveTo(0,0,1,0); ctx.rotate(Math.PI/2) }
+              }
+              ctx.fill()
+              ctx.restore()
+            } else if (i%3===0) {
+              const k = (i*.37+t*.065)%1
+              ctx.globalAlpha = Math.sin(k*Math.PI)
+              const y = d.y+(h*.115-d.y)*k
+              line(ctx,d.ink,d.x,y,d.x,y+9)
+              glow(ctx,d.x,y,7,d.ink)
+            }
+          })
+          ctx.globalAlpha = 1
+        }
+        function tick(now) {
+          if (now-last >= 80) {
+            phase.current += Math.min(now-last, 100)/1000
+            last = now
+            paint()
+          }
+          raf = requestAnimationFrame(tick)
+        }
+        function sync() {
+          cancelAnimationFrame(raf)
+          if (playing && !document.hidden && (!dive?.dataset.layer || dive.dataset.layer === 'room')) {
+            last = performance.now()
+            raf = requestAnimationFrame(tick)
+          }
+        }
+        const size = new ResizeObserver(resize)
+        const layer = new MutationObserver(sync)
+        size.observe(canvas)
+        if (dive) layer.observe(dive, { attributes:true, attributeFilter:['data-layer'] })
+        setPlaying.current = value => { playing = value; sync() }
+        if (!preview) document.addEventListener('visibilitychange', sync)
+        resize()
+        sync()
+        return () => {
+          cancelAnimationFrame(raf)
+          setPlaying.current = null
+          size.disconnect()
+          layer.disconnect()
+          document.removeEventListener('visibilitychange', sync)
+        }
+      }, [theme, nursery, preview])
+      return h('canvas', { ref, className: preview ? 'life-preview' : 'fh-room-bg life-bg', 'data-life': theme, 'aria-hidden': true })
+    }
     let roomEntered = false
     function roomEntry(root, enabled) {
       if (!root || roomEntered) return
@@ -2009,9 +2257,6 @@ D:\\path\\to\\fish-state.json
       function finish() {
         if (done) return
         done = true
-        bg.hidden = false
-        bg.removeEventListener('load', start)
-        bg.removeEventListener('error', finish)
         window.removeEventListener('keydown', escape)
         window.removeEventListener('resize', finish)
         window.removeEventListener('pagehide', finish)
@@ -2019,7 +2264,7 @@ D:\\path\\to\\fish-state.json
         canvas?.remove()
       }
       function start() {
-        if (!bg.naturalWidth) return finish()
+        if (!bg.width || !bg.height) return finish()
         canvas = document.createElement('canvas')
         canvas.className = 'fh-room-entry'
         canvas.setAttribute('aria-hidden', 'true')
@@ -2027,12 +2272,8 @@ D:\\path\\to\\fish-state.json
         canvas.height = h
         const ctx = canvas.getContext('2d')
         if (!ctx) return finish()
-        // Match the image's object-fit:cover and 50% 44% focal point.
-        const scale = Math.max(w / bg.naturalWidth, h / bg.naturalHeight)
-        const dw = bg.naturalWidth * scale, dh = bg.naturalHeight * scale
-        ctx.drawImage(bg, (w - dw) / 2, (h - dh) * .44, dw, dh)
+        ctx.drawImage(bg, 0, 0, w, h)
         root.appendChild(canvas)
-        bg.hidden = false
         const cells = []
         for (let y = 0; y < h; y += 32) {
           for (let x = 0; x < w; x += 32) {
@@ -2044,7 +2285,7 @@ D:\\path\\to\\fish-state.json
         const max = cells[0].radius
         let began
         function reveal(now) {
-          // Paint one intact grey frame even after a slow image decode.
+          // Paint one intact grey frame.
           if (began === undefined) began = now
           const radius = max * (now - began) / 560
           while (cells.length && cells[cells.length - 1].radius <= radius) {
@@ -2059,12 +2300,7 @@ D:\\path\\to\\fish-state.json
       window.addEventListener('keydown', escape)
       window.addEventListener('resize', finish)
       window.addEventListener('pagehide', finish)
-      if (bg.complete) start()
-      else {
-        bg.hidden = true
-        bg.addEventListener('load', start)
-        bg.addEventListener('error', finish)
-      }
+      start()
       return finish
     }
 
@@ -2360,16 +2596,16 @@ D:\\path\\to\\fish-state.json
           : 'none'
       const readings = [...strip, ...kpis, ...bars, ...rows].filter(Boolean).slice(0, 3)
       return h('section', { className: 'fh-room-stage fh-room-reference' + (backplane ? ' backplane tw-room' : '') + (callOpen ? ' is-callopen' : ''), ref: rootRef, 'aria-label': t('room.aria') },
-        h(Pelagic, { result, tidal: backplane, bridge:cameraBridge, ready:cameraState==='ready', blocked:callOpen||liveOn||props.obstructed, reduced:prefersReduced||!motionOn }),
+        h(Pelagic, { result, t, isZh, tidal: backplane, bridge:cameraBridge, ready:cameraState==='ready', blocked:callOpen||liveOn||props.obstructed, reduced:prefersReduced||!motionOn }),
         backplane ? h(React.Fragment, null,
-          h(Backplane, { active: motionActive }),
+          h(LifeBackdrop, { theme: props.lifeTheme, active: motionActive }),
           h('div', { className: 'tw-readings' }, [0, 1, 2].map(i => {
             const item = readings[i], value = plainValue(item)
             return h('div', { key: i }, h('span', null, item ? (isZh && item.label || upperKey(item)) : 'CH 0' + (i+1)),
               h('strong', null, value === '？' || !value ? (isZh ? '未适配' : 'Unmapped') : value))
           })),
           h(MotionSwitch, { t, reduced: prefersReduced, motionOn, toggle: onToggleMotion })
-        ) : h('img', { className: 'fh-room-bg', src: MEDIA.roomScene, alt: '', draggable: false }),
+        ) : h(LifeBackdrop, { theme: props.lifeTheme, active: motionActive && !props.obstructed }),
         !backplane && h('div', { className: 'fh-room-shade', 'aria-hidden': 'true' }),
         h('h1', { className: 'fh-sr', tabIndex: -1, ref: headingRef }, fish && fish.name ? fish.name : 'Fisharium'),
         h('div', { className: 'fh-ref-canvas', style: { '--fh-ref-sx': String(roomScale.x), '--fh-ref-sy': String(roomScale.y) } },
@@ -3123,12 +3359,12 @@ D:\\path\\to\\fish-state.json
           return { ...saved, now, active: demo || saved.active }
         })
         useEffect(() => {
-          if (newborn.active && !newborn.volatile && !saveNewborn(storage, true, newborn.state))
+          if (newborn.active && !newborn.fresh && !newborn.volatile && !saveNewborn(storage, true, newborn.state))
             updateNewborn(prev => ({ ...prev, volatile: true }))
         }, [newborn])
         const adopt = () => {
           const now = Date.now()
-          updateNewborn(prev => ({ ...prev, active: true, state: tickNewborn(prev.state, now), now }))
+          updateNewborn(prev => ({ ...prev, active: true, fresh: false, state: prev.fresh ? createNewborn(now) : tickNewborn(prev.state, now), now }))
         }
         const leave = have => {
           const saved = !newborn.volatile && saveNewborn(storage, false, newborn.state)
@@ -3375,7 +3611,7 @@ D:\\path\\to\\fish-state.json
 
         useEffect(() => {
           const onKey = (e) => {
-            if (newborn.active || e.key !== 'Escape' || e.defaultPrevented) return
+            if ((newborn.active && !settingsOpen) || e.key !== 'Escape' || e.defaultPrevented) return
             if (supportOpen) { e.preventDefault(); setSupportOpen(false); return }
             if (settingsOpen) { e.preventDefault(); setSettingsOpen(false); return }
             if (document.fullscreenElement) return
@@ -3414,7 +3650,7 @@ D:\\path\\to\\fish-state.json
 
         const motionActiveNow = motionOn && !prefersReduced && hidden !== 'hidden'
         const isRoomHome = route.name === 'stage' && activeResult.phase === 'ready' && !!activeResult.state
-        const [reference, setReference] = useState(false)
+        const reference = true
         const backplaneHome = isRoomHome && !reference
         const mobileView = reference && narrow && isRoomHome && !isDynamicAnatomy && !!legacySkinResult.state
         // v0.3-restore r3: one red comet ring — border only — slowly walks
@@ -3495,14 +3731,68 @@ D:\\path\\to\\fish-state.json
           }
         }, [newborn.active, backplaneHome])
 
+        const bgLabelKey = (mode) => 'settings.bg' + mode[0].toUpperCase() + mode.slice(1)
+        const settingsPop = settingsOpen ? h('div', { className: 'fh-pop-layer' },
+          h('button', { type: 'button', className: 'fh-pop-scrim', 'aria-label': t('action.close'), tabIndex: -1, onClick: () => setSettingsOpen(false) }),
+          h('section', { className: 'fh-pop fh-settings', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('settings.title') },
+            h('div', { className: 'fh-pop-head' },
+              h('h2', null, t('settings.title')),
+              h('button', { type: 'button', className: 'fh-pop-close', onClick: () => setSettingsOpen(false) }, t('action.close'))
+            ),
+            h('div', { className: 'fh-pop-group' },
+              h('h3', null, isZh ? '数字生命 · 房间与新生鱼' : 'Digital life · Room & Newborn'),
+              h('div', { className: 'life-options' }, LIFE_THEMES.map(([id, zh, en]) =>
+                h('label', { key: id },
+                  h('input', { type: 'radio', name: 'life-theme', value: id, checked: settings.lifeTheme === id,
+                    onChange: () => setSettings(prev => ({ ...prev, lifeTheme: id })) }),
+                  h(LifeBackdrop, { theme: id, preview: true }),
+                  h('span', null, isZh ? zh : en, isZh && h('small', null, en)))))),
+            !newborn.active && h('div', { className: 'fh-pop-group' },
+              h('h3', null, t('settings.bgTitle')),
+              ['space', 'theme', 'local'].map(mode => h('label', { key: mode, className: 'fh-radio' },
+                h('input', { type: 'radio', name: 'fh-bg-mode', checked: settings.bgMode === mode, onChange: () => chooseBgMode(mode) }),
+                h('span', null, h('b', null, t(bgLabelKey(mode))), h('em', null, t(bgLabelKey(mode) + 'Hint')))
+              )),
+              h('div', { className: 'fh-bgrow' },
+                bgImage ? h('img', { className: 'fh-bgthumb', src: bgImage, alt: '' }) : null,
+                h('button', { type: 'button', className: 'fh-pop-btn', onClick: pickBgFile }, t('settings.bgPick')),
+                bgImage ? h('button', { type: 'button', className: 'fh-pop-btn', onClick: clearBg }, t('settings.bgClear')) : null
+              ),
+              !bgImage ? h('p', { className: 'fh-pop-note' }, t('settings.bgNoImage')) : null,
+              h('label', { className: 'fh-range' },
+                h('span', null, t('settings.bgVeil', { v: settings.veil })),
+                h('input', { type: 'range', min: 0, max: 80, step: 5, value: settings.veil, onChange: (e) => setSettings(prev => Object.assign({}, prev, { veil: Number(e.target.value) })) })
+              ),
+              h('p', { className: 'fh-pop-note' }, t('settings.bgPrivacy')),
+              settingsError
+                ? h('p', { className: 'fh-pop-error', role: 'alert' }, t(settingsError === 'big' ? 'settings.bgTooBig' : settingsError === 'bad' ? 'settings.bgBadType' : 'settings.storageError'))
+                : null
+            ),
+            !newborn.active && h('div', { className: 'fh-pop-group' },
+              h('h3', null, t('settings.exampleTitle')),
+              h('label', { className: 'fh-check' },
+                h('input', { type: 'checkbox', checked: settings.example, onChange: (e) => setSettings(prev => Object.assign({}, prev, { example: e.target.checked })) }),
+                h('span', null, h('b', null, t('settings.example')), h('em', null, t('settings.exampleHint')))
+              ),
+              h('label', { className: 'fh-check' },
+                h('input', { type: 'checkbox', checked: settings.showSupport, onChange: (e) => { const v = e.target.checked; setSettings(prev => Object.assign({}, prev, { showSupport: v })); if (!v) setSupportOpen(false) } }),
+                h('span', null, h('b', null, t('settings.supportShow')), h('em', null, t('settings.supportShowHint')))
+              )
+            ),
+            !newborn.active && h('div', { className: 'fh-pop-foot' },
+              h('button', { type: 'button', className: 'fh-pop-btn', onClick: resetSettings }, t('settings.reset'))
+            )
+          )
+        ) : null
+
         if (newborn.active) return h('div', { className: 'fh-root nb-root' },
           h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
           h('style', { dangerouslySetInnerHTML: { __html: ORIGIN_CSS } }),
-          h(NewbornRoom, { t, isZh, session: newborn, update: updateNewborn, onExit: leave, demo, hidden, reduced: prefersReduced }))
+          h(NewbornRoom, { t, isZh, lifeTheme: settings.lifeTheme, settingsOpen, openSettings: () => setSettingsOpen(true), session: newborn, update: updateNewborn, onExit: leave, adopt, demo, hidden, reduced: prefersReduced }), settingsPop)
 
         const connectProps = {
           t, isZh, adapters: adapterList, defaultMode, exampleOn: settings.example,
-          onBack: back, onHome: home, headingRef, onNewborn: adopt, have: route.have, firstRun: route.name === 'stage',
+          onBack: back, onHome: home, headingRef, onNewborn: adopt, resume: !newborn.fresh, have: route.have, firstRun: route.name === 'stage',
           sampleActive, onTrySample: startSample, onExitSample: exitSample,
         }
         let content = null
@@ -3511,7 +3801,8 @@ D:\\path\\to\\fish-state.json
             content = mobileView
               ? h(MobileFisharium, {
                   key: (activeResult.adapter ? activeResult.adapter.id : 'room') + ':mobile:' + replayNonce,
-                  state: legacySkinResult.state, result: activeResult, t, isZh, headingRef, callProviders,
+                  state: legacySkinResult.state, result: activeResult, t, isZh, headingRef, callProviders, reduced: prefersReduced || !motionOn,
+                  lifeTheme: settings.lifeTheme, backdropActive: motionActiveNow && !settingsOpen,
                   onOpenConnect: openConnect, viewportRef, adapterList, effectiveAdapterId,
                   onChooseAdapter: (id) => { setDefaultMode(false); setSampleActive(false); samplePrevRef.current = null; setChosenAdapterId(id) },
                   onOpenSettings: () => { setSettingsOpen(true); setSupportOpen(false) },
@@ -3520,7 +3811,7 @@ D:\\path\\to\\fish-state.json
                   key: (activeResult.adapter ? activeResult.adapter.id : 'room') + ':' + replayNonce,
                   t, isZh, hidden, motionActive: motionActiveNow, motionOn, prefersReduced,
                   onToggleMotion: () => setMotionOn(v => !v),
-                  reference, headingRef, result: activeResult, lifetime, obstructed: settingsOpen || supportOpen || hidden==='hidden',
+                  reference, lifeTheme: settings.lifeTheme, headingRef, result: activeResult, lifetime, obstructed: settingsOpen || supportOpen || hidden==='hidden',
                   callProviders, onOpenConnect: openConnect,
                 })
           } else if (dynamicState) {
@@ -3642,8 +3933,6 @@ D:\\path\\to\\fish-state.json
             ))
           ),
           h('div', { className: 'fh-top-meta' },
-            isRoomHome && (!narrow || !isDynamicAnatomy || reference) ? h('button', { type: 'button', className: 'fh-topbtn tw-switch', onClick: () => setReference(v => !v) },
-              reference ? isZh ? '七路背板' : 'Seven-Bus Backplane' : isZh ? '旧版观测界面' : 'Original HUD') : null,
             !isRoomHome ? h('button', { type: 'button', className: 'fh-topbtn fh-call-open', onClick: openCall }, t('call.open')) : null,
             h('button', { type: 'button', className: 'fh-topbtn fh-connect-open', onClick: openConnect }, t('connect.open')),
             sampleActive ? h('button', { type: 'button', className: 'fh-topbtn fh-sample-exit', onClick: exitSample }, t('connect.sample.exitShort')) : null,
@@ -3682,52 +3971,6 @@ D:\\path\\to\\fish-state.json
             )
           : null
 
-        const bgLabelKey = (mode) => 'settings.bg' + mode[0].toUpperCase() + mode.slice(1)
-        const settingsPop = settingsOpen ? h('div', { className: 'fh-pop-layer' },
-          h('button', { type: 'button', className: 'fh-pop-scrim', 'aria-label': t('action.close'), tabIndex: -1, onClick: () => setSettingsOpen(false) }),
-          h('section', { className: 'fh-pop fh-settings', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('settings.title') },
-            h('div', { className: 'fh-pop-head' },
-              h('h2', null, t('settings.title')),
-              h('button', { type: 'button', className: 'fh-pop-close', onClick: () => setSettingsOpen(false) }, t('action.close'))
-            ),
-            h('div', { className: 'fh-pop-group' },
-              h('h3', null, t('settings.bgTitle')),
-              ['space', 'theme', 'local'].map(mode => h('label', { key: mode, className: 'fh-radio' },
-                h('input', { type: 'radio', name: 'fh-bg-mode', checked: settings.bgMode === mode, onChange: () => chooseBgMode(mode) }),
-                h('span', null, h('b', null, t(bgLabelKey(mode))), h('em', null, t(bgLabelKey(mode) + 'Hint')))
-              )),
-              h('div', { className: 'fh-bgrow' },
-                bgImage ? h('img', { className: 'fh-bgthumb', src: bgImage, alt: '' }) : null,
-                h('button', { type: 'button', className: 'fh-pop-btn', onClick: pickBgFile }, t('settings.bgPick')),
-                bgImage ? h('button', { type: 'button', className: 'fh-pop-btn', onClick: clearBg }, t('settings.bgClear')) : null
-              ),
-              !bgImage ? h('p', { className: 'fh-pop-note' }, t('settings.bgNoImage')) : null,
-              h('label', { className: 'fh-range' },
-                h('span', null, t('settings.bgVeil', { v: settings.veil })),
-                h('input', { type: 'range', min: 0, max: 80, step: 5, value: settings.veil, onChange: (e) => setSettings(prev => Object.assign({}, prev, { veil: Number(e.target.value) })) })
-              ),
-              h('p', { className: 'fh-pop-note' }, t('settings.bgPrivacy')),
-              settingsError
-                ? h('p', { className: 'fh-pop-error', role: 'alert' }, t(settingsError === 'big' ? 'settings.bgTooBig' : settingsError === 'bad' ? 'settings.bgBadType' : 'settings.storageError'))
-                : null
-            ),
-            h('div', { className: 'fh-pop-group' },
-              h('h3', null, t('settings.exampleTitle')),
-              h('label', { className: 'fh-check' },
-                h('input', { type: 'checkbox', checked: settings.example, onChange: (e) => setSettings(prev => Object.assign({}, prev, { example: e.target.checked })) }),
-                h('span', null, h('b', null, t('settings.example')), h('em', null, t('settings.exampleHint')))
-              ),
-              h('label', { className: 'fh-check' },
-                h('input', { type: 'checkbox', checked: settings.showSupport, onChange: (e) => { const v = e.target.checked; setSettings(prev => Object.assign({}, prev, { showSupport: v })); if (!v) setSupportOpen(false) } }),
-                h('span', null, h('b', null, t('settings.supportShow')), h('em', null, t('settings.supportShowHint')))
-              )
-            ),
-            h('div', { className: 'fh-pop-foot' },
-              h('button', { type: 'button', className: 'fh-pop-btn', onClick: resetSettings }, t('settings.reset'))
-            )
-          )
-        ) : null
-
         const supportPop = supportOpen ? h('div', { className: 'fh-pop-layer' },
           h('button', { type: 'button', className: 'fh-pop-scrim', 'aria-label': t('action.close'), tabIndex: -1, onClick: () => setSupportOpen(false) }),
           h('section', { className: 'fh-pop fh-support', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('support.title') },
@@ -3765,7 +4008,6 @@ D:\\path\\to\\fish-state.json
           backplaneHome ? h('header', { className: 'tw-brand' },
             h('strong', null, h(BrandMark, { size: 26 }), 'dsh-fisharium', h('small', null, 'SEVEN-BUS BACKPLANE')),
             h('span', { role: 'status', title: source.text }, source.text)) : null,
-          mobileView ? h('button', { className: 'tw-return', onClick: () => setReference(false) }, isZh ? '七路背板' : 'Seven-Bus Backplane') : null,
           topbar,
           phoneNotice ? h('div', { className: 'fh-phone-notice', role: 'status' },
             h('span', null, phoneNotice),

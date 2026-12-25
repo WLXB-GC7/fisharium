@@ -1080,7 +1080,7 @@
 
 /* T196 · Fisharium Room 0.17.0 — strict reference replica: 1080×563 canvas, white/grey HUD only. */
 .fh-root .fh-room-reference{background:#050d18;color:#fff7ea}
-.fh-root .fh-room-reference .fh-room-bg{filter:saturate(.72) contrast(1.12) brightness(1.13) blur(1px);transform:scale(1.045)}
+.fh-root .fh-room-reference .fh-room-bg{filter:brightness(1.35) saturate(1.12);transform:scale(1.045)}
 .fh-root .fh-room-reference .fh-room-shade{background:radial-gradient(ellipse at 50% 44%,#144c7666,#062443bf 70%,#020b18ed),linear-gradient(180deg,#04132c80,transparent 45%,#030c1ac9)}
 .fh-root .fh-room-reference .fh-room-entry{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;filter:grayscale(1) brightness(1.56) contrast(.86) blur(2.6px);transform:scale(1.045)}
 .fh-root .fh-room-reference .fh-ref-calltoggle:not(.is-live){color:#b9f2ff;border-color:#82dfff99}
@@ -1814,4 +1814,117 @@ html.fisharium-mob-active .dshwv-root { display: none !important; }
   .fh-connect-start-desc {
     font-size: 12.5px;
   }
+}
+
+/* ABYSS · Brain lens */
+.fh-root .bl-entry {
+  display:none; position:absolute; z-index:37; top:6.2%; right:25%; transform:translateY(-50%);
+  cursor:pointer; color:#b4f5ff; background:#081d2cee; border:1px solid #70cfe69c;
+  border-radius:30px; padding:9px 20px; font:600 14px var(--fh-sans); letter-spacing:.08em
+}
+.fh-pelagic[data-layer=overview] ~ .bl-entry,.fh-root .mob-page .bl-entry { display:block }
+.fh-root .mob-page .bl-entry { position:static; transform:none; margin:10px 0 }
+.fh-root .bl-entry:hover { color:white; background:#143951 }
+.fh-root .bl-entry kbd { margin-left:12px; border:1px solid #70cfe665; padding:0 4px; border-radius:4px }
+.fh-root .bl-pane .bl-keys { margin-bottom:10px; letter-spacing:0 }
+.fh-root dialog.bl-groups {
+  position:fixed; inset:0; margin:0; padding:0; border:0; width:100%; height:100%;
+  max-width:none; max-height:none; background:#060b0f; color:#eefaff; overflow:auto
+}
+.fh-root .bl-groups > button { margin:14px 26px 0; padding:8px 14px; color:inherit; background:#122739; border:1px solid #477389; cursor:pointer }
+.fh-root dialog.bl {
+  --edge:#89d9ff30; --faint:#97bace;
+  position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  border:0; padding:0; background:radial-gradient(ellipse at 34% 47%,#0c2c49 0%,#051528 39%,#020a16 74%);
+  color:#eefaff; font:15px/1.55 var(--fh-sans); text-align:left; overflow:hidden; color-scheme:dark
+}
+.fh-root .bl[open] { display:grid; grid-template-columns:1fr clamp(340px,29vw,490px); grid-template-rows:clamp(60px,8.6vh,96px) minmax(0,1fr) }
+.fh-root .bl::backdrop { background:#020a16 }
+.fh-root .bl button {
+  background:none; cursor:pointer; padding:8px 13px; border:1px solid var(--edge); border-radius:3px; min-height:36px;
+  font:inherit; color:inherit; line-height:1.3
+}
+.fh-root .bl button:is(:hover,:focus-visible,[aria-pressed=true]) { background:#143248; border-color:#a0ddec; color:white }
+.fh-root .bl-top { grid-column:1/-1; display:flex; align-items:center; gap:2vw; border-bottom:1px solid var(--edge); padding:0 3vw }
+.fh-root .bl-top strong { font-size:21px; letter-spacing:.14em; white-space:nowrap }
+.fh-root .bl-top span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--faint); font:13px var(--fh-mono),var(--fh-sans) }
+.fh-root .bl .bl-exit { border:0; padding-left:0; color:#a1d4e6; letter-spacing:.14em; font:600 14px var(--fh-mono) }
+.fh-root .bl .bl-lock { margin-left:auto; color:#b9f6ff; white-space:nowrap }
+.fh-root .bl-space { min-width:0; min-height:0; position:relative; overflow:hidden }
+.fh-root .bl-space::before,.fh-root .bl-space::after { content:""; pointer-events:none; position:absolute; left:50%; top:50%; translate:-50% -50%; border-radius:50% }
+.fh-root .bl-space::before {
+  height:min(84vh,66vw); aspect-ratio:1; border:1px solid #68bee123;
+  outline:1px dashed #9bd3fb16; outline-offset:18px;
+  background:repeating-conic-gradient(from 0deg,#a8dcff70 0deg .15deg,transparent .15deg 3deg);
+  mask:radial-gradient(closest-side,transparent 98%,black 98%)
+}
+.fh-root .bl-space::after { width:100%; height:100%; z-index:-1;
+  background:linear-gradient(#75c2ff0b 1px,transparent 1px) center/46px 46px,linear-gradient(90deg,#75c2ff0b 1px,transparent 1px) center/46px 46px;
+  mask:radial-gradient(ellipse,#000 10%,transparent 70%) }
+.fh-root .bl-scope,.fh-root .bl-scope canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; user-select:none }
+.fh-root .bl-scope canvas { mix-blend-mode:screen; cursor:grab }
+.fh-root .bl-scope { background:radial-gradient(ellipse at center,#0c2c49 0%,#051528 47%,#020a16 77%) }
+.fh-root .bl-space::before { z-index:1 }
+.fh-root .bl-space::after { z-index:1 }
+.fh-root .bl-scope canvas:active { cursor:grabbing }
+.fh-root .bl .bl-pin {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:50%; width:40px; height:40px;
+  padding:0; background:#041122de; font:600 14px var(--fh-mono); color:white; border:1px solid var(--tone);
+  box-shadow:0 0 0 5px #020e1f77,0 0 0 6px color-mix(in srgb,var(--tone) 45%,transparent),0 0 22px var(--tone)
+}
+.fh-root .bl .bl-pin:is(:hover,[aria-pressed=true]) { color:#021022; background:var(--tone); border-color:white }
+.fh-root .bl-caption,.fh-root .bl-controls { position:absolute; bottom:3%; left:4%; z-index:60; color:#b5d5e7; font-size:13px; letter-spacing:.08em }
+.fh-root .bl-caption { pointer-events:none; line-height:36px; text-shadow:0 1px 3px #010307 }
+.fh-root .bl-controls { left:auto; right:4%; display:flex; gap:4px }
+.fh-root .bl-controls button { background:#041021ab; min-width:38px; padding:6px 10px }
+.fh-root dialog.bl .bl-pane { min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#255473 transparent;
+  outline:none; align-self:center; max-height:100%; padding:3vh 3vw 3vh 2vw; border-left:1px solid var(--edge); overflow-wrap:anywhere }
+.fh-root .bl-pane small { display:block; color:var(--faint); font:12px/1.55 var(--fh-mono),var(--fh-sans); letter-spacing:.05em }
+.fh-root .bl-pane h2 { margin:10px 0 5px; font-size:clamp(23px,1.9vw,36px); line-height:1.3; letter-spacing:.04em; color:#f5fbff }
+.fh-root .bl-pane p { margin:6px 0 17px; font-size:14px; color:#b5d0dd }
+.fh-root .bl-pane .bl-note { color:var(--faint); font-size:13px; margin:20px 0 10px }
+.fh-root .bl-list { border-top:1px solid var(--edge) }
+.fh-root .bl-list button {
+  display:grid; width:100%; gap:12px; grid-template-columns:32px 1fr auto; align-items:center;
+  border:0; border-bottom:1px solid var(--edge); border-radius:0; text-align:left;
+  padding:clamp(10px,1.8vh,24px) 4px; font-size:clamp(14px,1.08vw,19px)
+}
+.fh-root .bl-list b { color:var(--tone); font:600 16px var(--fh-mono) }
+.fh-root .bl-list small { white-space:nowrap }
+.fh-root .bl .bl-back { border:0; padding-left:0; color:#a9e2f6 }
+.fh-root .bl-organ { padding:20px 0 14px; margin-top:16px; border-block-start:1px solid var(--edge) }
+.fh-root .bl-organ h3 { margin:6px 0 14px; font-size:18px }
+.fh-root .bl-value { display:grid; align-items:baseline; grid-template-columns:1fr auto; gap:3px 10px; padding:7px 0; color:#c3d9e5 }
+.fh-root .bl-value b { color:#bdfff9; font:500 24px var(--fh-mono),var(--fh-sans); max-width:14ch; text-align:right }
+.fh-root .bl-value em,.fh-root .bl-value small { grid-column:1/-1; font:13px var(--fh-mono),var(--fh-sans); color:#ffc48b }
+.fh-root .bl-value small { color:var(--faint) }
+.fh-root .bl-links,.fh-root .bl-changes { display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-top:16px; font-size:13px; color:#aad4e5 }
+.fh-root .bl-changes { margin-bottom:16px }
+.fh-root .bl-changes small { width:100% }
+.fh-root .bl-links button,.fh-root .bl-changes button { padding:5px 9px }
+.fh-root .bl[data-quiet=false] .bl-changes button { animation:bl-change 1.1s ease-out 1 }
+@keyframes bl-change { from { background:#ffc48b; color:#06101b } }
+@media (max-width:780px) {
+  .fh-root .bl-entry kbd,.fh-root .bl-pane .bl-keys { display:none }
+  .fh-root .bl-entry { right:4%; top:12%; font-size:12px; padding:7px 14px }
+  .fh-root .nb-room .bl-entry { left:50%; top:calc(54cqw + 42px); right:auto; transform:translate(-50%,-50%); white-space:nowrap }
+  .fh-root .bl[open] { grid-template-columns:100%; grid-template-rows:54px minmax(210px,44%) minmax(0,1fr) }
+  .fh-root .bl-top { gap:10px }
+  .fh-root .bl-top strong { font-size:16px; letter-spacing:0 }
+  .fh-root .bl-top span { font-size:10px }
+  .fh-root .bl-top button { font-size:12px; flex-shrink:0; padding:6px 8px }
+  .fh-root dialog.bl .bl-pane { align-self:stretch; padding:14px 5vw 32px; border:0; border-top:1px solid var(--edge); background:#04101e }
+  .fh-root .bl-pane h2 { font-size:20px; margin:3px 0 }
+  .fh-root .bl-pane p { margin:4px 0 10px; font-size:12px }
+  .fh-root .bl-list button { padding:11px 3px }
+  .fh-root .bl-space::before { height:min(37vh,86vw) }
+  .fh-root .bl-caption,.fh-root .bl-controls { font-size:11px; bottom:2%; letter-spacing:0 }
+  .fh-root .bl-caption { max-width:56%; line-height:1.5; bottom:4% }
+  .fh-root .bl-controls button { min-width:32px; padding:4px 7px }
+  .fh-root .bl .bl-pin { width:32px; height:32px; min-height:32px; font-size:12px }
+  .fh-root .bl-organ { padding:10px 0; margin-top:10px }
+}
+@media (max-height:490px) and (orientation:landscape) {
+  .fh-root .bl[open] { grid-template-columns:1fr 42%; grid-template-rows:46px minmax(0,1fr) }
+  .fh-root .bl-caption { display:none }
 }

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-fisharium",
-    "description": "A DeepSeek Harness observatory for the inner life of AI companions. The Seven-Bus Backplane holds a newborn fish that learns its first signal, or a connected companion. Dive into its seven-system ABYSS; connect your own with a read-only state adapter. Captions and optional call providers are included. Motion respects prefers-reduced-motion. The main plugin makes no network requests.",
+    "description": "A local-first DeepSeek Harness observatory for the inner life of AI companions. Keep the original Room HUD with switchable digital-life backdrops, adopt a newborn with a real S1.3 sleep model, inspect seven systems in ABYSS or the 3D Brain lens, or connect your own companion with a read-only state adapter. Captions and optional call providers are included. Motion respects prefers-reduced-motion. The main plugin makes no network requests.",
     "detail": "docs/DETAIL.md"
   }
 }

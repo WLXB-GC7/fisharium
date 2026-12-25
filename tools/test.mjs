@@ -46,7 +46,7 @@ for (const lang of ['en', 'zh']) {
   check(typeof loc.meta.description === 'string' && loc.meta.description.length > 60, `${lang} meta.description is substantive`)
   check(typeof loc.meta.detail === 'string' && file(loc.meta.detail), `${lang} meta.detail resolves to an existing document`)
   const detail = read(loc.meta.detail).trim().split(/\r?\n/)
-check(detail.length > 4 && /^!\[[^\]]+\]\(preview-backplane-030\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current Backplane preview and explains optional bridges`)
+check(detail.length > 4 && /^!\[[^\]]+\]\(preview-hud-032\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current 0.32 HUD preview and explains optional bridges`)
 }
 const enDesc = json('locale/en.json').meta.description
 check(/read-only state adapter/i.test(enDesc) && /prefers-reduced-motion/.test(enDesc) && /no network requests/i.test(enDesc), 'description states adapter seam, motion behaviour and the zero-network promise')
@@ -204,7 +204,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.30.1', 'package version bumped to 0.30.1 for the DSH activation hotfix');
+check(pkg.version === '0.32.0', 'package version bumped to 0.32.0 for Newborn sleep');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))
@@ -322,7 +322,9 @@ check(template.includes('function RoomStage') && template.includes("className: '
 check(template.includes("className: 'fh-room-calltray'") && template.includes('onLiveSubtitle: setLiveSubtitle') && template.includes('callOpen'), 'Room call tray is collapsible but remains mounted for live captions')
 check(template.includes("className: 'fh-room-livecaption'") && template.includes("liveEn ? h('p', { className: 'fh-room-liveen' }"), 'Room live caption appears only from real CallView captions')
 check(template.includes('const isRoomHome = route.name === ') && template.includes('h(RoomStage, {'), 'ready home state renders RoomStage instead of the organ dashboard')
-check(template.includes("MEDIA.roomScene") && client.includes('/api/fisharium/media/room-yaya.webp') && !client.includes('data:image/webp;base64,'), 'generated room plate is served by the same-origin media route')
+check(template.includes('const reference = true') && !/tw-switch|tw-return|setReference/.test(template), 'Room HUD is the only connected desktop home')
+check(template.includes('h(LifeBackdrop,') && !template.includes('MEDIA.roomScene'), 'Room uses the shared life canvas')
+check(client.includes('/api/fisharium/media/room-yaya.webp') && !client.includes('data:image/webp;base64,'), 'generated room plate is served by the same-origin media route')
 const roomSrc = template.slice(template.indexOf('function RoomStage(props)'), template.indexOf('function projectV2LegacySkin(result)'))
 check(['approach_01', 'withdraw_01', 'bust_idle_01', 'bust_listen_01', 'bust_speak_01', 'bust_teary_01'].every(clip => file('assets/media/pet-' + clip + '.webm') && statSync(join(root, 'assets/media/pet-' + clip + '.webm')).size > 800 * 1024), 'six normalized Room Director clips are bundled as VP9-alpha WebMs')
 check(roomSrc.includes("setRoomDirector('approach')") && roomSrc.includes("setRoomDirector('withdraw')") && roomSrc.includes("setRoomNearClip('bust_listen_01')") && roomSrc.includes("'bust_speak_01'") && roomSrc.includes("bust_teary_01"), 'Room Director reacts to real connected/listening/peer-caption signals with approach, listen, speak, teary and withdraw')

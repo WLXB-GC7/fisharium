@@ -1,5 +1,6 @@
 """Optional Chromium integration checks. Build both clients, then run with Python Playwright.
 Pass a screenshot directory as the first argument to save the acceptance frames.
+Append --brain for WebGL, fallback and adapters or --themes for the background suite.
 """
 import http.server
 import json
@@ -10,7 +11,7 @@ import threading
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else None
 if OUT:
     OUT.mkdir(parents=True, exist_ok=True)
 
@@ -37,6 +38,12 @@ def check(browser, url, plugin=False, denied=False, english=False):
     page.on('requestfailed', lambda r: errors.append(r.url[:120]))
     page.on('response', lambda r: responses.append((r.status, r.url[:120])))
     page.add_init_script("""
+      window.orbitFrames = 0
+      const draw = CanvasRenderingContext2D.prototype.drawImage
+      CanvasRenderingContext2D.prototype.drawImage = function(...args) {
+        if (this.canvas.classList.contains('fh-room-bg')) window.orbitFrames++
+        return draw.apply(this, args)
+      }
       window.drawn = new Set()
       const original = CanvasRenderingContext2D.prototype.fillText
       CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
@@ -81,6 +88,12 @@ def check(browser, url, plugin=False, denied=False, english=False):
             page.wait_for_selector('.fh-connect-method')
             page.locator('.fh-connect-restart').click()
         page.locator('[data-connect-choice=newborn]').click()
+    else:
+        page.wait_for_selector('.nb-adopt')
+        if not english:
+            shot('adopt')
+            assert not page.evaluate("localStorage.getItem('fisharium.newborn.v1')")
+        page.locator('.nb-adopt').click()
     page.wait_for_selector('.nb-tap')
     if not plugin:
         page.context.set_offline(True)
@@ -92,9 +105,11 @@ def check(browser, url, plugin=False, denied=False, english=False):
             page.set_viewport_size(dict(width=1440, height=900))
             page.wait_for_timeout(250)
             shot('start')
-    assert page.locator('.bp-board canvas').count() == 2
+    assert not page.locator('.bp-board').count()
+    assert page.locator('.nb-room canvas.life-bg').count() == 1
+    assert page.locator('.nb-main header small').text_content() == 'NEWBORN / 新生鱼'
     assert page.locator('.bp-meter i[data-lit=true]').count() == 0
-    assert page.locator('.bp-board canvas').first.evaluate('(c) => c.width <= Math.ceil(c.clientWidth * 1.5)')
+    assert page.locator('.nb-room canvas.life-bg').first.evaluate('(c) => c.width <= Math.ceil(c.clientWidth * 1.5)')
     page.keyboard.press('Space')
     assert page.locator('.bp-meter i[data-lit=true]').count() == 1
     page.keyboard.press('Enter')
@@ -139,52 +154,62 @@ def check(browser, url, plugin=False, denied=False, english=False):
         }""", fixture)
         page.locator('.fh-connect-restart').click()
         page.locator('[data-connect-choice=newborn]').click()
-        page.locator('.nb-main header button').click()
+        page.locator('.nb-main header button:not(.nb-settings)').click()
         page.wait_for_selector('.fh-room-stage')
         assert page.evaluate('reads') >= 2
         page.wait_for_function("document.querySelector('.fh-room-vid.is-on').readyState >= 2")
-        assert page.locator('.tw-readings strong').all_text_contents() == ['3条', '5个', '72%']
-        assert not page.locator('.fh-room-bg').count()
+        hud = page.locator('.fh-room-reference')
+        bg = hud.locator('canvas.fh-room-bg')
+        assert bg.get_attribute('aria-hidden') == 'true'
+        assert bg.evaluate('(c) => c.width > 0 && c.width <= Math.ceil(c.clientWidth * 1.5)')
+        assert not page.locator('.bp-board,.tw-switch,.tw-return').count()
+        for part in ['top', 'left', 'right', 'bottomcanvas']:
+            assert hud.locator('.fh-ref-' + part).is_visible()
         assert page.evaluate("document.querySelector('.fh-room-vid.is-on').paused")
-        assert page.locator('.bp-meter i[data-lit=true]').count() == 7
+        assert page.locator('.fh-ref-pause').is_disabled()
         page.wait_for_timeout(650)
+        def still():
+            frames = page.evaluate('orbitFrames')
+            page.wait_for_timeout(220)
+            assert frames > 0 and page.evaluate('orbitFrames') == frames
+
+        still()
         shot('connected-reduced')
         page.emulate_media(reduced_motion='no-preference')
-        if page.evaluate("document.querySelector('.fh-room-vid.is-on').paused"):
-            page.locator('.tw-motion').click()
+        page.wait_for_selector('.fh-ref-pause:enabled')
+        if page.locator('.fh-ref-pause-glyph.is-play').count():
+            page.locator('.fh-ref-pause').click()
         page.wait_for_function("!document.querySelector('.fh-room-vid.is-on').paused")
         for width, height in [(1440, 900), (1920, 1032), (390, 844)]:
             page.set_viewport_size(dict(width=width, height=height))
-            page.wait_for_timeout(300)
+            page.wait_for_timeout(500)
             shot('connected-' + str(width))
-        assert page.locator('.bp-board').get_attribute('aria-hidden') == 'true'
-        page.locator('.tw-menu summary').press('Enter')
-        page.wait_for_selector('.tw-menu[open] .fh-connect-open')
-        shot('menu')
-        page.keyboard.press('Escape')
+        page.set_viewport_size(dict(width=1360, height=800))
+        page.wait_for_selector('.fh-ref-left')
+        page.wait_for_function('n => orbitFrames > n + 2', arg=page.evaluate('orbitFrames'))
+        assert all(v in hud.inner_text() for v in ['3\u6761', '5\u4e2a', '72%'])
         page.locator('.fh-ref-calltoggle').click()
         page.wait_for_selector('.fh-room-calltray:not([hidden])')
         assert page.locator('.fh-dive-tools button').first.is_disabled()
         page.locator('.fh-ref-calltoggle').click()
         page.locator('.fh-dive-tools button').first.click()
         page.wait_for_selector('[data-layer="overview"]')
+        still()
         page.keyboard.press('Escape')
         page.wait_for_selector('[data-layer="room"]', state='attached')
         page.set_viewport_size(dict(width=1360, height=800))
-        page.locator('.tw-motion').click()
+        page.locator('.fh-ref-pause').click()
         page.wait_for_function("document.querySelector('.fh-room-vid.is-on').paused")
-        page.locator('.tw-menu summary').click()
-        page.locator('.tw-switch').click()
-        page.wait_for_selector('.fh-room-bg')
-        page.locator('.tw-switch').click()
-        page.wait_for_selector('.tw-room')
+        assert bg.is_visible()
+        page.wait_for_timeout(150)
+        still()
         page.evaluate("""localStorage.setItem('fh_default_mode','1')
                          localStorage.setItem('fisharium.adapter.v1','external.test')""")
         page.reload()
         page.locator('.fh-connect-open').click()
         page.locator('[data-connect-choice=newborn]').click()
         page.reload()
-        page.locator('.nb-main header button').click()
+        page.locator('.nb-main header button:not(.nb-settings)').click()
         assert page.evaluate("localStorage.getItem('fh_default_mode')") == '1'
         assert page.evaluate("localStorage.getItem('fisharium.adapter.v1')") == 'external.test'
     else:
@@ -195,7 +220,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
         dive(names + metrics + ['敲击  3', '空闲', '迟疑', '敲击 3  →  ×  →  迟疑'])
         shot('abyss')
         page.keyboard.press('Escape')
-        page.locator('.nb-main header button').click()
+        page.locator('.nb-main header button:not(.nb-settings)').click()
         page.wait_for_selector('.fh-room-stage')
         page.wait_for_function("document.querySelector('.fh-room-vid').readyState >= 2")
         page.wait_for_timeout(1250)
@@ -218,10 +243,310 @@ def check(browser, url, plugin=False, denied=False, english=False):
         page.reload()
         page.locator('.nb-socket').click(click_count=2, delay=45)
         page.wait_for_selector('[data-response=ask]')
+        page.locator('.nb-confirm').click()
+        page.wait_for_selector('[data-response=learned]')
+        # Advance only the wall clock. Reload must replay the saved rhythm.
+        page.add_init_script('''const realNow = Date.now
+            Date.now = () => realNow() + Number(sessionStorage.elapsed || 0)''')
+        page.evaluate('sessionStorage.elapsed = 16 * 3600000')
+        page.emulate_media(reduced_motion='no-preference')
+        page.reload()
+        page.wait_for_selector('[data-response=sleep]')
+        def stored():
+            return page.evaluate("JSON.parse(localStorage.getItem('fisharium.newborn.v1')).state")
+        assert stored()['rhythm']['asleep']
+        assert page.locator('.nb-confirm,.bp-meter').count() == 0
+        for width, height in [(390, 844), (1440, 900), (1920, 1032)]:
+            page.set_viewport_size(dict(width=width, height=height))
+            before = stored()
+            page.locator('.nb-tap').dblclick(delay=45)
+            page.wait_for_selector('.nb-water i')
+            page.wait_for_timeout(360)
+            shot('sleep-' + str(width))
+            for key in ['energy', 'pending', 'lastTap', 'count', 'familiar', 'learned']:
+                assert before[key] == stored()[key], key
+        page.evaluate('sessionStorage.elapsed = 24 * 3600000')
+        page.reload()
+        page.wait_for_selector('[data-response=remember]')
+        assert '#01' in page.locator('.nb-dialog h1').inner_text()
+        shot('wake')
+        burst(2, 'hit')
+        assert stored()['familiar'] == 1 and stored()['energy'] == 75
+        shot('wake-hit')
     assert not errors, errors
     assert responses and all(code == 200 and path.startswith(url) for code, path in responses), responses
     print('Passed', {'plugin': plugin, 'denied': denied, 'english': english}, len(responses), 'HTTP 200, no errors')
     page.context.close()
+
+
+def brain_check(browser, url):
+    errors = []
+    page = browser.new_page(viewport=dict(width=1440, height=900), has_touch=True)
+    page.set_default_timeout(12000)
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+    page.on('request', lambda r: errors.append(r.url[:90]) if r.url.startswith('http') and not r.url.startswith(url) else None)
+    loc, press = page.locator, page.keyboard.press
+
+    def shot(name):
+        page.mouse.move(2, 2)
+        page.wait_for_timeout(700)
+        if OUT:
+            page.screenshot(path=OUT / ('brain-' + name + '.png'))
+
+    def dive():
+        loc('.fh-dive-tools button').first.click()
+        page.wait_for_selector('[data-layer=overview]')
+        page.wait_for_selector('.bl-entry')
+
+    def opened():
+        page.wait_for_selector('dialog.bl[open] .bl-scope[data-view]')
+        assert loc('.bl-pin').count() == 7
+        assert loc('.bl-pane').evaluate('e=>parseFloat(getComputedStyle(e).paddingLeft)>10')
+        assert loc('.bl-scope canvas').evaluate("c=>c.getContext('webgl').getError()") == 0
+
+    page.goto(url)
+    loc('.nb-adopt').click()
+    assert not loc('.bl-entry').is_visible()
+    dive()
+    shot('entry')
+    press('Shift+Tab')
+    assert loc('.bl-entry:focus').count()
+    press('Enter')
+    opened()
+    assert '7 / 15' in loc('.bl-pane').inner_text()
+    shot('1440')
+    for width, height in [(1920,1032),(1180,740),(390,844),(1440,900)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        if width != 1440:
+            shot(str(width))
+        assert loc('.bl-pane').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    scope = loc('.bl-scope')
+    def view():
+        return scope.get_attribute('data-view')
+    def moved(old):
+        page.wait_for_function("v=>document.querySelector('.bl-scope').dataset.view!==v", arg=old)
+    initial = view()
+    page.mouse.move(380,470)
+    page.mouse.down()
+    page.mouse.move(470,510,steps=6)
+    page.mouse.up()
+    moved(initial)
+    page.mouse.wheel(0,-120)
+    page.wait_for_function("()=>+document.querySelector('.bl-scope').dataset.view.split(',')[2]>1")
+    press('0')
+    page.wait_for_function("v=>document.querySelector('.bl-scope').dataset.view===v",arg=initial)
+    touch = page.context.new_cdp_session(page)
+    for kind, xs in [('touchStart',[350,540]),('touchMove',[330,600]),('touchEnd',[])]:
+        touch.send('Input.dispatchTouchEvent', dict(type=kind,touchPoints=[dict(x=x,y=450,id=i) for i,x in enumerate(xs)]))
+    moved(initial)
+    assert float(view().split(',')[2]) > 1
+    press('0')
+    page.emulate_media(reduced_motion='reduce')
+    page.wait_for_selector('.bl[data-quiet=true]')
+    press('ArrowLeft')
+    press('+')
+    shot('orbit')
+    press('0')
+    page.emulate_media(reduced_motion='no-preference')
+    page.wait_for_selector('.bl[data-quiet=false]')
+    loc('.bl-lock').click()
+    loc('[data-pin=S5]').click()
+    shot('S5')
+    assert loc('.bl-pin').count() == 6
+    loc('[data-pin="5.4"]').click()
+    assert loc('.bl-organ').count() == 2 and not loc('.bl-value').count()
+    shot('missing')
+    loc('.bl-links button').first.click()
+    assert loc('.bl-pane h2').inner_text().startswith('1.3')
+    for _ in range(3):
+        press('Escape')
+    page.wait_for_selector('dialog.bl',state='detached')
+    assert loc('[data-layer=overview]').count()
+    press('Escape')
+    loc('.nb-tap').click(click_count=2,delay=45)
+    loc('.nb-confirm').click()
+    dive()
+    press('b')
+    opened()
+    loc('[data-change=memory_vault]').click()
+    assert loc('.bl-value em').count()
+    shot('memory')
+    loc('.bl-scope canvas').evaluate("c=>c.getContext('webgl').getExtension('WEBGL_lose_context').loseContext()")
+    page.wait_for_selector('dialog.bl',state='detached')
+    assert 'WebGL' in loc('.bl-entry').inner_text()
+    page.evaluate("""() => {
+        const original = HTMLCanvasElement.prototype.getContext
+        HTMLCanvasElement.prototype.getContext = function(k,...args) {
+          return k==='webgl' ? null : original.call(this,k,...args)
+        }
+    }""")
+    loc('.bl-entry').click()
+    page.wait_for_selector('dialog.bl',state='detached')
+    shot('2D')
+    press('5')
+    page.wait_for_selector('[data-layer=S5]')
+    press('1')
+    page.wait_for_selector('[data-layer="5.1"]')
+    page.context.close()
+
+    for version in ['v1.2','v2.legacy15','v2']:
+        page = browser.new_page(viewport=dict(width=1440,height=900),reduced_motion='reduce')
+        page.set_default_timeout(10000)
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        html = (ROOT / 'demo/index.html').read_text(encoding='utf8')
+        page.route(url, lambda r: r.fulfill(content_type='text/html; charset=utf-8',
+                   body=html.replace('window.__FISHARIUM_DEMO__ = true', 'window.__FISHARIUM_DEMO__ = false')))
+        page.route('**/client.js', lambda r: r.fulfill(path=ROOT / 'client.js'))
+        page.route('**/api/fisharium/media/*', lambda r: r.fulfill(path=ROOT / 'assets/media' / r.request.url.split('/')[-1]))
+        page.goto(url)
+        page.wait_for_selector('[data-connect-choice=newborn]')
+        fixture = json.loads((ROOT / ('fixtures/example.state.'+version+'.json')).read_text(encoding='utf8'))
+        page.evaluate("""s => {
+          window.snapshot = s
+          Fisharium.registerAdapter({id:'lens.test',capability:s.schema,read:()=>s})
+        }""",fixture)
+        loc, press = page.locator, page.keyboard.press
+        if version=='v2':
+            loc('.fh-dive-tools button').first.click()
+            page.wait_for_selector('.bl-groups[open] .dyn-grid')
+            assert not loc('.bl-entry').count()
+            assert loc('.dyn-group-tab').count()==len(fixture['anatomy']['groups'])
+            shot('dynamic')
+            press('Escape')
+            page.wait_for_selector('[data-layer=room]',state='attached')
+        else:
+            dive()
+            loc('.bl-entry').click()
+            opened()
+            assert loc('.bl[data-quiet=true]').count() and not loc('.bl-lock').count()
+            shot(version)
+            press('5')
+            press('1')
+            metrics = loc('[data-organ=memory_vault] .bl-value b').all_inner_texts()
+            organs = fixture['organs'] if version=='v1.2' else fixture['anatomy']['parts']
+            memory = next(o for o in organs if o['id']=='memory_vault')
+            assert len(metrics)==len(memory['metrics'])
+            for actual, raw in zip(metrics,memory['metrics']):
+                assert actual.replace(' ','')==str(raw['value'])+raw.get('unit',''), actual
+            shot(version+'-detail')
+            loc('.bl-exit').click()
+            press('Escape')
+            page.set_viewport_size(dict(width=390,height=844))
+            loc('.mob-divebtn').click()
+            loc('.bl-entry').click()
+            opened()
+            shot(version+'-390')
+        assert page.evaluate('snapshot') == fixture
+        page.context.close()
+    assert not errors, errors
+    print('Brain lens Chromium navigation, gestures, lock, fallback, adapters and mobile passed')
+
+
+
+def theme_check(browser, url):
+    errors = []
+    page = browser.new_page(viewport=dict(width=1440, height=900), reduced_motion='reduce')
+    page.set_default_timeout(8000)
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('request', lambda r: errors.append(r.url[:90]) if r.url.startswith('http') and not r.url.startswith(url) else None)
+    page.add_init_script("""window.framesDrawn = 0
+      const draw = CanvasRenderingContext2D.prototype.drawImage
+      CanvasRenderingContext2D.prototype.drawImage = function(...args) {
+        if (this.canvas.matches('.life-bg')) framesDrawn++
+        return draw.apply(this, args)
+      }""")
+    html = (ROOT / 'demo/index.html').read_text(encoding='utf8')
+    page.route(url, lambda r: r.fulfill(content_type='text/html; charset=utf-8',
+               body=html.replace('window.__FISHARIUM_DEMO__ = true', 'window.__FISHARIUM_DEMO__ = false')))
+    page.route('**/client.js', lambda r: r.fulfill(path=ROOT / 'client.js'))
+    page.route('**/api/fisharium/media/*', lambda r: r.fulfill(path=ROOT / 'assets/media' / r.request.url.split('/')[-1]))
+    loc = page.locator
+
+    def shot(name):
+        page.mouse.move(2, 2)
+        page.wait_for_timeout(350)
+        if OUT:
+            page.screenshot(path=OUT / (name + '.png'))
+
+    def choose(theme):
+        assert loc('.life-preview').count() == 4
+        loc('.life-options label:has([value=' + theme + '])').click()
+        assert loc('input[value=' + theme + ']').is_checked()
+        loc('.fh-settings .fh-pop-close').click()
+        page.wait_for_selector('.life-bg[data-life=' + theme + ']')
+        page.wait_for_function("id => JSON.parse(localStorage['fisharium.settings.v1']).lifeTheme === id", arg=theme)
+
+    def still():
+        page.wait_for_timeout(250)
+        frames = page.evaluate('framesDrawn')
+        page.wait_for_timeout(360)
+        assert frames > 0 and frames == page.evaluate('framesDrawn')
+
+    page.goto(url)
+    loc('[data-connect-choice=newborn]').wait_for()
+    page.evaluate("localStorage['fisharium.settings.v1']=JSON.stringify({lifeTheme:'invalid',veil:35})")
+    page.reload()
+    loc('[data-connect-choice=newborn]').wait_for()
+    fixture = json.loads((ROOT / 'fixtures/example.state.v1.2.json').read_text(encoding='utf8'))
+    page.evaluate("s=>Fisharium.registerAdapter({id:'themes.test',capability:s.schema,read:()=>s})", fixture)
+    page.wait_for_selector('.fh-room-stage .life-bg[data-life=orbit]')
+    page.wait_for_function("document.querySelector('.fh-room-vid.is-on')?.readyState >= 2")
+    hud = loc('.fh-ref-top,.fh-ref-left,.fh-ref-right,.fh-ref-bottomcanvas')
+    bounds = lambda: hud.evaluate_all('els=>els.map(e=>e.getBoundingClientRect().toJSON())')
+    original = bounds()
+    assert len(original) >= 3
+    themes = ['bio', 'orbit', 'soft', 'neon']
+    for theme in themes:
+        loc('.fh-topbtn[aria-haspopup=dialog]').last.click()
+        if theme == 'bio':
+            shot('settings')
+        choose(theme)
+        still()
+        assert bounds() == original
+        shot('room-' + theme + '-1440')
+    assert page.evaluate("JSON.parse(localStorage['fisharium.settings.v1']).veil") == 35
+    page.set_viewport_size(dict(width=1920, height=1032))
+    shot('room-neon-1920')
+    page.set_viewport_size(dict(width=390, height=844))
+    loc('.mob-hero .life-bg[data-life=neon]').wait_for()
+    shot('room-neon-390')
+    page.evaluate("Object.defineProperty(window,'devicePixelRatio',{value:3})")
+    page.set_viewport_size(dict(width=400, height=844))
+    page.wait_for_function('''() => {
+        const c = document.querySelector('.mob-hero .life-bg')
+        return c && c.width === Math.ceil(c.clientWidth * 1.5)
+    }''')
+    page.set_viewport_size(dict(width=390, height=844))
+    page.reload()
+    loc('[data-connect-choice=newborn]').click()
+    loc('.nb-room .life-bg[data-life=neon]').wait_for()
+    shot('newborn-neon-390')
+    loc('.nb-settings').click()
+    shot('settings-390')
+    choose('bio')
+    page.reload()
+    loc('.nb-room .life-bg[data-life=bio]').wait_for()
+    page.set_viewport_size(dict(width=1440, height=900))
+    for theme in themes:
+        loc('.nb-settings').click()
+        choose(theme)
+        shot('newborn-' + theme + '-1440')
+    page.emulate_media(reduced_motion='no-preference')
+    page.wait_for_function('n=>framesDrawn>n+2', arg=page.evaluate('framesDrawn'))
+    page.evaluate("""Object.defineProperty(document,'hidden',{value:true, configurable:true})
+                     document.dispatchEvent(new Event('visibilitychange'))""")
+    still()
+    page.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_function('n=>framesDrawn>n+2', arg=page.evaluate('framesDrawn'))
+    page.add_init_script('const now = Date.now; Date.now = () => now() + 16*3600000')
+    page.reload()
+    loc('[data-response=sleep]').wait_for()
+    still()
+    shot('newborn-sleep-1440')
+    assert not errors, errors
+    page.context.close()
+    print('Four themes, frozen HUD, persistence, mobile, motion and sleep passed')
 
 
 if __name__ == '__main__':
@@ -230,7 +555,12 @@ if __name__ == '__main__':
         address = 'http://127.0.0.1:%d/' % server.server_port
         try:
             with sync_playwright() as playwright:
-                chromium = playwright.chromium.launch()
+                chromium = playwright.chromium.launch(args=['--enable-unsafe-swiftshader'])
+                if '--brain' in sys.argv or '--themes' in sys.argv:
+                    suite = theme_check if '--themes' in sys.argv else brain_check
+                    suite(chromium, address)
+                    chromium.close()
+                    sys.exit(0)
                 check(chromium, address)
                 check(chromium, address, plugin=True)
                 check(chromium, address, plugin=True, denied=True)

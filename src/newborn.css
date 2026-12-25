@@ -10,9 +10,6 @@
     linear-gradient(#93afc00b 1px,transparent 1px) center / 24px 24px,
     linear-gradient(115deg,#191e23,#0d1014 35%,#151a20 68%,#0a0c10);
 }
-.bp-board,.bp-board canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
-.bp-board .bp-scan { z-index: 3 }
-.tw-room .bp-board { inset: 11% 0 22%; height: auto }
 .bp-meter { position: absolute; left: 83%; top: calc(50% - 3vw); color: #c1cad1; font: bold clamp(11px,1vw,16px) var(--fh-mono); letter-spacing: .12em }
 .bp-meter span { position: absolute; bottom: calc(100% + 12px); white-space: nowrap }
 .bp-meter strong { display: block; margin: 12px 0; font: 600 clamp(42px,4.3vw,84px)/1 var(--fh-mono); letter-spacing: -.06em; color: white }
@@ -43,6 +40,21 @@
 .nb-main footer { font-size: 13px; position: relative; color: #bdc7cf; padding-block: 14px }
 .nb-main footer b { color: #ffca93 }
 .nb-main footer p { position: absolute; right: 4%; bottom: 80%; max-width: min(340px,92%); padding: 16px; background: #151a1f; border: 1px solid #73d9ef66; border-radius: 12px; z-index: 15 }
+.nb-adoption { display: grid; place-items: center }
+.nb-adoption img { width: min(72vw, 36vh, 410px); margin-bottom: 22px }
+.nb-adoption .nb-actions { margin: 28px 0 16px }
+.nb-rhythm { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; font: 14px var(--fh-mono),var(--fh-sans); color: #bed0db }
+.nb-rhythm strong { color: #8df4ec; letter-spacing: .1em }
+.nb-rhythm strong::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin: 0 8px 2px 0 }
+.nb-room[data-response=sleep] { background: radial-gradient(ellipse at 50% 26%, #19385a, #081528 49%, #040c17) }
+.nb-room[data-response=sleep] .nb-socket img { opacity: .55; transform: scale(.8) rotate(-8deg); filter: saturate(.45) }
+.nb-room[data-response=sleep] .nb-tap { background: #183456; color: #d1eaff; border-color: #6285ac; box-shadow: none }
+.nb-water { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden }
+.nb-water i { width: min(64cqw,95cqh); aspect-ratio: 2; border-radius: 50%; border: 2px solid #abebff; box-shadow: 0 0 0 14px #87dfff22,0 0 0 36px #92dfff11; opacity: .42 }
+@media (prefers-reduced-motion: no-preference) {
+  .nb-room[data-still=false] .nb-water i { animation: nb-ripple 1.4s ease-out forwards }
+}
+@keyframes nb-ripple { from { transform: scale(.18); opacity: 1 } to { transform: scale(1.45); opacity: 0 } }
 .nb-socket { position: relative; display: grid; place-items: center; container-type: size; cursor: pointer; touch-action: manipulation }
 .nb-socket img { position: relative; width: min(36cqw,68cqh); filter: drop-shadow(0 8px 6px #0008) }
 .nb-room[data-action="approach"] img { transform: scale(1.18) translateX(3%) }
@@ -137,7 +149,6 @@
   .nb-root .nb-actions button { min-width: 0; padding: 12px 16px; font-size: 15px }
   .nb-root .nb-tap { width: 122px }
   .fh-root .tw-room { container-type: size }
-  .tw-room .bp-board { top: max(106px, 12%) }
   .fh-root .tw-room .fh-pelagic { height: 54cqw; top: calc(50% - 27cqw); box-shadow: 0 0 0 100vh #01040b }
   .tw-readings { inset-inline: 2% }
   .tw-readings strong { font-size: 17px }
@@ -146,7 +157,7 @@
   .fh-root .tw-room .fh-dive-tools button:first-child,.fh-root .tw-room .fh-ref-calltoggle { padding-inline: 12px; font-size: 12px }
   .fh-root .tw-room .fh-pelagic[data-layer]:not([data-layer="room"]) + .tw-surface { display: block; position: absolute; bottom: 3%; right: 4%; z-index: 36 }
   .fh-root .tw-room .fh-dive-help { width: 90%; padding: 16px }
-  .backplane:has(.fh-pelagic[data-layer]:not([data-layer="room"])) > :is(.nb-main,.bp-board,.fh-ref-canvas,.tw-motion,.fh-dive-tools,.tw-readings,.fh-room-figure) { visibility: hidden }
+  .backplane:has(.fh-pelagic[data-layer]:not([data-layer="room"])) > :is(.nb-main,.fh-ref-canvas,.tw-motion,.fh-dive-tools,.tw-readings,.fh-room-figure) { visibility: hidden }
   .fh-root .backplane:has(.fh-pelagic[data-layer]:not([data-layer="room"])) { background: #01040b }
   .nb-room .fh-pelagic { height: 54cqw; top: 12px }
   .nb-room .fh-pelagic[data-layer]:not([data-layer="room"]) + .nb-surface {
@@ -168,3 +179,33 @@
   .nb-dialog p { margin: 6px 0 12px; font-size: 13px }
   .nb-root .nb-actions button { padding-inline: 14px }
 }
+
+/* LifeBackdrop is decorative. Keep the existing Room HUD and input surfaces above it. */
+.fh-root .fh-room-reference .life-bg,.fh-root .nb-room .life-bg,.fh-root .mob-hero .life-bg {
+  filter: none; transform: none; object-fit: fill;
+}
+.fh-root .fh-room-reference .life-bg + .fh-room-shade {
+  background: radial-gradient(ellipse at 50% 44%,transparent 25%,#02061140 58%,#010511bf),
+    linear-gradient(90deg,#02061080,transparent 28% 72%,#02061080);
+}
+.fh-root .nb-room { background: #030a14 }
+.fh-root .nb-room .life-bg {
+  z-index: -1;
+  mask-image: linear-gradient(#0007, #000 16% 44%, #0003 60%, #0001 86%);
+}
+.fh-root .nb-adoption .life-bg { opacity: .6 }
+.fh-root .nb-room:has(.fh-pelagic[data-layer]:not([data-layer="room"])) > .life-bg { visibility: hidden }
+.fh-root .nb-room[data-response=sleep] .life-bg { filter: brightness(.48) }
+.fh-root .mob-hero .life-bg { z-index: 0 }
+.nb-links { display: flex; gap: 12px }
+.fh-root .life-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+.life-options label {
+  display: block; position: relative; overflow: hidden; cursor: pointer;
+  border: 1px solid #9ad9ff33; border-radius: 6px; background: #0a1826;
+}
+.life-options label:has(:checked) { border-color: #82ebff; background: #103144 }
+.life-options label:focus-within { outline: 2px solid white; outline-offset: 2px }
+.life-options input { position: absolute; top: 6px; right: 6px; margin: 0; accent-color: #80eaff }
+.life-options span { display: block; padding: 6px 9px; font-size: 12px; color: #edfaff }
+.life-options small { display: block; color: #a0bfce; font: 11px/1.5 var(--fh-mono) }
+.life-preview { display: block; width: 100%; height: 74px }

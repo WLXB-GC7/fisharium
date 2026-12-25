@@ -1,5 +1,19 @@
 # 更新记录 / Changelog
 
+## 0.32.0 — 2026-12-26 · 一键新生鱼 · S1.3 睡眠 · 四款生命背景 · 3D 脑镜
+
+- **恢复原版 Room HUD 为默认主页**：0.30 的七路背板 default 与 0.31 的 Presence 方向撤下。连接后的 Room 顶栏、左右数据面板、角色和底部时钟排版不动，只换后面的背景。旧 HUD 回退和经典皮肤仍然保留，但现在原排版就是主页。
+- **数字生命背景**：四款本地主题在 **设置 → 数字生命 · 房间与新生鱼** 选择并记住——Deep Orbit 深蓝轨道（默认）、Bio-01 绿色 01、Soft Pulse 可爱、Neon Grid 未来赛博朋克。Newborn 共用同一套 `LifeBackdrop`，旧的八边形背板框已去掉。背景/暂停/减动/DPR 等与 P0 规则保持；没有外部图片、CDN 或新依赖。
+- **无鱼一键闭环（0.32 P0）**：没有 adapter 时点 **领养新鱼**（无人设卡、无 API key、不调模型）。从第一次自然醒开始，真实移植大肥鱼内核 `s1_circadian.py` 的 S1.3 双过程：60 秒步长、18.2h/4.2h 指数睡压、双正弦阈值、20 分钟最短持续、睡眠债与睡眠门。与 Python 同步长 2,880 步误差 0（阈值 ≤1.12e−16）；离线按分钟补算，旧档保留记忆迁移。睡着时敲击只泛涟漪，不扣精力不学信号。只移植 S1.3，**不宣称运行完整 34 模块内核**；`本地规则模拟 · 无模型 · 无联网` 常显。
+- **3D 脑镜（0.32 P1）**：ABYSS 内新入口（按 B）——原生 WebGL 双半球点云、冰透壳、七色纤维，按 registry 的 7 大系统 / 37 子系统节点映射，沿 `covers` 反查 15 器官的真实原值、单位和来源。只点亮 `live`/`partial` 的有限值（0 有效；缺/`locked`/`design_only`/`unavailable` 灰显未适配）；不虚构第八区。支持拖动、滚轮/捏合、方向键、1–7、0 复位和完整键盘可读 DOM 列表；WebGL 失败回退 2D。几何是只读示意，非生理测量。新生鱼可锁帧对比；不写回 adapter 数值。v2 dynamic 保留原分组。
+- **测试**：975 项主检查；Pelagic 23 导航 / 6 详情 / 7 入场 + brain registry/geometry/coverage/diff；Newborn 时序/疲劳/存储/迁移；三套 Chromium 场景（core / `--themes` / `--brain`）均通过。修改前先读 P0/P1/P2 报告；旧版 0.30.0 的激活 bug 由 0.30.1 修（见下）。
+- 文档 hero 换成 `docs/preview-hud-032.webp`（Room HUD + 脑镜）、`preview-room-032.webp`、`preview-brain-032.webp`、`preview-themes-032.webp`、`preview-newborn-032.webp`。更早的 Backplane 图留在历史。
+
+## 0.31.0 — 2026-12-26 · 恢复原 Room HUD + 动态科技背景
+
+- 按用户「保留这个排版，只改后面的背景」：`Page` 默认进入 reference Room HUD，去掉切回背板的按钮；只有背景节点换成动态 Canvas 舞台（深蓝轨道+透视网格+星尘，原 `OrbitField`）。
+- 0.31.0 未单独发布（0.30.1 是上一个公开版本）；它的背景修正和主题选择合入 0.32.0。旧 HUD 的入場动画、数据逻辑、经典皮肤回退均未动。加入 971 项主检查与初始 HUD/bg 验证。
+
 ## 0.30.1 — 2026-12-26 · dsh-fisharium 激活修复
 
 - **修 DSH 里鱼境入口不出现**：客户端的 `makePage()` 曾读取 `ctx.fishariumDemo`。demo 是普通对象所以能跑，但真 DSH 的 Cordis 上下文拒绝未在 `inject` 里声明的属性，抛出 `cannot get property "fishariumDemo" without inject`，模块在注册 sidebar.panellist 之前就中断，所以 0.30.0 在重启后也没有鱼境入口。

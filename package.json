@@ -1,8 +1,8 @@
 {
   "name": "dsh-fisharium",
-  "version": "0.30.1",
+  "version": "0.32.0",
   "private": true,
-  "description": "dsh-fisharium — a DeepSeek Harness observatory for the inner life of AI companions: Seven-Bus Backplane, Newborn starter, seven-system ABYSS and read-only state adapters.",
+  "description": "dsh-fisharium — a local-first DeepSeek Harness observatory for the inner life of AI companions: original Room HUD with digital-life backdrops, one-click newborn with S1.3 sleep, seven-system ABYSS, 3D Brain lens and read-only state adapters.",
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -30,7 +30,7 @@
   ],
   "scripts": {
     "build": "node tools/build-client.mjs",
-    "test": "node tools/test.mjs",
+    "test": "node tools/test.mjs && node tools/test-newborn.mjs && node tools/test-pelagic.mjs",
     "validate:state": "node tools/validate-state.mjs"
   },
   "engines": {

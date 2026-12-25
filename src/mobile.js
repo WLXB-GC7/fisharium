@@ -121,6 +121,7 @@ function MobileHome(props) {
   const extraCount = moreStrip.length + kpis.length + bars.length + rows.length
   return h(React.Fragment, null,
     h('div', { className: 'mob-hero' },
+      h(LifeBackdrop, { theme: props.lifeTheme, active: props.backdropActive }),
       h('video', {
         className: 'mob-herovideo', src: mobVideoSrc('idleBreath'), autoPlay: true, loop: true, muted: true,
         playsInline: true, preload: 'auto', 'aria-hidden': 'true',
@@ -178,6 +179,7 @@ function MobileSystems(props) {
     h('div', { className: 'mob-pagehead' },
       h('small', null, 'ABYSS / SYSTEMS'),
       h('h1', null, '系统星图'),
+      h(BrainGate, { result: props.result, isZh: props.isZh, reduced: props.reduced }),
       h('p', null, '7 个系统 · 点开看子系统，没数据的会写明未接入。')
     ),
     h('div', { className: 'mob-syslist' }, SYSTEMS.map((sys, i) => {
@@ -473,11 +475,11 @@ function MobileFisharium(props) {
   const showSource = screen.name === 'home'
 
   let body = null
-  if (screen.name === 'systems') body = h(MobileSystems, { state, onOpen: goSystem })
+  if (screen.name === 'systems') body = h(MobileSystems, { state, result, isZh, reduced: props.reduced, onOpen: goSystem })
   else if (screen.name === 'system' && sys) body = h(MobileSystem, { state, sys, isZh, onOpenSub: goSub })
   else if (screen.name === 'subsystem' && sub) body = h(MobileSubsystem, { state, sub, isZh })
   else if (screen.name === 'call') body = h(MobileCall, { state, t, isZh, callProviders, onOpenConnect })
-  else body = h(MobileHome, { state, t, isZh, onDive: goSystems, onCall: goCall, onOpenConnect })
+  else body = h(MobileHome, { lifeTheme: props.lifeTheme, backdropActive: props.backdropActive, state, t, isZh, onDive: goSystems, onCall: goCall, onOpenConnect })
 
   return h('section', { className: 'mob-root', 'data-mob-screen': screen.name, 'aria-label': 'Fisharium 手机版' },
     h(MobileTop, {

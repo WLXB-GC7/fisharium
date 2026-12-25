@@ -23,9 +23,13 @@
  <path d="M106 126Q154 145 184 125T267 132Q311 130 303 100C336 193 181 210 106 126" fill="#fef5ff" opacity=".32"/>
  <path d="M147 87Q199 29 271 71Q214 46 147 87" fill="white" opacity=".8"/>
  <ellipse cx="244" cy="143" rx="25" ry="12" fill="url(#blush)"/>
+ <style>#sleep{display:none}#sleep:target{display:inline}#sleep:target + g{display:none}</style>
+ <path id="sleep" d="M244 111q17 18 36 -2" fill="none" stroke="#165079" stroke-width="5" stroke-linecap="round"/>
+ <g>
  <ellipse cx="262" cy="111" rx="23" ry="27" fill="#efffff"/>
  <ellipse cx="264" cy="112" rx="20" ry="24" fill="url(#eye)"/>
  <circle cx="258" cy="103" r="7" fill="white"/><circle cx="273" cy="119" r="3.5" fill="#beffff"/>
+ </g>
  <path d="M284 140q6 6 12 -1" fill="none" stroke="#205580" stroke-linecap="round" stroke-width="3"/>
  <path d="M206 125Q179 119 152 160Q195 182 213 137" fill="url(#fin)" stroke="#eaffff" stroke-width="2"/>
  <path d="M163 159l34 -23M173 162l29 -23" stroke="#fff" opacity=".58"/>
