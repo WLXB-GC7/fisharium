@@ -1,6 +1,6 @@
 {
   "name": "dsh-fisharium",
-  "version": "0.32.0",
+  "version": "0.32.1",
   "private": true,
   "description": "dsh-fisharium — a local-first DeepSeek Harness observatory for the inner life of AI companions: original Room HUD with digital-life backdrops, one-click newborn with S1.3 sleep, seven-system ABYSS, 3D Brain lens and read-only state adapters.",
   "type": "module",

@@ -12,7 +12,7 @@ The original Room HUD stays. Choose a digital-life backdrop behind it. Adopt a z
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#install-in-deepseek-harness)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.32.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.32.1/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
 
 </div>
 
@@ -31,7 +31,7 @@ The original Room HUD stays. Choose a digital-life backdrop behind it. Adopt a z
 
 No DeepSeek Harness install is needed. The standalone [`demo/`](demo/) ships the same `client.js`, newborn engine, 3D Brain lens and ABYSS renderer as the plugin.
 
-**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.32.0/demo/index.html> — a public, read-only mirror pinned to the v0.32.0 release. If it is slow from your network, run the same files locally:
+**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.32.1/demo/index.html> — a public, read-only mirror pinned to the v0.32.1 release. If it is slow from your network, run the same files locally:
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -188,7 +188,7 @@ If you cannot connect your companion yet, the newborn is the door.
 
 ---
 
-## What is new in 0.32.0
+## What is new in 0.32
 
 - Original Room HUD restored as the default home; only the background is new — four digital-life themes.
 - One-click newborn with the real S1.3 sleep model ported from the 大肥鱼 kernel, persistent and offline-aware.

@@ -12,7 +12,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#在-deepseek-harness-里安装)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.32.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
+[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.32.1/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
 
 </div>
 
@@ -31,7 +31,7 @@
 
 不用装 DeepSeek Harness。静态 [`demo/`](demo/) 和插件是同一份 `client.js`、新生鱼引擎、3D 脑镜和 ABYSS 渲染器。
 
-**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.32.0/demo/index.html>（第三方只读镜像，钉在 v0.32.0）。网络慢就用下面同一批文件本地跑：
+**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.32.1/demo/index.html>（第三方只读镜像，钉在 v0.32.1）。网络慢就用下面同一批文件本地跑：
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -188,7 +188,7 @@ const unregister = window.Fisharium.registerAdapter({
 
 ---
 
-## 0.32.0 更新
+## 0.32 更新
 
 - 原版 Room HUD 恢复为默认主页；只换背景，四款数字生命主题。
 - 一键领养新生鱼：移植真实 S1.3 睡眠模型，持久化、按离线时间补算。
