@@ -14,6 +14,7 @@ window.__ModuleLoader__.load({
     const ORIGIN_CSS = __ORIGIN_CSS__
 
     __VALIDATOR__
+    __NEWBORN__
 
     const SYSTEMS = REGISTRY.systems
     const SUBSYSTEMS = REGISTRY.subsystems
@@ -928,9 +929,10 @@ D:\\path\\to\\fish-state.json
     ]
 
     function ConnectView(props) {
-      const { t, isZh, adapters, defaultMode, exampleOn, onBack, onHome, headingRef } = props
+      const { t, isZh, adapters, defaultMode, exampleOn, onBack, onHome, headingRef, sampleActive, onTrySample, onExitSample } = props
       const [method, setMethod] = useState('adapter')
       const [copyState, setCopyState] = useState('')
+      const [guide, setGuide] = useState(props.have ? 'have' : 'choose')
       const active = CONNECT_METHODS.find(m => m.key === method) || CONNECT_METHODS[0]
       const prompt = CONNECT_PROMPTS[active.key] || ''
       const adapterNames = Array.isArray(adapters) ? adapters.map(a => a.label || a.id).slice(0, 4) : []
@@ -941,17 +943,61 @@ D:\\path\\to\\fish-state.json
           } else setCopyState('failed')
         } catch (e) { setCopyState('failed') }
       }
-      return h('section', { className: 'fh-detail fh-connect-view' },
-        h('header', { className: 'fh-dhead' },
-          h('div', { className: 'fh-dhead-main' },
-            h('p', { className: 'fh-kicker' }, h('span', { className: 'fh-code' }, '01'), t('connect.kicker')),
-            h('h1', { className: 'fh-dtitle', tabIndex: -1, ref: headingRef }, t('connect.title')),
-            h('p', { className: 'fh-dsub' }, t('connect.subtitle'))
+      const header = h('header', { className: 'fh-dhead' },
+        h('div', { className: 'fh-dhead-main' },
+          h('p', { className: 'fh-kicker' }, h('span', { className: 'fh-code' }, '01'), t('connect.kicker')),
+          h('h1', { className: 'fh-dtitle', tabIndex: -1, ref: headingRef }, t('connect.title')),
+          h('p', { className: 'fh-dsub' }, t('connect.subtitle'))
+        ),
+        h('div', { className: 'fh-dactions' },
+          h('button', { type: 'button', className: 'fh-btn fh-btn-primary', onClick: props.firstRun ? () => setGuide('choose') : onBack }, t('action.back')),
+          h('button', { type: 'button', className: 'fh-btn', onClick: props.firstRun ? () => setGuide('choose') : onHome }, t('action.home'))
+        )
+      )
+      if (sampleActive) {
+        return h('section', { className: 'fh-detail fh-connect-view' },
+          header,
+          h('div', { className: 'fh-connect-start fh-connect-sample-live' },
+            h('span', { className: 'fh-connect-start-tag' }, t('connect.start.sampleTag')),
+            h('h2', null, t('connect.sample.activeTitle')),
+            h('p', { className: 'fh-connect-start-sub' }, t('connect.sample.activeBody')),
+            h('div', { className: 'fh-connect-start-actions' },
+              h('button', { type: 'button', className: 'fh-btn fh-btn-primary', onClick: onHome }, t('connect.sample.continue')),
+              h('button', { type: 'button', className: 'fh-btn', onClick: () => { if (onExitSample) onExitSample(); setGuide('choose') } }, t('connect.sample.exit'))
+            )
           ),
-          h('div', { className: 'fh-dactions' },
-            h('button', { type: 'button', className: 'fh-btn fh-btn-primary', onClick: onBack }, t('action.back')),
-            h('button', { type: 'button', className: 'fh-btn', onClick: onHome }, t('action.home'))
-          )
+          h(FootNote, { t })
+        )
+      }
+      if (guide === 'choose') {
+        return h('section', { className: 'fh-detail fh-connect-view' },
+          !props.firstRun ? h('button', { className: 'fh-btn', onClick: onBack }, t('action.back')) : null,
+          h('div', { className: 'fh-connect-start' },
+            h('h2', { tabIndex: -1, ref: headingRef }, t('nb.welcome')),
+            h('p', { className: 'fh-connect-start-sub' }, t('nb.invite')),
+            h('div', { className: 'fh-connect-start-grid' },
+              h('button', { type: 'button', className: 'fh-connect-start-card', 'data-connect-choice': 'newborn', onClick: props.onNewborn },
+                h('span', { className: 'fh-connect-start-tag' }, 'NEWBORN'),
+                h('b', null, t('nb.adopt')),
+                h('span', { className: 'fh-connect-start-desc' }, t('nb.local'))
+              ),
+              h('button', { type: 'button', className: 'fh-connect-start-card', 'data-connect-choice': 'have', onClick: () => setGuide('have') },
+                h('span', { className: 'fh-connect-start-tag' }, t('connect.start.haveTag')),
+                h('b', null, t('connect.start.haveTitle')),
+                h('span', { className: 'fh-connect-start-desc' }, t('connect.start.haveDesc'))
+              )
+            ),
+            h('button', { type: 'button', className: 'fh-btn fh-connect-start-note', 'data-connect-choice': 'sample',
+              onClick: onTrySample, title: t('connect.start.sampleDesc') }, t('connect.start.sampleTag'))
+          ),
+          h(FootNote, { t })
+        )
+      }
+      return h('section', { className: 'fh-detail fh-connect-view' },
+        header,
+        h('div', { className: 'fh-connect-havebar' },
+          h('button', { type: 'button', className: 'fh-btn fh-connect-restart', onClick: () => setGuide('choose') }, t('connect.start.back')),
+          h('span', { className: 'fh-connect-have-note' }, t('connect.start.haveNote'))
         ),
         h('div', { className: 'fh-connect-status', role: 'status' },
           h('span', { className: 'fh-connect-pill', 'data-on': defaultMode ? 'true' : 'false' }, defaultMode ? t('connect.status.defaultOn') : (adapterNames.length ? t('connect.status.adapters', { n: adapterNames.length }) : t('connect.status.none'))),
@@ -1938,23 +1984,97 @@ D:\\path\\to\\fish-state.json
       )
     }
 
-    function DynamicEmptyView(props) {
-      const { t, onOpenConnect } = props
-      return h('section', { className: 'dyn-neutral', role: 'status' },
-        h('p', { className: 'dyn-kicker' }, 'FISHARIUM / DYNAMIC ANATOMY'),
-        h('h1', null, t('dyn.neutralTitle')),
-        h('p', null, t('dyn.neutralSub')),
-        h('button', { type: 'button', className: 'fh-btn', onClick: onOpenConnect }, t('dyn.neutralAction'))
-      )
-    }
-
     // 0.17 · reference-replica Room HUD. The background and the big fish are the
     // two free elements; the overlay is a 1080×563-equivalent scene.
     __PELAGIC__
+    __NEWBORN_ROOM__
+    __MOBILE__
+    let roomEntered = false
+    function roomEntry(root, enabled) {
+      if (!root || roomEntered) return
+      roomEntered = true
+      try {
+        const key = 'fisharium.room.entered'
+        if (sessionStorage.getItem(key)) return
+        sessionStorage.setItem(key, '1')
+      } catch (_) { /* In restricted storage contexts keep the in-memory guard. */ }
+      const w = root.clientWidth, h = root.clientHeight
+      if (!enabled || window.innerWidth <= 760 || w <= 760 || !h ||
+          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+
+      const bg = root.querySelector('.fh-room-bg')
+      if (!bg) return
+      let canvas, frame, done = false
+      function escape(e) { if (e.key === 'Escape') finish() }
+      function finish() {
+        if (done) return
+        done = true
+        bg.hidden = false
+        bg.removeEventListener('load', start)
+        bg.removeEventListener('error', finish)
+        window.removeEventListener('keydown', escape)
+        window.removeEventListener('resize', finish)
+        window.removeEventListener('pagehide', finish)
+        cancelAnimationFrame(frame)
+        canvas?.remove()
+      }
+      function start() {
+        if (!bg.naturalWidth) return finish()
+        canvas = document.createElement('canvas')
+        canvas.className = 'fh-room-entry'
+        canvas.setAttribute('aria-hidden', 'true')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return finish()
+        // Match the image's object-fit:cover and 50% 44% focal point.
+        const scale = Math.max(w / bg.naturalWidth, h / bg.naturalHeight)
+        const dw = bg.naturalWidth * scale, dh = bg.naturalHeight * scale
+        ctx.drawImage(bg, (w - dw) / 2, (h - dh) * .44, dw, dh)
+        root.appendChild(canvas)
+        bg.hidden = false
+        const cells = []
+        for (let y = 0; y < h; y += 32) {
+          for (let x = 0; x < w; x += 32) {
+            const distance = Math.hypot(x + 16 - w / 2, y + 16 - h / 2)
+            cells.push({ x, y, radius: distance + Math.random() * 52 })
+          }
+        }
+        cells.sort((a, b) => b.radius - a.radius)
+        const max = cells[0].radius
+        let began
+        function reveal(now) {
+          // Paint one intact grey frame even after a slow image decode.
+          if (began === undefined) began = now
+          const radius = max * (now - began) / 560
+          while (cells.length && cells[cells.length - 1].radius <= radius) {
+            const { x, y } = cells.pop()
+            ctx.clearRect(x, y, 32, 32)
+          }
+          if (!cells.length) return finish()
+          frame = requestAnimationFrame(reveal)
+        }
+        frame = requestAnimationFrame(reveal)
+      }
+      window.addEventListener('keydown', escape)
+      window.addEventListener('resize', finish)
+      window.addEventListener('pagehide', finish)
+      if (bg.complete) start()
+      else {
+        bg.hidden = true
+        bg.addEventListener('load', start)
+        bg.addEventListener('error', finish)
+      }
+      return finish
+    }
+
     function RoomStage(props) {
+      const tidal = !props.reference
       const { t, isZh, motionActive, motionOn, prefersReduced, onToggleMotion, headingRef, result, lifetime, callProviders, onOpenConnect } = props
       const cameraBridge = (Array.isArray(callProviders) ? callProviders : []).map(p => p && p.camera).find(c => c && typeof c.subscribe === 'function' && typeof c.start === 'function' && typeof c.stop === 'function') || null
       const rootRef = useRef(null)
+      React.useLayoutEffect(() => tidal ? undefined : roomEntry(rootRef.current, motionActive && !props.obstructed),
+        [tidal, motionActive, props.obstructed])
       const [roomScale, setRoomScale] = useState({ x: 1, y: 1 })
       const [now, setNow] = useState(() => Date.now())
       const [cameraState, setCameraState] = useState('idle')
@@ -1975,6 +2095,7 @@ D:\\path\\to\\fish-state.json
       useEffect(() => {
         const el = rootRef.current
         if (!el) return undefined
+        if (tidal) return
         const fit = () => {
           const rect = el.getBoundingClientRect()
           if (rect.width > 0 && rect.height > 0) {
@@ -1990,7 +2111,7 @@ D:\\path\\to\\fish-state.json
         }
         window.addEventListener('resize', fit)
         return () => window.removeEventListener('resize', fit)
-      }, [])
+      }, [tidal])
       const liveOn = !!(liveSubtitle && liveSubtitle.active)
       const livePeer = !!(liveOn && liveSubtitle.role === 'peer')
       const liveText = livePeer ? (liveSubtitle.text || '') : ''
@@ -2111,9 +2232,10 @@ D:\\path\\to\\fish-state.json
       const state = result && result.state ? result.state : null
       const fish = state && state.fish ? state.fish : null
       useEffect(() => {
+        if (tidal) return
         const id = window.setInterval(() => setNow(Date.now()), 1000)
         return () => window.clearInterval(id)
-      }, [])
+      }, [tidal])
       useEffect(() => {
         if (!cameraBridge) {
           setCameraState('unavailable')
@@ -2177,7 +2299,10 @@ D:\\path\\to\\fish-state.json
       const plainValue = (item) => {
         if (!item) return '？'
         if (item.enum !== undefined) return String(item.enum).toUpperCase()
-        if (typeof item.value === 'number' && Number.isFinite(item.value)) return fmtNumber(item.value) + (item.unit || '')
+        if (typeof item.value === 'number' && Number.isFinite(item.value)) {
+          const unit = typeof item.unit === 'string' ? item.unit : ''
+          return fmtNumber(item.value) + (unit ? (/^\d/.test(unit) ? ' ' : '') + unit : '')
+        }
         if (typeof item.pct === 'number' && Number.isFinite(item.pct)) return fmtNumber(item.pct) + '%'
         return '？'
       }
@@ -2204,7 +2329,13 @@ D:\\path\\to\\fish-state.json
       const memoryItem = strip.concat(kpis).find(item => /memory|remember|记忆/i.test(String(item.key || '') + ' ' + String(item.label || ''))) || null
       const capacityLabel = memoryItem ? upperKey(memoryItem) : 'SOURCE'
       const capacityValue = memoryItem ? plainValue(memoryItem) : (sourceKind ? (sampleSource ? 'SAMPLE' : 'ADAPTER') : '？')
-      const stamp = state && state.generated_at ? String(state.generated_at).replace('T', ' ').slice(11, 19) : '？'
+      const stamp = (() => {
+        if (!state || !state.generated_at) return '？'
+        const d = new Date(state.generated_at)
+        if (Number.isNaN(d.getTime())) return '？'
+        const p = n => String(n).padStart(2, '0')
+        return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds())
+      })()
       const warnCount = result && Array.isArray(result.warnings) ? result.warnings.length : 0
       const lifeSeconds = lifetime ? (lifetime.kind === 'since' ? Math.max(0, Math.floor((now - lifetime.ms) / 1000)) : lifetime.secs) : null
       const lifeText = lifetime ? formatLife(lifeSeconds, false) : '？'
@@ -2227,13 +2358,20 @@ D:\\path\\to\\fish-state.json
         : clip === 'withdraw_01'
           ? (roomTake % 2 ? 'fh-room-withdraw-b' : 'fh-room-withdraw')
           : 'none'
-      return h('section', { className: 'fh-room-stage fh-room-reference' + (callOpen ? ' is-callopen' : ''), ref: rootRef, 'aria-label': t('room.aria') },
-        h(Pelagic, { result, bridge:cameraBridge, ready:cameraState==='ready', blocked:callOpen||liveOn||props.obstructed, reduced:prefersReduced||!motionOn }),
-        h('img', { className: 'fh-room-bg', src: MEDIA.roomScene, alt: '', draggable: false }),
-        h('div', { className: 'fh-room-shade', 'aria-hidden': 'true' }),
+      const readings = [...strip, ...kpis, ...bars, ...rows].filter(Boolean).slice(0, 3)
+      return h('section', { className: 'fh-room-stage fh-room-reference' + (tidal ? ' tidal tw-room' : '') + (callOpen ? ' is-callopen' : ''), ref: rootRef, 'aria-label': t('room.aria') },
+        h(Pelagic, { result, tidal, bridge:cameraBridge, ready:cameraState==='ready', blocked:callOpen||liveOn||props.obstructed, reduced:prefersReduced||!motionOn }),
+        tidal ? h(React.Fragment, null,
+          h(TidalWindow, { active: motionActive }),
+          h('div', { className: 'tw-readings' }, readings.length ? readings.map((item, i) =>
+            h('div', { key: i }, h('span', null, isZh && item.label || upperKey(item)), h('strong', null, plainValue(item))))
+            : h('span', null, isZh ? '读数未适配' : 'No mapped readings')),
+          h(MotionSwitch, { t, reduced: prefersReduced, motionOn, toggle: onToggleMotion })
+        ) : h('img', { className: 'fh-room-bg', src: MEDIA.roomScene, alt: '', draggable: false }),
+        !tidal && h('div', { className: 'fh-room-shade', 'aria-hidden': 'true' }),
         h('h1', { className: 'fh-sr', tabIndex: -1, ref: headingRef }, fish && fish.name ? fish.name : 'Fisharium'),
         h('div', { className: 'fh-ref-canvas', style: { '--fh-ref-sx': String(roomScale.x), '--fh-ref-sy': String(roomScale.y) } },
-          h('div', { className: 'fh-ref-top' },
+          !tidal && h('div', { className: 'fh-ref-top' },
             h('span', { className: 'fh-ref-logo', 'aria-hidden': 'true' }),
             h('div', { className: 'fh-ref-top-a' },
               h('i', { className: 'fh-ref-code', 'aria-hidden': 'true' }),
@@ -2249,7 +2387,7 @@ D:\\path\\to\\fish-state.json
               h('i', { className: 'fh-ref-code', 'aria-hidden': 'true' })
             )
           ),
-          h('aside', { className: 'fh-ref-left' },
+          !tidal && h('aside', { className: 'fh-ref-left' },
             leftSections.map(section => h('section', { key: section.title, className: 'fh-ref-block' },
               h('h2', null, section.title),
               section.rows.map((row, i) => h('div', { key: i, className: 'fh-ref-row' },
@@ -2259,7 +2397,7 @@ D:\\path\\to\\fish-state.json
             ))
           ),
           h('aside', { className: 'fh-ref-right' },
-            h('div', { className: 'fh-ref-camera' + (cameraState === 'ready' ? ' is-live' : '') + (cameraState === 'ready' && cameraPresence.visible ? ' has-you' : ''), 'aria-label': 'FRONT CAMERA', 'data-state': cameraState, 'data-presence': cameraState === 'ready' ? (cameraPresence.visible ? cameraPresence.nearness || 'mid' : cameraPresence.mode === 'none' ? 'sensing' : 'away') : 'off' },
+            (!tidal || cameraBridge) && h('div', { className: 'fh-ref-camera' + (cameraState === 'ready' ? ' is-live' : '') + (cameraState === 'ready' && cameraPresence.visible ? ' has-you' : ''), 'aria-label': 'FRONT CAMERA', 'data-state': cameraState, 'data-presence': cameraState === 'ready' ? (cameraPresence.visible ? cameraPresence.nearness || 'mid' : cameraPresence.mode === 'none' ? 'sensing' : 'away') : 'off' },
               cameraState === 'ready'
                 ? h(React.Fragment, null,
                     cameraFrameUrl
@@ -2278,8 +2416,8 @@ D:\\path\\to\\fish-state.json
                     }, cameraState === 'requesting' ? 'REQUESTING…' : cameraState === 'unavailable' ? 'NO CAMERA' : cameraState === 'blocked' ? cameraBlockedLabel : 'ENABLE CAMERA')
                   )
             ),
-            h('h2', { className: 'fh-ref-recog-title' }, 'RECOGNITION'),
-            h('div', { className: 'fh-ref-recog' }, recognitionRows.map((item, i) => h('div', { key: item[0], className: 'fh-ref-reco' + ((i === 0 || i === 3) ? ' is-hi' : '') },
+            !tidal && h('h2', { className: 'fh-ref-recog-title' }, 'RECOGNITION'),
+            !tidal && h('div', { className: 'fh-ref-recog' }, recognitionRows.map((item, i) => h('div', { key: item[0], className: 'fh-ref-reco' + ((i === 0 || i === 3) ? ' is-hi' : '') },
               h('span', null, item[0]), h('b', { title: item[1] }, item[1])
             ))),
             h('button', {
@@ -2295,7 +2433,7 @@ D:\\path\\to\\fish-state.json
             liveEn ? h('p', { className: 'fh-room-liveen' }, liveEn) : null
           ) : null
         ),
-        h('div', { className: 'fh-ref-bottomcanvas', style: { '--fh-ref-sx': String(roomScale.x) } },
+        !tidal && h('div', { className: 'fh-ref-bottomcanvas', style: { '--fh-ref-sx': String(roomScale.x) } },
           h('div', { className: 'fh-ref-bottom' },
             h('button', { type: 'button', className: 'fh-ref-pause', disabled: !!prefersReduced, onClick: onToggleMotion, 'aria-label': motionLabel, title: motionLabel },
               h('span', { className: (motionOn && !prefersReduced) ? 'fh-ref-pause-glyph is-pause' : 'fh-ref-pause-glyph is-play', 'aria-hidden': 'true' })
@@ -2312,7 +2450,7 @@ D:\\path\\to\\fish-state.json
             h('div', { className: 'fh-ref-capacity' }, h('span', null, capacityLabel + ' ' + capacityValue), h('i', { className: 'fh-ref-capacity-code', 'aria-hidden': 'true' }))
           )
         ),
-        h('div', { className: 'fh-room-daybar', role: 'progressbar', 'aria-label': '24 小时进度', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(dayProgress) }, h('i', { style: { width: dayProgress + '%' } })),
+        !tidal && h('div', { className: 'fh-room-daybar', role: 'progressbar', 'aria-label': '24 小时进度', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(dayProgress) }, h('i', { style: { width: dayProgress + '%' } })),
         h('div', { className: 'fh-room-figure', 'aria-hidden': 'true' },
           h('video', { ref: pet.videoARef, className: 'fh-room-vid' + (pet.activeSlot === 'a' ? ' is-on' : '') + roomClipClass(pet.slotClips.a), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.a) }, src: MEDIA.pet[pet.slotClips.a], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.a), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('a'), onEnded: () => pet.onSlotEnded('a') }),
           h('video', { ref: pet.videoBRef, className: 'fh-room-vid' + (pet.activeSlot === 'b' ? ' is-on' : '') + roomClipClass(pet.slotClips.b), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.b) }, src: MEDIA.pet[pet.slotClips.b], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.b), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('b'), onEnded: () => pet.onSlotEnded('b') })
@@ -2974,7 +3112,27 @@ D:\\path\\to\\fish-state.json
       const subscribeHub = (fn) => pageHub.subscribe(fn)
       const getHubRevision = () => pageHub.revision
 
+      const storage = () => window.localStorage
+      const demo = ctx.fishariumDemo === true
       return function FishariumPage() {
+        const [newborn, updateNewborn] = useState(() => {
+          const now = Date.now()
+          const saved = loadNewborn(storage, now)
+          return { ...saved, now, active: demo || saved.active }
+        })
+        useEffect(() => {
+          if (newborn.active && !newborn.volatile && !saveNewborn(storage, true, newborn.state))
+            updateNewborn(prev => ({ ...prev, volatile: true }))
+        }, [newborn])
+        const adopt = () => {
+          const now = Date.now()
+          updateNewborn(prev => ({ ...prev, active: true, state: tickNewborn(prev.state, now), now }))
+        }
+        const leave = have => {
+          const saved = !newborn.volatile && saveNewborn(storage, false, newborn.state)
+          updateNewborn({ ...newborn, active: false, volatile: !saved })
+          setStack(have ? [{ name: 'stage' }, { name: 'connect', have: true }] : [{ name: 'stage' }])
+        }
         const localeSnap = useSyncExternalStore(subscribeLocale, getLocaleSnap, getLocaleSnap)
         const lang = String(localeSnap && localeSnap.active || 'zh').toLowerCase()
         const isZh = lang.indexOf('zh') === 0
@@ -2997,8 +3155,20 @@ D:\\path\\to\\fish-state.json
         const [bgImage, setBgImage] = useState(loadStoredBg)
         const [settingsOpen, setSettingsOpen] = useState(false)
         const [supportOpen, setSupportOpen] = useState(false)
+        const [phoneNotice, setPhoneNotice] = useState('')
         const [settingsError, setSettingsError] = useState('')
-        const [chosenAdapterId, setChosenAdapterId] = useState(null)
+        const [chosenAdapterId, setChosenAdapterId] = useState(() => {
+          try { return window.localStorage.getItem('fisharium.adapter.v1') || null } catch (e) { return null }
+        })
+        useEffect(() => {
+          try {
+            if (newborn.active) return
+            if (chosenAdapterId) window.localStorage.setItem('fisharium.adapter.v1', chosenAdapterId)
+            else window.localStorage.removeItem('fisharium.adapter.v1')
+          } catch (e) {}
+        }, [chosenAdapterId])
+        const [sampleActive, setSampleActive] = useState(false)
+        const samplePrevRef = useRef(null)
         const [defaultMode, setDefaultMode] = useState(() => {
           try { return window.localStorage.getItem('fh_default_mode') === '1' } catch (e) { return false }
         })
@@ -3007,87 +3177,12 @@ D:\\path\\to\\fish-state.json
         const fileInputRef = useRef(null)
         const fhRootRef = useRef(null)
         const edgeRef = useRef(null)
+        const narrow = useMobileWidth()
 
         useEffect(() => {
+          if (newborn.active) return
           try { window.localStorage.setItem('fh_default_mode', defaultMode ? '1' : '0') } catch (e) {}
         }, [defaultMode])
-
-        // v0.3-restore r3: one red comet ring — border only — slowly walks
-        // through the visible interactive buttons. No fills, no text glow.
-        useEffect(() => {
-          const root = fhRootRef.current
-          const ring = edgeRef.current
-          if (!root || !ring) return undefined
-          let current = null
-          let hover = null
-          let tickId = 0
-          let firstId = 0
-          const visible = (el) => {
-            if (!el || !el.isConnected || el.disabled) return false
-            const r = el.getBoundingClientRect()
-            const cs = window.getComputedStyle(el)
-            return r.width > 6 && r.height > 6 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth && cs.visibility !== 'hidden' && cs.display !== 'none'
-          }
-          const candidates = () => {
-            const pop = root.querySelector('.fh-pop')
-            const scope = pop || root
-            return Array.from(scope.querySelectorAll('button:not([disabled]):not(.fh-pop-scrim), [data-ov-sub]')).filter(visible)
-          }
-          const place = (el) => {
-            if (!visible(el)) { ring.style.opacity = '0'; return }
-            const r = el.getBoundingClientRect()
-            const cs = window.getComputedStyle(el)
-            const layer = root.querySelector('.dt-layer.on')
-            const sc = layer && layer.style ? layer.style.getPropertyValue('--sc') : ''
-            ring.style.setProperty('--fh-edge', sc || '#ff5b46')
-            ring.style.left = r.left + 'px'
-            ring.style.top = r.top + 'px'
-            ring.style.width = r.width + 'px'
-            ring.style.height = r.height + 'px'
-            ring.style.borderRadius = cs.borderRadius
-            ring.style.opacity = '1'
-          }
-          const step = () => {
-            if (document.hidden) return
-            if (hover && visible(hover)) { current = hover; place(hover); return }
-            const list = candidates()
-            if (!list.length) { ring.style.opacity = '0'; current = null; return }
-            const idx = current && current.isConnected ? list.indexOf(current) : -1
-            const next = list[(idx + 1) % list.length]
-            current = next
-            place(next)
-          }
-          const interactiveFrom = (ev) => (ev.target && ev.target.closest ? ev.target.closest('button:not([disabled]):not(.fh-pop-scrim), [data-ov-sub]') : null)
-          const onOver = (ev) => {
-            const target = interactiveFrom(ev)
-            if (!target || !root.contains(target) || !visible(target)) return
-            hover = target
-            current = target
-            place(target)
-          }
-          const onOut = (ev) => {
-            if (!hover) return
-            const next = ev.relatedTarget
-            if (!next || !hover.contains(next)) hover = null
-          }
-          const onResize = () => { if (current) place(current) }
-          const mo = typeof MutationObserver === 'function' ? new MutationObserver(() => {
-            if (document.hidden) return
-            if (current && visible(current)) place(current)
-            else step()
-          }) : null
-          firstId = window.setTimeout(step, 1200)
-          tickId = window.setInterval(step, 4200)
-          root.addEventListener('pointerover', onOver)
-          root.addEventListener('pointerout', onOut)
-          window.addEventListener('resize', onResize)
-          if (mo) mo.observe(root, { childList: true, subtree: true })
-          return () => {
-            window.clearTimeout(firstId); window.clearInterval(tickId); window.removeEventListener('resize', onResize)
-            root.removeEventListener('pointerover', onOver); root.removeEventListener('pointerout', onOut)
-            if (mo) mo.disconnect()
-          }
-        }, [])
 
         useEffect(() => {
           if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
@@ -3101,14 +3196,19 @@ D:\\path\\to\\fish-state.json
           }
         }, [])
 
-        useEffect(() => { saveStoredSettings(settings) }, [settings])
+        const lastSettings = useRef(settings)
+        useEffect(() => {
+          if (lastSettings.current !== settings) saveStoredSettings(settings)
+          lastSettings.current = settings
+        }, [settings])
 
         useEffect(() => {
-          if (!settings.example) return undefined
+          if (newborn.active) return undefined
+          if (!settings.example && !sampleActive) return undefined
           let unregister
           try { unregister = pageHub.registerAdapter(createExampleAdapter()) } catch (e) { unregister = null }
           return () => { if (typeof unregister === 'function') unregister() }
-        }, [settings.example])
+        }, [settings.example, sampleActive, newborn.active])
 
         useEffect(() => {
           if (settings.bgMode !== 'theme') { setThemeLight(false); return }
@@ -3120,8 +3220,11 @@ D:\\path\\to\\fish-state.json
         }, [settings.bgMode])
 
         const adapterList = pageHub.listAdapters()
-        const effectiveAdapterId = defaultMode ? null : ((chosenAdapterId && adapterList.some(a => a.id === chosenAdapterId))
-          ? chosenAdapterId : (adapterList[0] ? adapterList[0].id : null))
+        const samplePreviewId = sampleActive && adapterList.some(a => a.id === 'fisharium.example.preview')
+          ? 'fisharium.example.preview' : null
+        const effectiveAdapterId = newborn.active || defaultMode ? null : (samplePreviewId
+          || ((chosenAdapterId && adapterList.some(a => a.id === chosenAdapterId))
+            ? chosenAdapterId : (adapterList[0] ? adapterList[0].id : null)))
 
         const [readResult, setReadResult] = useState({ phase: 'none', state: null, error: '', adapter: null })
         useEffect(() => {
@@ -3232,6 +3335,18 @@ D:\\path\\to\\fish-state.json
         const openOrgans = useCallback(() => setStack([{ name: 'stage' }, { name: 'organs' }]), [])
         const openConnect = useCallback(() => setStack(prev => (prev[prev.length - 1] && prev[prev.length - 1].name === 'connect') ? prev : [...prev, { name: 'connect' }]), [])
         const openCall = useCallback(() => setStack(prev => (prev[prev.length - 1] && prev[prev.length - 1].name === 'call') ? prev : [...prev, { name: 'call' }]), [])
+        const startSample = useCallback(() => {
+          if (!sampleActive) samplePrevRef.current = { defaultMode }
+          setSampleActive(true)
+          setDefaultMode(false)
+          setStack([{ name: 'stage' }])
+        }, [sampleActive, defaultMode])
+        const exitSample = useCallback(() => {
+          setSampleActive(false)
+          const prev = samplePrevRef.current
+          samplePrevRef.current = null
+          if (prev) setDefaultMode(prev.defaultMode)
+        }, [])
         const cycleSystem = useCallback((delta) => setStack(prev => {
           const top = prev[prev.length - 1]
           if (!top || top.name !== 'system') return prev
@@ -3258,7 +3373,7 @@ D:\\path\\to\\fish-state.json
 
         useEffect(() => {
           const onKey = (e) => {
-            if (e.key !== 'Escape' || e.defaultPrevented) return
+            if (newborn.active || e.key !== 'Escape' || e.defaultPrevented) return
             if (supportOpen) { e.preventDefault(); setSupportOpen(false); return }
             if (settingsOpen) { e.preventDefault(); setSettingsOpen(false); return }
             if (document.fullscreenElement) return
@@ -3266,7 +3381,7 @@ D:\\path\\to\\fish-state.json
           }
           window.addEventListener('keydown', onKey)
           return () => window.removeEventListener('keydown', onKey)
-        }, [stack.length, back, settingsOpen, supportOpen])
+        }, [stack.length, back, settingsOpen, supportOpen, newborn.active])
 
         const source = (() => {
           if (defaultMode) return { kind: 'none', text: t('source.defaultMode') }
@@ -3297,23 +3412,122 @@ D:\\path\\to\\fish-state.json
 
         const motionActiveNow = motionOn && !prefersReduced && hidden !== 'hidden'
         const isRoomHome = route.name === 'stage' && activeResult.phase === 'ready' && !!activeResult.state
+        const [reference, setReference] = useState(false)
+        const tidalHome = isRoomHome && !reference
+        const mobileView = reference && narrow && isRoomHome && !isDynamicAnatomy && !!legacySkinResult.state
+        // v0.3-restore r3: one red comet ring — border only — slowly walks
+        // through the visible interactive buttons. No fills, no text glow.
+        useEffect(() => {
+          if (newborn.active || tidalHome) return
+          const root = fhRootRef.current
+          const ring = edgeRef.current
+          if (!root || !ring) return undefined
+          let current = null
+          let hover = null
+          let tickId = 0
+          let firstId = 0
+          const visible = (el) => {
+            if (!el || !el.isConnected || el.disabled) return false
+            const r = el.getBoundingClientRect()
+            const cs = window.getComputedStyle(el)
+            return r.width > 6 && r.height > 6 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth && cs.visibility !== 'hidden' && cs.display !== 'none'
+          }
+          const candidates = () => {
+            const pop = root.querySelector('.fh-pop')
+            const scope = pop || root
+            return Array.from(scope.querySelectorAll('button:not([disabled]):not(.fh-pop-scrim), [data-ov-sub]')).filter(visible)
+          }
+          const place = (el) => {
+            if (!visible(el)) { ring.style.opacity = '0'; return }
+            const r = el.getBoundingClientRect()
+            const cs = window.getComputedStyle(el)
+            const layer = root.querySelector('.dt-layer.on')
+            const sc = layer && layer.style ? layer.style.getPropertyValue('--sc') : ''
+            ring.style.setProperty('--fh-edge', sc || '#ff5b46')
+            ring.style.left = r.left + 'px'
+            ring.style.top = r.top + 'px'
+            ring.style.width = r.width + 'px'
+            ring.style.height = r.height + 'px'
+            ring.style.borderRadius = cs.borderRadius
+            ring.style.opacity = '1'
+          }
+          const step = () => {
+            if (document.hidden) return
+            if (hover && visible(hover)) { current = hover; place(hover); return }
+            const list = candidates()
+            if (!list.length) { ring.style.opacity = '0'; current = null; return }
+            const idx = current && current.isConnected ? list.indexOf(current) : -1
+            const next = list[(idx + 1) % list.length]
+            current = next
+            place(next)
+          }
+          const interactiveFrom = (ev) => (ev.target && ev.target.closest ? ev.target.closest('button:not([disabled]):not(.fh-pop-scrim), [data-ov-sub]') : null)
+          const onOver = (ev) => {
+            const target = interactiveFrom(ev)
+            if (!target || !root.contains(target) || !visible(target)) return
+            hover = target
+            current = target
+            place(target)
+          }
+          const onOut = (ev) => {
+            if (!hover) return
+            const next = ev.relatedTarget
+            if (!next || !hover.contains(next)) hover = null
+          }
+          const onResize = () => { if (current) place(current) }
+          const mo = typeof MutationObserver === 'function' ? new MutationObserver(() => {
+            if (document.hidden) return
+            if (current && visible(current)) place(current)
+            else step()
+          }) : null
+          firstId = window.setTimeout(step, 1200)
+          tickId = window.setInterval(step, 4200)
+          root.addEventListener('pointerover', onOver)
+          root.addEventListener('pointerout', onOut)
+          window.addEventListener('resize', onResize)
+          if (mo) mo.observe(root, { childList: true, subtree: true })
+          return () => {
+            window.clearTimeout(firstId); window.clearInterval(tickId); window.removeEventListener('resize', onResize)
+            root.removeEventListener('pointerover', onOver); root.removeEventListener('pointerout', onOut)
+            if (mo) mo.disconnect()
+          }
+        }, [newborn.active, tidalHome])
+
+        if (newborn.active) return h('div', { className: 'fh-root nb-root' },
+          h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
+          h('style', { dangerouslySetInnerHTML: { __html: ORIGIN_CSS } }),
+          h(NewbornRoom, { t, isZh, session: newborn, update: updateNewborn, onExit: leave, demo, hidden, reduced: prefersReduced }))
+
+        const connectProps = {
+          t, isZh, adapters: adapterList, defaultMode, exampleOn: settings.example,
+          onBack: back, onHome: home, headingRef, onNewborn: adopt, have: route.have, firstRun: route.name === 'stage',
+          sampleActive, onTrySample: startSample, onExitSample: exitSample,
+        }
         let content = null
         if (route.name === 'stage') {
           if (isRoomHome) {
-            content = h(RoomStage, {
-              key: (activeResult.adapter ? activeResult.adapter.id : 'room') + ':' + replayNonce,
-              t, isZh, hidden, motionActive: motionActiveNow, motionOn, prefersReduced,
-              onToggleMotion: () => setMotionOn(v => !v),
-              headingRef, result: activeResult, lifetime, obstructed: settingsOpen || supportOpen || hidden==='hidden',
-              callProviders, onOpenConnect: openConnect,
-            })
+            content = mobileView
+              ? h(MobileFisharium, {
+                  key: (activeResult.adapter ? activeResult.adapter.id : 'room') + ':mobile:' + replayNonce,
+                  state: legacySkinResult.state, result: activeResult, t, isZh, headingRef, callProviders,
+                  onOpenConnect: openConnect, viewportRef, adapterList, effectiveAdapterId,
+                  onChooseAdapter: (id) => { setDefaultMode(false); setSampleActive(false); samplePrevRef.current = null; setChosenAdapterId(id) },
+                  onOpenSettings: () => { setSettingsOpen(true); setSupportOpen(false) },
+                })
+              : h(RoomStage, {
+                  key: (activeResult.adapter ? activeResult.adapter.id : 'room') + ':' + replayNonce,
+                  t, isZh, hidden, motionActive: motionActiveNow, motionOn, prefersReduced,
+                  onToggleMotion: () => setMotionOn(v => !v),
+                  reference, headingRef, result: activeResult, lifetime, obstructed: settingsOpen || supportOpen || hidden==='hidden',
+                  callProviders, onOpenConnect: openConnect,
+                })
           } else if (dynamicState) {
             content = h(DynamicAnatomyView, {
               t, isZh, state: dynamicState, headingRef, result: activeResult,
               callProviders, onOpenConnect: openConnect,
             })
           } else if (noAdapterNeutral) {
-            content = h(DynamicEmptyView, { t, onOpenConnect: openConnect })
+            content = h(ConnectView, connectProps)
           } else {
             content = h(V02Stage, {
               key: replayNonce,
@@ -3362,10 +3576,7 @@ D:\\path\\to\\fish-state.json
                 headingRef,
               })
         } else if (route.name === 'connect') {
-          content = h(ConnectView, {
-            t, isZh, adapters: adapterList, defaultMode, exampleOn: settings.example,
-            onBack: back, onHome: home, headingRef,
-          })
+          content = h(ConnectView, { ...connectProps, key: 'connect' })
         } else if (route.name === 'call') {
           content = h(CallView, {
             t, isZh, callProviders, motionActive: motionActiveNow,
@@ -3373,7 +3584,44 @@ D:\\path\\to\\fish-state.json
           })
         }
 
-        const topbar = h('header', { className: 'fh-top' },
+        const openMobileAccess = () => {
+          setSettingsOpen(false)
+          setSupportOpen(false)
+          const entry = Array.from(document.querySelectorAll('button, [role="button"]')).find(el => {
+            if (el.closest && el.closest('.fh-root')) return false
+            const aria = (el.getAttribute('aria-label') || '').trim()
+            const title = (el.getAttribute('title') || '').trim()
+            const text = (el.textContent || '').replace(/\s+/g, ' ').trim()
+            return [aria, title, text].some(value => value === '移动访问' || /^mobile access$/i.test(value))
+          })
+          if (!entry) { setPhoneNotice(t('action.mobileMissing')); return }
+          setPhoneNotice('')
+          if (entry.getAttribute('aria-expanded') !== 'true') entry.click()
+          window.setTimeout(() => {
+            const gen = Array.from(document.querySelectorAll('button')).find(el => !el.closest('.fh-root') && (el.textContent || '').trim() === '生成配对二维码' && !el.disabled && el.getClientRects().length > 0)
+            if (gen) gen.click()
+          }, 450)
+        }
+
+        const topbar = h(tidalHome ? 'details' : 'header', {
+          className: tidalHome ? 'tw-menu' : 'fh-top',
+          onClick: tidalHome ? e => {
+            if (e.target.closest('button')) e.currentTarget.open = false
+          } : undefined,
+          onKeyDown: tidalHome ? e => {
+            if (e.key === 'Escape' && e.currentTarget.open) {
+              e.preventDefault()
+              e.currentTarget.open = false
+              e.currentTarget.querySelector('summary').focus()
+            }
+          } : undefined,
+          onBlur: tidalHome ? e => {
+            if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
+          } : undefined,
+        },
+          tidalHome ? h('summary', null, isZh ? '菜单' : 'Menu',
+            h('svg', { width: 17, height: 14, 'aria-hidden': true },
+              h('path', { d: 'M0 4h17M5 10h12', stroke: 'currentColor', strokeWidth: 1.5 }))) : null,
           h('div', { className: 'fh-brand' },
             h(BrandMark, { className: 'fh-brand-mark' }),
             h('div', null,
@@ -3392,17 +3640,21 @@ D:\\path\\to\\fish-state.json
             ))
           ),
           h('div', { className: 'fh-top-meta' },
+            isRoomHome && (!narrow || !isDynamicAnatomy || reference) ? h('button', { type: 'button', className: 'fh-topbtn tw-switch', onClick: () => setReference(v => !v) },
+              reference ? 'Tidal Window' : isZh ? '旧版观测界面' : 'Original HUD') : null,
             !isRoomHome ? h('button', { type: 'button', className: 'fh-topbtn fh-call-open', onClick: openCall }, t('call.open')) : null,
             h('button', { type: 'button', className: 'fh-topbtn fh-connect-open', onClick: openConnect }, t('connect.open')),
+            sampleActive ? h('button', { type: 'button', className: 'fh-topbtn fh-sample-exit', onClick: exitSample }, t('connect.sample.exitShort')) : null,
+            h('button', { type: 'button', className: 'fh-topbtn fh-phone-open', onClick: openMobileAccess, title: t('action.mobileHint'), 'data-fh-phone-open': 'true' }, t('action.mobile')),
             h('button', {
               type: 'button', className: 'fh-topbtn fh-mode-btn', 'aria-pressed': defaultMode,
               title: defaultMode ? t('mode.defaultHint') : t('mode.switchHint'),
               onClick: () => setDefaultMode(v => !v),
             }, t('mode.default')),
-            !defaultMode && adapterList.length > 1
+            !defaultMode && !sampleActive && adapterList.length > 1
               ? h('select', {
                   className: 'fh-adapter-select', 'aria-label': t('adapter.choose'), value: effectiveAdapterId || '',
-                  onChange: (e) => { setDefaultMode(false); setChosenAdapterId(e.target.value) },
+                  onChange: (e) => { setDefaultMode(false); setSampleActive(false); samplePrevRef.current = null; setChosenAdapterId(e.target.value) },
                 }, adapterList.map(a => h('option', { key: a.id, value: a.id }, a.label)))
               : null,
             h('span', { className: 'fh-src', 'data-kind': source.kind, title: activeResult.error || source.text, role: 'status', 'aria-live': 'polite' },
@@ -3492,7 +3744,7 @@ D:\\path\\to\\fish-state.json
           )
         ) : null
 
-        const isV02View = route.name === 'stage' || route.name === 'system'
+        const isV02View = (route.name === 'stage' && !noAdapterNeutral) || route.name === 'system'
         const viewportContent = isV02View
           ? h('div', {
               className: 'fh-v20 v20 life' + (motionActiveNow ? ' fh-motion-on' : '') + (themeLight ? ' fh-light-bg' : ''),
@@ -3504,17 +3756,25 @@ D:\\path\\to\\fish-state.json
             }, content)
           : content
 
-        return h('div', { className: 'fh-root', ref: fhRootRef },
+        return h('div', { className: 'fh-root' + (mobileView ? ' fh-mobile' : ''), ref: fhRootRef },
           h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
           h('style', { dangerouslySetInnerHTML: { __html: ORIGIN_CSS } }),
           h('input', { ref: fileInputRef, type: 'file', accept: 'image/png,image/jpeg,image/webp', style: { display: 'none' }, tabIndex: -1, 'aria-hidden': 'true', onChange: onBgFile }),
+          tidalHome ? h('header', { className: 'tw-brand' },
+            h('strong', null, h(BrandMark, { size: 26 }), 'Fisharium', h('small', null, 'TIDAL WINDOW')),
+            h('span', { role: 'status', title: source.text }, source.text)) : null,
+          mobileView ? h('button', { className: 'tw-return', onClick: () => setReference(false) }, 'Tidal Window') : null,
           topbar,
+          phoneNotice ? h('div', { className: 'fh-phone-notice', role: 'status' },
+            h('span', null, phoneNotice),
+            h('button', { type: 'button', onClick: () => setPhoneNotice(''), 'aria-label': t('action.close') }, '×')
+          ) : null,
           stateNotice,
           settingsPop,
           supportPop,
           h('div', { className: 'fh-sr', role: 'status', 'aria-live': 'polite' }, t('route.nowAt', { name: crumbLabel(route) })),
           h('div', { className: 'fh-viewport', ref: viewportRef }, viewportContent),
-          h('div', { className: 'fh-edge-light', 'aria-hidden': 'true', ref: edgeRef })
+          !tidalHome && h('div', { className: 'fh-edge-light', 'aria-hidden': 'true', ref: edgeRef })
         )
       }
     }

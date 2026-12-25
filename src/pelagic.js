@@ -68,7 +68,15 @@ function makeNavigator(send) {
   }
 }
 
-function Pelagic({ result, blocked, reduced }) {
+function hasReadings(linked, organs) {
+  return linked.some((link) => organs.some((o) => o.id === link.id && o.status !== 'locked'))
+}
+
+function navigationTag(tag, connected) {
+  return connected ? tag : '未接入 · ' + tag.slice(0, 22)
+}
+
+function Pelagic({ result, blocked, reduced, newbornT, tidal }) {
   const ref = useRef(null),
     engine = useRef(null),
     state = useRef(result),
@@ -106,7 +114,7 @@ function Pelagic({ result, blocked, reduced }) {
       }
       if (ref.current.closest('.fh-root').querySelector('[aria-modal=true]')) return
       if (!ref.current.getClientRects().length && !ref.current.parentElement.getClientRects().length) return
-      if (e.target.closest?.('button') && e.key !== 'Escape') return
+      if (e.target.closest?.('button,summary') && e.key !== 'Escape') return
       engine.current.key(e)
     }
     window.addEventListener('keydown', key, true)
@@ -129,9 +137,9 @@ function Pelagic({ result, blocked, reduced }) {
             engine.current.open()
           },
         },
-        '↓ 下潜  DIVE',
+        newbornT ? newbornT('nb.dive') : tidal ? '潜入内层   DIVE' : '↓ 下潜  DIVE',
       ),
-      h('button', { disabled: blocked, onClick: () => show(!guide), 'aria-expanded': guide }, '操作指南'),
+      newbornT ? null : h('button', { disabled: blocked, onClick: () => show(!guide), 'aria-expanded': guide }, '操作指南'),
     ),
     guide
       ? h(
@@ -159,10 +167,30 @@ function Pelagic({ result, blocked, reduced }) {
       className: 'fh-pelagic',
       'aria-label': '浮沉：数字选择，左右切换，Tab 移动焦点，Enter 确认，Esc 返回，M 减弱动态',
     }),
+    tidal ? h('button', { className: 'tw-surface', onClick: () => engine.current.close() }, '返回潮窗') : null,
+    newbornT ? h('div', { className: 'nb-surface' },
+      h('button', { onClick: () => engine.current.close() }, newbornT('nb.surface')),
+      h('ol', null, result.state.organs.map((o, i) => h('li', { key: o.id },
+        SYSTEMS[i].name, h('b', null, newbornReading(o)))))) : null,
   )
 }
 
+function newbornReading(organ) {
+  const m = organ.metrics[0]
+  return ['attention_workspace', 'drives_motivation'].includes(organ.id)
+    ? m.label : m.label + '  ' + readingText(m)
+}
+
+function linkedMetrics(links, organs) {
+  return links.flatMap(link => organs.find(o => o.id === link.id)?.metrics || [])
+}
+function readingText(v) {
+  if (!Number.isFinite(v.value)) return '—'
+  return String(v.value) + (v.unit ? (/^\d/.test(v.unit) ? ' ' : '') + v.unit : '')
+}
+
 function mountPelagic(canvas, state, btn, reduced) {
+  let readingPage = 0
   let data = SYSTEMS.map((s) => ({
     ...s,
     en: s.tag,
@@ -185,8 +213,10 @@ function mountPelagic(canvas, state, btn, reduced) {
       ? st.source.kind.toUpperCase()
       : st.source?.label || '未接入'
     stamp = st.generated_at?.slice?.(11, 19) || '—'
-    for (const d of data)
-      d.connected = ORGANS_BY_SYS[d.id].some((o) => organs.some((v) => v.id === o.id && v.status === 'live'))
+    for (const [index, d] of data.entries()) {
+      d.connected = hasReadings(ORGANS_BY_SYS[d.id], organs)
+      d.reading = state.current.newborn ? newbornReading(organs[index]) : ''
+    }
     health =
       page === 3
         ? data[sys].connected
@@ -285,6 +315,7 @@ function mountPelagic(canvas, state, btn, reduced) {
     return focus === areas.length - 1 || (abs(px - x) < w / 2 && abs(py - y) < h / 2)
   }
   function go(p, i) {
+    readingPage = 0
     if (p === 3) sys = i
     if (p === 4) sub = i
     if (!page) epoch = now()
@@ -832,10 +863,12 @@ function mountPelagic(canvas, state, btn, reduced) {
         sans,
       )
       txt(
-        over ? items[i].tag : items[i].tag.slice(0, 30),
+        over
+          ? items[i].reading || navigationTag(items[i].tag, items[i].connected)
+          : navigationTag(items[i].tag.slice(0, 30), hasReadings(ORGANS_BY_SUB[items[i].id], organs)),
         tx + 2,
         y + 22,
-        14,
+        items[i].reading ? 22 : 14,
         hot ? '#ffe6bb' : '#adc9de',
         'left',
         500,
@@ -851,7 +884,7 @@ function mountPelagic(canvas, state, btn, reduced) {
     txt('深 潜   /   ABYSS', 376, 64, 17, ice, 'left', 500, sans, 2)
     badge(src.slice(0, 17), 864, 64, ice)
     if (page >= 3) action(page === 4 ? '←  系统核心' : '←  系统总览', 1510, 64, back)
-    if (page > 1) action('↑   上浮回灰室', 1750, 64, () => go(0))
+    if (page > 1) action(state.current.surface || '↑   上浮回灰室', 1750, 64, () => go(0))
     else txt('ESC    跳过入场', 1845, 64, 17, ice, 'right')
     for (let i = 0; i < 2; i++) {
       let x = i ? 1881 : 39
@@ -881,10 +914,10 @@ function mountPelagic(canvas, state, btn, reduced) {
     txt(
       page === 4
         ? 'SUBSYSTEM    •    ' + data[sys].items[sub].id
-        : '07    SYSTEMS      /      37    SUBSYSTEMS',
+        : (page === 2 && state.current.trail) || '07    SYSTEMS      /      37    SUBSYSTEMS',
       960,
       978,
-      15,
+      page === 2 && state.current.trail ? 21 : 15,
       ice,
       'center',
       500,
@@ -896,8 +929,9 @@ function mountPelagic(canvas, state, btn, reduced) {
     const d = data[sys],
       v = d.items[sub],
       linked = ORGANS_BY_SUB[v.id] || [],
-      actual = linked.map((l) => organs.find((o) => o.id === l.id)).filter(Boolean)
-    const values = actual.flatMap((o) => o.metrics || []),
+      values = linkedMetrics(linked, organs),
+      system = linkedMetrics(ORGANS_BY_SYS[d.id], organs),
+      present = system.filter(m => Number.isFinite(m.value)).length,
       series = (state.current.state?.history?.series || []).find(
         (s) => s.target_id === v.id && s.points?.length >= 2,
       )
@@ -926,29 +960,45 @@ function mountPelagic(canvas, state, btn, reduced) {
       lineText += ch
     }
     txt(lineText, X, y, 22, '#d2e5ef', 'left', 400, sans)
-    line(X, 574, 1800, 574, '#74c2e08a')
-    txt('关联器官   /   ' + (linked.map((o) => o.name).join(' · ') || '未映射').slice(0, 34), X, 608, 17, ice)
-    txt(
-      values
-        .slice(0, 2)
-        .map(
-          (v) =>
-            String(v.label || v.key).slice(0, 11) + '  ' + String(v.value ?? '—').slice(0, 12) + (v.unit || ''),
-        )
-        .join('    ·    ')
-        .slice(0, 47) || '—    未接入',
-      X,
-      660,
-      24,
-      white,
-      'left',
-      600,
-      sans,
-    )
-    txt('HISTORY   /   ' + (series?.metric_key || '历史'), X, 729, 16, ice)
-    for (let i = 0; i < 25; i++) line(X + i * 32, 769, X + i * 32, 861, '#8fcfff26')
-    line(X, 861, 1778, 861, '#85dcff80')
+    function fit(text, x, y, width, size, color, align = 'left', weight = 400) {
+      c.font = weight + ' ' + size + 'px ' + sans
+      c.letterSpacing = '0px'
+      if (c.measureText(text).width > width) {
+        const chars = Array.from(text)
+        while (chars.length && c.measureText(chars.join('') + '…').width > width) chars.pop()
+        text = chars.join('') + '…'
+      }
+      txt(text, x, y, size, color, align, weight, sans)
+    }
+    txt('本系统读数覆盖率    ' + present + ' / ' + system.length, X, 551, 18, ice)
+    box(X + 310, 548, 458, 6, '#74c2e033')
+    if (present) box(X + 310, 548, 458 * present / system.length, 6, ice)
+    const pages = Math.ceil(values.length / 9)
+    readingPage = Math.min(readingPage, Math.max(0, pages - 1))
+    fit('关联器官   /   ' + (linked.map(o => o.name).join(' · ') || '未映射'),
+      X, 599, pages > 1 ? 510 : 768, 17, ice)
+    if (pages > 1) {
+      action('‹', 1568, 599, () => { readingPage = (readingPage + pages - 1) % pages; dirty = true }, 56)
+      txt('读数 ' + (readingPage + 1) + '/' + pages, 1668, 599, 17, white, 'center')
+      action('›', 1768, 599, () => { readingPage = (readingPage + 1) % pages; dirty = true }, 56)
+    }
+    const rows = values.slice(readingPage * 9, readingPage * 9 + 9)
+    const cols = Math.max(1, Math.ceil(rows.length / 3)), stride = 792 / cols
+    if (!rows.length) txt('—    未接入', X, 650, 20, white)
+    rows.forEach((metric, i) => {
+      const x = X + i % cols * stride, y = 644 + Math.floor(i / cols) * 42
+      const value = readingText(metric)
+      c.font = '600 19px ' + sans
+      c.letterSpacing = '0px'
+      const space = Math.min(stride * .52, Math.ceil(c.measureText(value).width))
+      fit(String(metric.label || metric.key), x, y, stride - 36 - space, 18, '#c3dbe9')
+      fit(value, x + stride - 24, y, space, 19, white, 'right', 600)
+      line(x, y + 19, x + stride - 24, y + 19, '#74c2e033')
+    })
+    fit('HISTORY   /   ' + (series?.metric_key || '历史'), X, 774, 520, 16, ice)
     if (series) {
+      for (let i = 0; i < 25; i++) line(X + i * 32, 798, X + i * 32, 865, '#8fcfff26')
+      line(X, 865, 1778, 865, '#85dcff80')
       let pts = series.points,
         vs = pts.map((v) => v[1]),
         lo = Math.min(...vs),
@@ -958,15 +1008,15 @@ function mountPelagic(canvas, state, btn, reduced) {
           let p = pts[Math.round(a * (pts.length - 1))]
           return [
             X + (768 * (p[0] - pts[0][0])) / (pts.at(-1)[0] - pts[0][0] || 1),
-            852 - (74 * (p[1] - lo)) / (hi - lo || 1),
+            860 - (60 * (p[1] - lo)) / (hi - lo || 1),
           ]
         },
         pts.length - 1,
         ice,
         3,
       )
-      txt(String(hi), 1778, 745, 16, white, 'right')
-    } else txt('NO HISTORY', 1400, 813, 18, G, 'center', 400, mono, 4)
+      fit(String(hi), 1778, 774, 230, 16, white, 'right')
+    } else txt('暂无可绘制的历史记录', X, 823, 18, '#c3dbe9', 'left', 400, sans)
     c.restore()
   }
 

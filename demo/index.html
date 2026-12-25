@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fisharium · Newborn</title>
+<link rel="icon" href="data:,">
+<style>html,body,#app{height:100%;margin:0;background:#020915}</style>
+<main id="app"></main>
+<script src="./vendor/react.production.min.js"></script>
+<script src="./vendor/react-dom.production.min.js"></script>
+<script>
+window.__ModuleLoader__ = {
+  load({factory}) {
+    const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'zh'
+    document.documentElement.lang = lang
+    const snapshot = { active: lang }
+    let dict
+    factory(name => {
+      if (name === 'react') return React
+      throw Error(name)
+    }).apply({
+      fishariumDemo: true,
+      effect: setup => setup(),
+      locale: {
+        register: (_, dictionaries) => { dict = dictionaries[lang] },
+        bind: () => (key, params) => (dict[key] || key).replace(/\{(\w+)\}/g, (_, k) => params?.[k] ?? ''),
+        subscribe: () => () => {},
+        getSnapshot: () => snapshot,
+      },
+      slots: {
+        inject: (_, setup) => setup(),
+        register({name}, Page) {
+          if (name === 'main') ReactDOM.createRoot(document.getElementById('app')).render(React.createElement(Page))
+        },
+      },
+    })
+  },
+}
+</script>
+<script src="./client.js"></script>
+</html>

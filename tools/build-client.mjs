@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Deterministic, dependency-free builder for Fisharium's single-file client bundle.
-// It inlines the static registry, locale dictionaries, CSS, validator and the
-// small (MIT / credited) media blobs so the client needs no network or asset route.
+// The main build uses the read-only same-origin host route for Room media.
+// The standalone demo embeds just its Room plate and idle clip, with no QR.
 import { readFileSync, writeFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,15 +13,19 @@ const json = (p) => JSON.parse(read(p))
 
 const registry = json('src/registry.json')
 const dictionary = json('src/dictionary.json')
-const css = read('src/styles.css')
+const css = read('src/styles.css') + '\n' + read('src/newborn.css')
 const template = read('src/client-template.js')
 const validator = read('src/validator.js').replace(/^export /gm, '')
 
-const exampleState = json('fixtures/example.state.json')
+const demo = process.argv.includes('--demo')
+const exampleState = json(demo ? 'fixtures/example.state.v1.2.json' : 'fixtures/example.state.json')
+const base = process.env.FISHARIUM_MEDIA_BASE || (demo ? './api/fisharium/media/' : '/api/fisharium/media/')
+if (!/^\.?\/(?!\/)[a-zA-Z0-9._/-]*\/$/.test(base)) throw Error('Expected a local media directory ending in /')
+const data = (path, mime) => 'data:' + mime + ';base64,' + readFileSync(join(root, path)).toString('base64')
 
-const roomDataUrl = 'data:image/jpeg;base64,' + readFileSync(join(root, 'assets/media/room.jpg')).toString('base64')
-const roomSceneDataUrl = 'data:image/webp;base64,' + readFileSync(join(root, 'assets/media/room-yaya.webp')).toString('base64')
-const wechatQrDataUrl = 'data:image/png;base64,' + readFileSync(join(root, 'assets/media/wechat-qr.png')).toString('base64')
+const roomDataUrl = base + 'room.jpg'
+const roomSceneDataUrl = base + 'room-yaya.webp'
+const wechatQrDataUrl = demo ? null : base + 'wechat-qr.png'
 const originCss = scopeOriginCss(
   read('src/origin/panel.css'),
   read('src/origin/panel-life.css'),
@@ -29,18 +33,28 @@ const originCss = scopeOriginCss(
 )
 
 const media = {
+  newborn: data('src/newborn.svg', 'image/svg+xml'),
   room: roomDataUrl,
   roomScene: roomSceneDataUrl,
   wechatQr: wechatQrDataUrl,
   pet: Object.fromEntries(['idle', 'seek', 'wave', 'sleep', 'happy', 'eat', 'explore', 'uneasy', 'idleBreath', 'listen',
     'approach_01', 'withdraw_01', 'bust_idle_01', 'bust_listen_01', 'bust_speak_01', 'bust_teary_01'].map((name) => [
     name,
-    'data:video/webm;base64,' + readFileSync(join(root, `assets/media/pet-${name}.webm`)).toString('base64'),
+    base + 'pet-' + name + '.webm',
   ])),
 }
 
+// Inline the two Room files for the static build: no first-use request after going offline.
+if (demo) {
+  media.roomScene = data('assets/media/room-yaya.webp', 'image/webp')
+  media.pet.idleBreath = data('assets/media/pet-idleBreath.webm', 'video/webm')
+}
+
 const replacements = {
+  __NEWBORN__: read('src/newborn.js').replace(/^export /gm, ''),
+  __NEWBORN_ROOM__: read('src/newborn-room.js'),
   __PELAGIC__: read('src/pelagic.js'),
+  __MOBILE__: read('src/mobile.js'),
   __REGISTRY__: JSON.stringify(registry),
   __DICT__: JSON.stringify(dictionary),
   __CSS__: JSON.stringify(css),
@@ -55,6 +69,7 @@ for (const [token, value] of Object.entries(replacements)) {
   out = out.split(token).join(value)
 }
 if (/__[A-Z]+__/.test(out.replace(/__ModuleLoader__/g, ''))) throw new Error('unreplaced template token remains')
-writeFileSync(join(root, 'client.js'), out, 'utf8')
-const bytes = statSync(join(root, 'client.js')).size
-console.log('built client.js', bytes, 'bytes')
+const target = demo ? 'demo/client.js' : 'client.js'
+writeFileSync(join(root, target), out, 'utf8')
+const bytes = statSync(join(root, target)).size
+console.log('built', target, bytes, 'bytes')

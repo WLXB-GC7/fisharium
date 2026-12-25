@@ -35,8 +35,9 @@ for (const f of ['index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'local
 const patch = read('cordis.patch.yml')
 check(/- insert:/.test(patch) && /id: fisharium\b/.test(patch) && /name: '@local\/fisharium'/.test(patch), 'cordis.patch.yml inserts id fisharium')
 const hostSrc = read('index.js')
-check(/export function apply\(\)\s*\{\s*\}/.test(hostSrc), 'Host index.js exports an empty apply()')
-check(!/from ['"]|webServer|fs\.|process\.|ctx\.webServer|import\s/.test(hostSrc.replace(/\/\*[\s\S]*?\*\//g, '')), 'Host half imports nothing and touches no service')
+check(/export const inject = \['webServer'\]/.test(hostSrc) && /export function apply\(ctx\)/.test(hostSrc), 'Host index.js injects webServer for the read-only media route')
+check(hostSrc.includes("MEDIA_ROUTE = '/api/fisharium/media'") && hostSrc.includes('createReadStream') && !/\bprocess\.|\bfetch\s*\(|child_process|\bnet\.|\bhttp\./.test(hostSrc.replace(/\/\*[\s\S]*?\*\//g, '')), 'Host half only serves package media (no state, network or child process)')
+check(!/readFileSync|writeFileSync|\.state\b|registerAdapter/.test(hostSrc.replace(/\/\*[\s\S]*?\*\//g, '')), 'Host media route never reads live state or writes files')
 
 /* ── 2. locale metadata & detail docs ─────────────────────────────── */
 for (const lang of ['en', 'zh']) {
@@ -45,10 +46,10 @@ for (const lang of ['en', 'zh']) {
   check(typeof loc.meta.description === 'string' && loc.meta.description.length > 60, `${lang} meta.description is substantive`)
   check(typeof loc.meta.detail === 'string' && file(loc.meta.detail), `${lang} meta.detail resolves to an existing document`)
   const detail = read(loc.meta.detail).trim().split(/\r?\n/)
-  check(detail.length > 4 && /^!\[[^\]]+\]\(preview-abyss-027\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current ABYSS preview and explains optional bridges`)
+  check(detail.length > 4 && /^!\[[^\]]+\]\(preview-tidal-029\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current Tidal Window preview and explains optional bridges`)
 }
 const enDesc = json('locale/en.json').meta.description
-check(/window\.Fisharium\.registerAdapter/.test(enDesc) && /prefers-reduced-motion/.test(enDesc), 'description states adapter seam and motion behaviour')
+check(/read-only state adapter/i.test(enDesc) && /prefers-reduced-motion/.test(enDesc) && /no network requests/i.test(enDesc), 'description states adapter seam, motion behaviour and the zero-network promise')
 const preview = read('docs/preview.svg')
 check(/width="640"/.test(preview) && /height="300"/.test(preview) && /viewBox="0 0 640 300"/.test(preview), 'preview.svg is 640x300')
 check(!/<(text|script|foreignObject|style|image|animate)|on[a-z]+\s*=|href\s*=\s*["']http/i.test(preview), 'preview.svg is text-free, static and self-contained')
@@ -79,7 +80,7 @@ const enKeys = Object.keys(dict.en).sort()
 check(JSON.stringify(zhKeys) === JSON.stringify(enKeys), 'zh/en dictionaries have identical key sets')
 const template = read('src/client-template.js')
 const literalKeys = new Set()
-for (const m of template.matchAll(/\bt\(\s*'([a-zA-Z0-9_.]+)'/g)) { if (!m[1].endsWith('.')) literalKeys.add(m[1]) }
+for (const m of (template + read('src/newborn-room.js')).matchAll(/\bt\(\s*'([a-zA-Z0-9_.]+)'/g)) { if (!m[1].endsWith('.')) literalKeys.add(m[1]) }
 for (const k of literalKeys) {
   check(Object.prototype.hasOwnProperty.call(dict.zh, k), 'literal t key in zh dictionary: ' + k)
   check(Object.prototype.hasOwnProperty.call(dict.en, k), 'literal t key in en dictionary: ' + k)
@@ -159,6 +160,9 @@ check(client.includes("settings.example") && client.includes('createExampleAdapt
 check(client.includes("t('support.title')") && client.includes("t('support.body')") && client.includes('fh-qr-box'), 'voluntary support card exists')
 check(client.includes('resolveLifetime') && client.includes('lived_duration_sec') && client.includes('birth_at'), 'lifetime resolver accepts lived_since / birth_at / duration')
 check(client.includes('sortByStatus') && client.includes('STATUS_RANK'), 'status-based sorting helper exists')
+check(template.includes('new Date(state.generated_at)') && template.includes("p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds())"), 'Room SYNC renders generated_at in local time, not a raw UTC slice')
+check(template.includes("unit ? (/^\\d/.test(unit) ? ' ' : '') + unit : ''"), 'Room separates numeric units (0–1) from their value')
+check(read('src/pelagic.js').includes("v.unit ? (/^\\d/.test(v.unit) ? ' ' : '') + v.unit : ''"), 'ABYSS detail separates numeric units (0–1) from their value')
 check(client.includes('prefers-reduced-motion: no-preference'), 'CSS animation is gated by prefers-reduced-motion')
 check(client.includes('visibilitychange') && client.includes('document.visibilityState'), 'tab visibility is observed')
 check(client.includes('fh-motion-on') && client.includes('fh-motion-off') === false, 'motion uses an opt-in state class')
@@ -180,7 +184,7 @@ const jpg = head('assets/media/room.jpg')
 check(jpg[0] === 0xff && jpg[1] === 0xd8, 'room.jpg has a JPEG header')
 check(file('assets/licenses/dsh-pet-LICENSE.txt') && /MIT License/.test(read('assets/licenses/dsh-pet-LICENSE.txt')), 'dsh-pet MIT license retained')
 check(file('assets/licenses/room-CREDITS.md') && /Pexels/.test(read('assets/licenses/room-CREDITS.md')), 'room background credit retained')
-check(client.includes('data:video/webm;base64,') && client.includes('data:image/jpeg;base64,'), 'media is inlined as local data URLs')
+check(!client.includes('data:video/webm;base64,') && client.includes('/api/fisharium/media/pet-idleBreath.webm') && client.includes('/api/fisharium/media/room.jpg'), 'clips and room media use the read-only same-origin media route')
 
 /* ── 8. v0.1 copy & css contract ──────────────────────────────────── */
 const dictZh = dict.zh, dictEn = dict.en
@@ -199,7 +203,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.27.0', 'package version bumped to 0.27.0 for the ABYSS release');
+check(pkg.version === '0.29.0', 'package version bumped to 0.29.0 for the Tidal Window release');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))
@@ -312,12 +316,12 @@ for (const clip of ['idleBreath', 'listen']) {
   const fp = 'assets/media/pet-' + clip + '.webm'
   check(file(fp) && statSync(join(root, fp)).size > 500 * 1024, 'room action clip present: ' + clip)
 }
-check((client.match(/data:video\/webm;base64,/g) || []).length === 16, 'client inlines eight legacy HD pet clips, two room action clips and six normalized director clips')
+check((client.match(/\/api\/fisharium\/media\/pet-[A-Za-z0-9_]+\.webm/g) || []).length === 16 && (client.match(/data:video\/webm;base64,/g) || []).length === 0, 'all sixteen pet clips point at the same-origin media route; no video base64 in the client bundle')
 check(template.includes('function RoomStage') && template.includes("className: 'fh-room-stage fh-room-reference'") && template.includes('usePetClips(motionActive, roomDesiredClip, onRoomClipEnded)'), 'RoomStage drives idle/approach/bust/withdraw through its own Director')
 check(template.includes("className: 'fh-room-calltray'") && template.includes('onLiveSubtitle: setLiveSubtitle') && template.includes('callOpen'), 'Room call tray is collapsible but remains mounted for live captions')
 check(template.includes("className: 'fh-room-livecaption'") && template.includes("liveEn ? h('p', { className: 'fh-room-liveen' }"), 'Room live caption appears only from real CallView captions')
 check(template.includes('const isRoomHome = route.name === ') && template.includes('h(RoomStage, {'), 'ready home state renders RoomStage instead of the organ dashboard')
-check(template.includes("MEDIA.roomScene") && client.includes('data:image/webp;base64,'), 'generated room plate is inlined as a local webp')
+check(template.includes("MEDIA.roomScene") && client.includes('/api/fisharium/media/room-yaya.webp') && !client.includes('data:image/webp;base64,'), 'generated room plate is served by the same-origin media route')
 const roomSrc = template.slice(template.indexOf('function RoomStage(props)'), template.indexOf('function projectV2LegacySkin(result)'))
 check(['approach_01', 'withdraw_01', 'bust_idle_01', 'bust_listen_01', 'bust_speak_01', 'bust_teary_01'].every(clip => file('assets/media/pet-' + clip + '.webm') && statSync(join(root, 'assets/media/pet-' + clip + '.webm')).size > 800 * 1024), 'six normalized Room Director clips are bundled as VP9-alpha WebMs')
 check(roomSrc.includes("setRoomDirector('approach')") && roomSrc.includes("setRoomDirector('withdraw')") && roomSrc.includes("setRoomNearClip('bust_listen_01')") && roomSrc.includes("'bust_speak_01'") && roomSrc.includes("bust_teary_01"), 'Room Director reacts to real connected/listening/peer-caption signals with approach, listen, speak, teary and withdraw')
@@ -348,7 +352,7 @@ check(reg.systems.find(s => s.id === 'S1').color === '#E0584A', 'registry carrie
 check(client.includes("className: 'life-shell'") && client.includes('caption-id') && client.includes('v20HeroSub') && client.includes("t('stage.caption.mood')"), 'original-site caption markup is restored')
 check(!template.includes('stage.caption.demoBase') && dictZh['stage.caption.mood'] === '精力充沛，想东张西望', 'original replay mood caption returned')
 check(/00 Y 00 M /.test(template) && template.includes("t('stage.day'"), 'lifetime timecode uses the original Y/M/D rhythm and day counter')
-check(client.includes('data:image/png;base64,') && template.includes('MEDIA.wechatQr') && template.includes('fh-qr-img'), 'user-provided WeChat QR is bundled and rendered')
+check(client.includes('/api/fisharium/media/wechat-qr.png') && template.includes('MEDIA.wechatQr') && template.includes('fh-qr-img'), 'user-provided WeChat QR is served by the same-origin media route and rendered')
 check(dictZh['support.qrTitle'].includes('微信收款码') && /无第三方支付 SDK/.test(dictZh['support.qrBody']), 'support QR copy is the final voluntary-support wording')
 check(dictZh['settings.bgSpace'] === '默认实景底' && /原站旧回放同款房间实景/.test(dictZh['settings.bgSpaceHint']), 'settings copy matches the restored room-scene look')
 check(file('src/origin/panel-life.css') && file('src/origin/panel.css') && client.includes('holo-leaders') && client.includes('cap-svg'), 'original-site scoped CSS + cap-svg port are shipped again')
@@ -357,8 +361,8 @@ check(client.includes('FISHARIUM RENDER ERROR') && client.includes('FishariumErr
 
 ﻿/* ── 12. r3: roaming red edge-light + default mode (no-adapter preview) ── */
 check(template.includes("const [defaultMode, setDefaultMode] = useState") && template.includes("window.localStorage.getItem('fh_default_mode')") && template.includes("window.localStorage.setItem('fh_default_mode'"), 'default mode is persisted in localStorage')
-check(template.includes("const effectiveAdapterId = defaultMode ? null :") && template.includes("if (defaultMode) return { kind: 'none', text: t('source.defaultMode') }"), 'default mode stops adapter reads and marks the source chip honestly')
-check(template.includes("className: 'fh-topbtn fh-mode-btn', 'aria-pressed': defaultMode") && template.includes("onClick: () => setDefaultMode(v => !v)") && template.includes('!defaultMode && adapterList.length > 1'), 'default mode toggle is wired; adapter picker hidden while in default mode')
+check(template.includes("const effectiveAdapterId = newborn.active || defaultMode ? null :") && template.includes("if (defaultMode) return { kind: 'none', text: t('source.defaultMode') }"), 'Newborn and default mode stop adapter reads and marks the source chip honestly')
+check(template.includes("className: 'fh-topbtn fh-mode-btn', 'aria-pressed': defaultMode") && template.includes("onClick: () => setDefaultMode(v => !v)") && template.includes('!defaultMode && !sampleActive && adapterList.length > 1'), 'default mode toggle is wired; adapter picker hidden while in default mode or sample preview')
 check(dictZh['mode.default'] === '经典皮肤' && dictZh['source.defaultMode'].includes('经典皮肤') && dictEn['mode.default'] === 'Classic skin', 'classic-skin labels are bilingual')
 check(template.includes("className: 'fh-edge-light'") && template.includes('ref: edgeRef') && template.includes('ref: fhRootRef'), 'single edge-light overlay is mounted inside the root')
 check(template.includes("scope.querySelectorAll('button:not([disabled]):not(.fh-pop-scrim), [data-ov-sub]')") && template.includes('window.setInterval(step, 4200)') && template.includes('window.setTimeout(step, 1200)'), 'edge-light walks through visible interactive buttons one at a time on a slow timer')
@@ -413,14 +417,16 @@ check(styleNow.includes('@container fhroot (max-width: 1320px)') && styleNow.inc
 
 /* ── 17. r7: public preview README / metadata cleanup ── */
 const readmeNow = read('README.md')
-check(readmeNow.startsWith('# 大肥鱼状态面板（预览版）') && readmeNow.includes('## 隐私') && readmeNow.includes('## 素材与许可') && /"license":"MIT"/.test(JSON.stringify(pkg)) && readmeNow.includes('MIT License'), 'README is the clean public preview doc (privacy + MIT license sections)')
+check(readmeNow.includes('### Teach it a signal. Then dive in to watch it learn.') && readmeNow.includes('## Privacy & trust') && readmeNow.includes('## Credits & license') && /"license":"MIT"/.test(JSON.stringify(pkg)) && readmeNow.includes('MIT') && file('README.zh-CN.md') && read('README.zh-CN.md').includes('## 试玩'), 'README is the clean bilingual public landing doc (privacy + MIT sections)')
 check(!readmeNow.includes('OUTBOX') && !readmeNow.includes('team\\') && !readmeNow.includes('T-2026') && !/[A-Z]:\\/i.test(readmeNow), 'README has no team/outbox/absolute workspace paths')
-check(json('locale/zh.json').meta.title === '大肥鱼状态面板（预览版）' && json('locale/en.json').meta.title.startsWith('Fisharium'), 'plugin listing name is the requested preview display name')
+check(json('locale/zh.json').meta.title === 'Fisharium · 鱼境' && json('locale/en.json').meta.title === 'Fisharium', 'plugin listing uses the unified Fisharium identity')
 ﻿/* ── 18. T195: fisharium.call.v1 + Call MVP ── */
 const callSrc = template.slice(template.indexOf('function CallView(props)'), template.indexOf('function V02Stage(props)'))
 check(template.includes('registerCallProvider(provider)') && template.includes("provider.contract !== 'fisharium.call.v1'") && template.includes('listCallProviders()'), 'Fisharium hub exposes fisharium.call.v1 provider registration/list')
 check(template.includes('registerCallProvider: (provider) => hub.registerCallProvider(provider)') && template.includes("callContract: 'fisharium.call.v1'"), 'window.Fisharium exposes the call provider seam')
 check(template.includes('function CallView(props)') && template.includes("route.name === 'call'") && template.includes('h(CallView, {') && template.includes('className: \'fh-topbtn fh-call-open\''), 'independent Call route and topbar entry exist')
+check(template.includes("className: 'fh-topbtn fh-phone-open'") && template.includes('const openMobileAccess =') && template.includes("entry.getAttribute('aria-expanded')") && template.includes("=== '生成配对二维码'"), 'topbar phone access button opens DSH Mobile access and generates its pairing QR')
+check(dictZh['action.mobile'] === '手机访问' && dictZh['action.mobileHint'].includes('配对二维码') && dictEn['action.mobile'] === 'Phone access', 'phone access copy exists in both locales')
 check(template.includes('h(CallView, { embedded: true') && template.includes('className: \'fh-stage-call\'') && styleNow.includes('.fh-stage-call {'), 'start/speak controls are also embedded directly on the main stage')
 check(template.includes("t('call.noProvider')") && template.includes("t('call.noProviderHint')") && template.includes("disabled: !activeProvider || (phase === 'requesting')"), 'no provider is an explicit disabled state, with no fake dialing')
 check(callSrc.includes("getUserMedia({ audio: true })") && callSrc.includes('provCaps.audioIn === true') && callSrc.includes("const startCall = useCallback(async () => {"), 'microphone is requested only in the user-triggered start path')
@@ -480,7 +486,7 @@ check(dictZh['dyn.neutralTitle'] && dictZh['dyn.noTrend'] && dictZh['dyn.partsCo
 const dynSrc = template.slice(template.indexOf('function dynVal(metric)'), template.indexOf('function RoomStage(props)'))
 check(dynSrc.includes("gridClass = groupParts.length <= 2 ? 'is-wide'") && dynSrc.includes("groups.length >= 6 ? 'dyn-groups is-scroll'") && dynSrc.includes("groups.length > 1 ? h('nav'") && dynSrc.includes('groups.length > 1'), 'dynamic group navigation self-adapts (1 hidden; 2-5 few; 6-12 scroll)')
 check(dynSrc.includes('groupParts.length ?') && dynSrc.includes('dyn.empty') === false && !dynSrc.includes('locked') && !dynSrc.includes('未解锁'), 'dynamic grid renders only actual parts, no locked fill placeholders')
-check(template.includes('const dynamicState =') && template.includes('noAdapterNeutral') && template.includes('h(DynamicEmptyView') && template.includes('h(DynamicAnatomyView'), 'v2 dynamic route/default view and neutral no-adapter empty view are wired')
+check(template.includes('const dynamicState =') && template.includes('noAdapterNeutral') && template.includes('content = h(ConnectView, connectProps)') && template.includes('h(DynamicAnatomyView'), 'v2 dynamic route/default view and no-adapter adoption view are wired')
 check(dynSrc.includes('hint === \'sparkline\' && series.length') && dynSrc.includes("t('dyn.noTrend')") && dynSrc.includes('hint === \'gauge_pct\'') && dynSrc.includes("m.unit === '%'"), 'sparkline/gauge degrade honestly when direct data or percent unit is absent')
 check(dynSrc.includes('series.filter(s => s && s.target_id === partId') && dynSrc.includes('s.points.length >= 2'), 'sparkline only uses a directly targeted series with >=2 points')
 check(template.includes('projectV2LegacySkin') && template.includes("result.state.anatomy.mode !== 'legacy_15'") && template.includes('result: legacySkinResult'), 'v2 legacy_15 is the only v2 path projected into the legacy 15 skin')
@@ -499,5 +505,24 @@ check(template.includes("if (detectV2)") === false && template.includes('const i
 check(template.includes('const cameraBridge =') && template.includes('cameraBridge.subscribe(apply)') && template.includes('cameraBridge.snapshot') && template.includes('cameraBridge.start()') && template.includes('cameraBridge.stop()') && !roomSrc.includes('getUserMedia'), 'camera preview/presence is opt-in through an external provider bridge; Fisharium itself stays network-free')
 check(template.includes('cameraSenseLabel') && template.includes('const roomSeen = !!(cameraState === \'ready\' && cameraPresence.visible)') && template.includes('roomKeepNear ? \'bust\' : \'full\'') && template.includes('setRoomDirector(roomKeepNearRef.current ? \'bust\' : \'withdraw\')') && template.includes('cameraPresenceTitle'), 'camera presence drives the HUD strip and keeps her near while she can see you')
 
+/* ── 15. r6: honest first-run choice + local SAMPLE preview ── */
+const connectStartSrc = template.slice(template.indexOf('function ConnectView'), template.indexOf('/* ── 15-organ index'))
+check(connectStartSrc.includes("const [guide, setGuide] = useState(props.have ? 'have' : 'choose')") && connectStartSrc.includes("data-connect-choice': 'sample'") && connectStartSrc.includes("data-connect-choice': 'have'") && connectStartSrc.includes('onTrySample') && connectStartSrc.indexOf("data-connect-choice': 'newborn'") < connectStartSrc.indexOf("data-connect-choice': 'have'") && connectStartSrc.includes('onClick: props.onNewborn'), 'Connect leads with Newborn, retains existing fish and sample')
+check(connectStartSrc.includes("if (guide === 'choose')") && connectStartSrc.includes("onClick: () => setGuide('have')") && connectStartSrc.includes("onClick: () => setGuide('choose')") && connectStartSrc.includes('fh-connect-havebar'), 'have-a-fish detail is behind the choice and can go back to it')
+check(connectStartSrc.includes('if (sampleActive)') && connectStartSrc.includes('connect.sample.activeTitle') && connectStartSrc.includes('onExitSample'), 'active sample has its own clearly-labelled exit state')
+check(dictZh['connect.start.sampleTag'].includes('SAMPLE') && dictEn['connect.start.sampleTag'].includes('SAMPLE') && /不联网、不调模型、不申请/.test(dictZh['connect.start.sampleDesc']) && /No network, no model call/.test(dictEn['connect.start.sampleDesc']), 'sample fork is labelled honestly in both languages')
+check(template.includes('if (!settings.example && !sampleActive) return undefined') && template.includes('const samplePreviewId = sampleActive && adapterList.some') && template.includes("? 'fisharium.example.preview' : null"), 'sample reuses the local built-in fixture without enabling example settings')
+check(template.includes('samplePrevRef.current = { defaultMode }') && template.includes('if (prev) setDefaultMode(prev.defaultMode)') && template.includes('setSampleActive(true)') && template.includes('setSampleActive(false)'), 'sample preview preserves and restores the pre-existing default-mode choice')
+check(template.includes("sampleActive, onTrySample: startSample, onExitSample: exitSample") && template.includes("className: 'fh-topbtn fh-sample-exit'") && template.includes('const startSample = useCallback') && template.includes('const exitSample = useCallback'), 'sample entry/exit callbacks reach the connect page and top bar')
+check(template.includes("t('connect.start.sampleDesc')") && template.includes("t('connect.start.haveDesc')") && template.includes("t('connect.sample.activeBody')"), 'first-run copy is dictionary-driven')
+check(styleNow.includes('.fh-root .fh-connect-start {') && styleNow.includes('.fh-connect-start-grid {') && styleNow.includes('.fh-connect-start-card') && styleNow.includes('@media (max-width: 760px)'), 'first-run fork has its own responsive styles')
+
+const newbornCore = read('src/newborn.js')
+check(!/Math\.random|Date\.now|React|document\.|window\.|fetch\(|WebSocket/.test(newbornCore), 'local Newborn core only uses injected time and storage')
+check(newbornCore.includes('fisharium.newborn.v1') && !newbornCore.includes('fisharium.settings.v1'), 'Newborn has a private storage key')
+check(read('src/newborn-room.js').includes('h(Pelagic,') && read('src/pelagic.js').includes('newbornReading('), 'Newborn drives Pelagic overview readings')
+check(file('demo/index.html') && !/https?:/.test(read('demo/index.html')), 'static host loads only relative local assets')
+check(file('demo/vendor/react.production.min.js') && file('demo/vendor/react-dom.production.min.js'), 'React is vendored for offline use')
+check(!file('demo/wechat-qr.png') && !read('demo/client.js').includes('wechat-qr.png'), 'static build excludes support QR')
 console.log(`\n${passed} checks passed, ${failures.length} failed`)
 if (failures.length) { process.exit(1) }

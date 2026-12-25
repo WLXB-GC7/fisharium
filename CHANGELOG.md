@@ -1,5 +1,36 @@
 # 更新记录 / Changelog
 
+## 0.29.0 — 2026-12-25 · 潮窗 / Tidal Window
+
+- **新的默认视觉**：Newborn 与已接入的 Room 共用一扇「潮窗」——深海光束、缓慢水体、浮尘、声呐刻度与轻敲水纹。旧卧室参考图 HUD 不再抢占默认主页；桌面版菜单保留「旧版观测界面」，经典皮肤与详细数据仍可从菜单/回退进入（窄屏 + dynamic v2 不显示旧界面切回）。
+- **可交互的水**：点击水域或轻敲钮可输入；脉冲从落点收向鱼，询问时环变琥珀，规则允许时才回敲；指针有轻微视差；隐藏页暂停、DPR 上限 1.5、减动/暂停保留静态声呐。零新媒体、零新增依赖、零外网。
+- **Connected Room**：原蓝发大肥鱼视频成为主角（桌面约屏高 58%），默认只显示来源与 3 个真实读数；`DIVE` 进入原 ABYSS，菜单保留设置/接入/手机访问/支持/经典皮肤/旧版遥测。CALL/字幕/相机仍按原有可选 provider 运行，不造假。
+- **Newborn 规则不变**：两下→问→确认→记忆 #01、再两下靠近/三下迟疑、删除后重问、七系统与 DIVE 全保留；只换视觉和布局。
+- 文档 hero 与截图更新（`docs/preview-tidal-029.webp`、`preview-room-029.webp`、`preview-abyss-029.webp`）；`docs/DETAIL*.md` 同步 Tidal Window 说法。
+
+验证：`node tools/test.mjs` — 968 / 0；`test-pelagic` — 23 / 6 / 7；`test-newborn` 通过；`tools/test-newborn-browser.py` 四组通过（21 张验收截图）。
+
+## 0.28.0 — 2026-12-25 · Newborn / 新生鱼
+
+### 新增 / Added
+
+- **Newborn（白板鱼）**：第一屏就能领养的一条完整七系统新生鱼；本地、确定性、无模型、无联网。轻敲两下 → 确认 → 写入记忆 `#01 两下 = 靠近`；再两下靠近、三下迟疑；DIVE 查看七系统读数、删除记忆会重新提问、刷新仍保留。引擎在 `src/newborn.js`，状态只投影到 v1.2 白名单的七个主器官，不改协议。
+- **独立静态 demo**：`demo/` 复用同一份 `client.js` / Newborn / ABYSS，免 DSH 安装；加载后断网可玩，`?lang=en` 有英文。`.github/workflows/pages.yml` 可手动发布（需仓库启用 Pages GitHub Actions）。
+- **英文门面**：`README.md` 英文重写，`README.zh-CN.md` 中文版；新 hero、Room/ABYSS 预览；旧完整说明归档在 `docs/archive/README-0.27.zh.md`。
+- 上一轮已验的体验改动一并进入 0.28：接入页首次 fork（新生鱼 / 已有鱼 / 静态 SAMPLE）、Room 灰→蓝入场、ABYSS 全指标与覆盖率条。
+
+### 验证 / Verified
+
+- `node tools/test.mjs` — 966 / 0
+- `node tools/test-pelagic.mjs` — 23 navigation / 6 detail / 7 Room entry
+- `node tools/test-newborn.mjs` — timing / recognition / fatigue / storage / idempotence / 14 bilingual projections
+- `python -B tools/test-newborn-browser.py <screens>` — 完整 Chromium 页面：静态中文、主端、禁读存储、英文写入失败、断网 DIVE、窄屏与 reduced-motion 通过
+
+### 还未做 / Not yet
+
+- 视频/绿幕素材重做、手机远程/隧道、完整聊天/语音模型集成都未在本版（可选 CallProvider 接缝保留）。
+- 白板鱼不是 LLM，不辨认身份、不自由聊天；它只学一个本地暗号并把规则状态如实投影。
+
 ## 0.27.0 — 2026-12-25
 
 ### 新增 / Added
