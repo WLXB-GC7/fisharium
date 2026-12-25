@@ -1,6 +1,6 @@
 <div align="center">
 
-# Fisharium
+# dsh-fisharium
 
 ### Teach it a signal. Then dive in to watch it learn.
 
@@ -16,14 +16,14 @@ Start with a newborn that learns its very first signal — or connect a companio
 
 </div>
 
-![Fisharium's Tidal Window: a newborn fish and a connected companion share the same beam of light](docs/preview-tidal-029.webp)
+![dsh-fisharium's Seven-Bus Backplane: a newborn fish and a connected companion share the same precision machine](docs/preview-backplane-030.webp)
 
 > **Most AI companions show you what they say. Fisharium shows you what is going on inside.**
 
-Fisharium is a DeepSeek Harness plugin that turns an AI companion's state into two linked places:
+**dsh-fisharium** is a DeepSeek Harness plugin that turns an AI companion's state into two linked places:
 
 - **Newborn — a deliberate starting point.** A tiny, complete seven-system fish with no memories yet. It does not pretend to be a general chatbot. It can learn one thing from you, show exactly what changed, and be picked up again when you come back.
-- **Tidal Window + ABYSS — the observatory.** One deep-sea glass window holds two stages of a digital life: the newborn you teach, and the companion you connect. Press `DIVE` and the same state opens as a seven-system star map.
+- **Seven-Bus Backplane + ABYSS — the observatory.** One precision machine built for DSH holds two stages of a digital life: the newborn you teach, and the companion you connect. Seven numbered signal buses fold into an octagonal telemetry well; every tap sends an amber pulse down the input line to the living core. Press `DIVE` and the same state opens as a seven-system star map.
 
 Your real fish is not touched: it feeds Fisharium through a **read-only state adapter**. No adapter means no invented numbers.
 
@@ -55,7 +55,7 @@ It runs offline after load. React and the few demo media files are local; no ext
 
 The newborn is a **local, deterministic rule simulation**, not an LLM and not a claim of consciousness. It says so on screen: `本地规则模拟 · 无模型 · 无联网` / *local rule simulation · no model · no network*.
 
-The demo also has a separate **Explore the sample Room** toggle for a connected Tidal Window on a sample state. Labels always say `SAMPLE` or `DEMO`; a sample never pretends to be your real companion.
+The demo also has a separate **Explore the sample Room** toggle for a connected Backplane on a sample state. Labels always say `SAMPLE` or `DEMO`; a sample never pretends to be your real companion.
 
 ---
 
@@ -67,8 +67,8 @@ No infinite prompt box, no artificial "I missed you" notifications. Fisharium sh
 ### A newborn you can actually use
 Most dashboards stay empty until you install something. The **Newborn** is a complete, small system that lives in the browser. You get your first real result in fifteen seconds: *a signal → a memory → a recognisable behaviour*. It grows from a few honest rules instead of a random chart.
 
-### A home, not a dashboard
-The default screen is a **Tidal Window** — you and the fish separated by glass, with one beam of light, slow water, drifting particles and sonar rings that answer your taps. It is made to be watched while idle and to answer interaction without turning into a control panel. On desktop, the dense telemetry HUD still exists, one menu click away, for the people who want every reading.
+### A machine that feels alive
+The default screen is the **Seven-Bus Backplane** — a DSH-specific precision instrument, not a picture of an aquarium. Carbon plate, fine calibration grid, seven numbered buses converging on an octagonal telemetry well, machined clamps, engraved scales, and an amber pulse that travels all the way to the fish when you tap. A small probe follows your pointer; signal packets and a scanning plane keep the machine visibly working without flooding the screen with decoration. It reads as engineered light and real state. On desktop, the dense telemetry HUD still exists, one menu click away, for the people who want every reading.
 
 ### One open state contract
 Any companion can use the same observatory. A tiny adapter hands Fisharium a validated, snapshot-shaped state; no custom UI is required. There are contract versions for the original 15-organ model, a dynamic anatomy for arbitrary fish, and history series for real trends.
@@ -104,7 +104,7 @@ Within those systems, ABYSS has **37 subsystems** and a canonical set of **15 or
 ## What you can actually do
 
 - **Newborn**: teach the first signal, inspect the memory, delete it, see recognition change from hesitation to approach.
-- **Tidal Window**: the default home for a connected companion — the large character, live water and light, three real readings and a small menu. On desktop, the old detailed HUD is still reachable inside the menu.
+- **Seven-Bus Backplane**: the default home for a connected companion — the large character inside an octagonal telemetry well, seven enabled display channels, live probes and a scanning plane, three real readings and a small menu. On desktop, the old detailed HUD is still reachable inside the menu.
 - **ABYSS**: seven system cores, 37 subsystem views, current readings, coverage, real history lines only when the adapter supplies them.
 - **Connect your fish**: an in-product guide that produces a read-only adapter prompt for your own setup.
 - **Call seam (optional)**: a CallProvider interface for text/voice; voice output, push-to-talk and camera presence are separate optional bridges, not part of the main package's zero-network core.
@@ -112,19 +112,19 @@ Within those systems, ABYSS has **37 subsystems** and a canonical set of **15 or
 
 Screens:
 
-| Tidal Window · Connected | ABYSS |
+| Seven-Bus Backplane · Connected | ABYSS |
 |---|---|
-| ![Tidal Window with the blue-haired fish under the light](docs/preview-room-029.webp) | ![ABYSS seven-system star map](docs/preview-abyss-029.webp) |
+| ![Backplane telemetry well with the blue-haired fish](docs/preview-room-030.webp) | ![ABYSS seven-system star map](docs/preview-abyss-030.webp) |
 
 ---
 
 ## Install in DeepSeek Harness
 
-Requirements: DeepSeek Harness `0.3.0-rc.4` or newer. Fisharium is a DSH plugin bundle.
+Requirements: DeepSeek Harness `0.3.0-rc.4` or newer. `dsh-fisharium` is a DSH plugin bundle.
 
 1. Download this repository as a ZIP (or clone it).
 2. In DSH open **Plugins → Add plugin → choose this directory** (or use the plugin manager's `install_bundle` target with the absolute path).
-3. Enable **Fisharium**; a **鱼境** entry appears in the sidebar.
+3. Enable **dsh-fisharium**; a **鱼境** entry appears in the sidebar.
 
 The built `client.js` is already included. To change source files later:
 
@@ -142,7 +142,7 @@ Details and older material live in [docs/archive/README-0.27.zh.md](docs/archive
 
 ## Bring your own fish
 
-Fisharium works with **any** companion that can produce a state snapshot. Register a read-only adapter from a DSH client plugin:
+dsh-fisharium works with **any** companion that can produce a state snapshot. Register a read-only adapter from a DSH client plugin:
 
 ```js
 const unregister = window.Fisharium.registerAdapter({

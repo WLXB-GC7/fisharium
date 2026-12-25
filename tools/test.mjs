@@ -21,7 +21,7 @@ function file(path) { return existsSync(join(root, path)) }
 
 /* ── 1. manifest & resources ─────────────────────────────────────── */
 const pkg = json('package.json')
-check(pkg.name === '@local/fisharium', 'package name is @local/fisharium')
+check(pkg.name === 'dsh-fisharium', 'package name is dsh-fisharium')
 check(pkg.type === 'module' && pkg.private === true, 'package is private ESM')
 check(pkg.exports['.'] === './index.js' && pkg.exports['./client'] === './client.js', 'exports . and ./client')
 check(pkg.exports['./locale/*.json'] === './locale/*.json' && pkg.exports['./icon'] === './icon.svg', 'exports locale and icon')
@@ -33,7 +33,7 @@ for (const f of ['index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'local
   check(file(f) && statSync(join(root, f)).size > 0, 'required file exists and is non-empty: ' + f)
 }
 const patch = read('cordis.patch.yml')
-check(/- insert:/.test(patch) && /id: fisharium\b/.test(patch) && /name: '@local\/fisharium'/.test(patch), 'cordis.patch.yml inserts id fisharium')
+check(/- insert:/.test(patch) && /id: fisharium\b/.test(patch) && /name: 'dsh-fisharium'/.test(patch), 'cordis.patch.yml inserts id fisharium')
 const hostSrc = read('index.js')
 check(/export const inject = \['webServer'\]/.test(hostSrc) && /export function apply\(ctx\)/.test(hostSrc), 'Host index.js injects webServer for the read-only media route')
 check(hostSrc.includes("MEDIA_ROUTE = '/api/fisharium/media'") && hostSrc.includes('createReadStream') && !/\bprocess\.|\bfetch\s*\(|child_process|\bnet\.|\bhttp\./.test(hostSrc.replace(/\/\*[\s\S]*?\*\//g, '')), 'Host half only serves package media (no state, network or child process)')
@@ -46,7 +46,7 @@ for (const lang of ['en', 'zh']) {
   check(typeof loc.meta.description === 'string' && loc.meta.description.length > 60, `${lang} meta.description is substantive`)
   check(typeof loc.meta.detail === 'string' && file(loc.meta.detail), `${lang} meta.detail resolves to an existing document`)
   const detail = read(loc.meta.detail).trim().split(/\r?\n/)
-  check(detail.length > 4 && /^!\[[^\]]+\]\(preview-tidal-029\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current Tidal Window preview and explains optional bridges`)
+check(detail.length > 4 && /^!\[[^\]]+\]\(preview-backplane-030\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current Backplane preview and explains optional bridges`)
 }
 const enDesc = json('locale/en.json').meta.description
 check(/read-only state adapter/i.test(enDesc) && /prefers-reduced-motion/.test(enDesc) && /no network requests/i.test(enDesc), 'description states adapter seam, motion behaviour and the zero-network promise')
@@ -144,7 +144,7 @@ check(validateFishariumState(liveKind, known, knownSubs).ok, 'source.kind live i
 /* ── 6. client.js static checks ───────────────────────────────────── */
 const client = read('client.js')
 check(client.startsWith('window.__ModuleLoader__.load({'), 'client.js registers through window.__ModuleLoader__.load')
-check(/id:\s*'@local\/fisharium'/.test(client), 'module loader id equals package name')
+check(/id:\s*'dsh-fisharium'/.test(client), 'module loader id equals package name')
 check(!/__[A-Z]+__/.test(client.replace(/__ModuleLoader__/g, '')), 'no unreplaced template token in client.js')
 check(client.includes("ctx.slots.inject('sidebar.panellist'") && client.includes("name: 'sidebar.panellist'") && client.includes("id: 'fisharium'"), 'registers sidebar.panellist id fisharium')
 check(client.includes("ctx.slots.inject('main'") && client.includes("name: 'main', key: 'fisharium'"), 'registers main keyed slot fisharium')
@@ -203,7 +203,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.29.0', 'package version bumped to 0.29.0 for the Tidal Window release');
+check(pkg.version === '0.30.0', 'package version bumped to 0.30.0 for the Seven-Bus Backplane release');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))
@@ -419,7 +419,7 @@ check(styleNow.includes('@container fhroot (max-width: 1320px)') && styleNow.inc
 const readmeNow = read('README.md')
 check(readmeNow.includes('### Teach it a signal. Then dive in to watch it learn.') && readmeNow.includes('## Privacy & trust') && readmeNow.includes('## Credits & license') && /"license":"MIT"/.test(JSON.stringify(pkg)) && readmeNow.includes('MIT') && file('README.zh-CN.md') && read('README.zh-CN.md').includes('## 试玩'), 'README is the clean bilingual public landing doc (privacy + MIT sections)')
 check(!readmeNow.includes('OUTBOX') && !readmeNow.includes('team\\') && !readmeNow.includes('T-2026') && !/[A-Z]:\\/i.test(readmeNow), 'README has no team/outbox/absolute workspace paths')
-check(json('locale/zh.json').meta.title === 'Fisharium · 鱼境' && json('locale/en.json').meta.title === 'Fisharium', 'plugin listing uses the unified Fisharium identity')
+check(json('locale/zh.json').meta.title === 'dsh-fisharium · 鱼境' && json('locale/en.json').meta.title === 'dsh-fisharium', 'plugin listing uses the dsh-fisharium identity')
 ﻿/* ── 18. T195: fisharium.call.v1 + Call MVP ── */
 const callSrc = template.slice(template.indexOf('function CallView(props)'), template.indexOf('function V02Stage(props)'))
 check(template.includes('registerCallProvider(provider)') && template.includes("provider.contract !== 'fisharium.call.v1'") && template.includes('listCallProviders()'), 'Fisharium hub exposes fisharium.call.v1 provider registration/list')

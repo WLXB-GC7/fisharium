@@ -92,15 +92,22 @@ def check(browser, url, plugin=False, denied=False, english=False):
             page.set_viewport_size(dict(width=1440, height=900))
             page.wait_for_timeout(250)
             shot('start')
+    assert page.locator('.bp-board canvas').count() == 2
+    assert page.locator('.bp-meter i[data-lit=true]').count() == 0
+    assert page.locator('.bp-board canvas').first.evaluate('(c) => c.width <= Math.ceil(c.clientWidth * 1.5)')
     page.keyboard.press('Space')
+    assert page.locator('.bp-meter i[data-lit=true]').count() == 1
     page.keyboard.press('Enter')
     page.wait_for_selector('.nb-confirm')
+    assert page.locator('.bp-meter i[data-lit=true]').count() == 2
     if not plugin and not english:
         shot('ask')
     page.keyboard.press('Tab')
     page.keyboard.press('Enter')
     page.wait_for_selector('[data-response=learned]')
     if not plugin and not english:
+        page.wait_for_timeout(450)
+        assert '#01' in page.locator('.bp-meter b').inner_text()
         shot('learned')
     burst(2, 'hit')
     page.wait_for_timeout(650)
@@ -139,6 +146,8 @@ def check(browser, url, plugin=False, denied=False, english=False):
         assert page.locator('.tw-readings strong').all_text_contents() == ['3条', '5个', '72%']
         assert not page.locator('.fh-room-bg').count()
         assert page.evaluate("document.querySelector('.fh-room-vid.is-on').paused")
+        assert page.locator('.bp-meter i[data-lit=true]').count() == 7
+        page.wait_for_timeout(650)
         shot('connected-reduced')
         page.emulate_media(reduced_motion='no-preference')
         if page.evaluate("document.querySelector('.fh-room-vid.is-on').paused"):
@@ -148,7 +157,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
             page.set_viewport_size(dict(width=width, height=height))
             page.wait_for_timeout(300)
             shot('connected-' + str(width))
-        assert page.locator('.tw-water').get_attribute('aria-hidden') == 'true'
+        assert page.locator('.bp-board').get_attribute('aria-hidden') == 'true'
         page.locator('.tw-menu summary').press('Enter')
         page.wait_for_selector('.tw-menu[open] .fh-connect-open')
         shot('menu')
@@ -205,8 +214,10 @@ def check(browser, url, plugin=False, denied=False, english=False):
         burst(2, 'echo')
         page.locator('.nb-memory button').click()
         page.wait_for_selector('[data-response=forgot]')
+        assert page.locator('.bp-meter i[data-lit=true]').count() == 0
         page.reload()
-        burst(2, 'ask')
+        page.locator('.nb-socket').click(click_count=2, delay=45)
+        page.wait_for_selector('[data-response=ask]')
     assert not errors, errors
     assert responses and all(code == 200 and path.startswith(url) for code, path in responses), responses
     print('Passed', {'plugin': plugin, 'denied': denied, 'english': english}, len(responses), 'HTTP 200, no errors')

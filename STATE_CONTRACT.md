@@ -153,7 +153,7 @@ v1.1 完全向后兼容 v1：只增加可选字段（`lifetime`、`fish.*` 时�
 
 ### 2.1.3 外部非内置适配器
 
-- 独立示例 bundle：`@local/fisharium-adapter-xiaocheng@0.1.0`（单独分发/安装）。它没有内置进 `@local/fisharium`，也没有接到设置里的示例开关；必须单独安装/启用后，由它在浏览器里 `window.Fisharium.registerAdapter({id:'external.xiaocheng', capability:'fisharium.state.v1.2', ...})` 注册。
+- 独立示例 bundle：`@local/fisharium-adapter-xiaocheng@0.1.0`（单独分发/安装）。它没有内置进 `dsh-fisharium`，也没有接到设置里的示例开关；必须单独安装/启用后，由它在浏览器里 `window.Fisharium.registerAdapter({id:'external.xiaocheng', capability:'fisharium.state.v1.2', ...})` 注册。
 - 它使用自己合成的“小澄”鱼状态（5/15 器官、4+3 条 overview 缺槽、3 bars、5 rows、3 条 history series、21 天 lifetime），`source.kind:"demo"` / label 写明“合成样本 · 非实时”。能走通只证明**这条映射/注册路径**；不能据此承诺“自动适配任何鱼”。
 - hub contract 升为 `fisharium.adapter.v3`（只放宽 capability 到 v1/v1.1/v1.2；`registerAdapter` 形状不变）。卸载外部插件后其 `ctx.effect` cleanup 注销 adapter；所有器官恢复 `locked`，主舞台回到显式标注的 DEMO 预览（所有数字显示 `？`，不再编造示意数字）。
 
@@ -246,4 +246,4 @@ v1.1 完全向后兼容 v1：只增加可选字段（`lifetime`、`fish.*` 时�
 - 没有 adapter（且未手动开经典皮肤）新显示中性空态。
 
 ### 举例
-`fixtures/example.state.v2.json`（3 groups / 5 parts / 1 direct history，合成苍鹭）；`fixtures/example.state.v2.legacy15.json` 用于旧皮肤验证；完整字段样例见 `src/validator.js`。外部 demo adapter 通过独立 bundle `@local/fisharium-adapter-v2-demo` 走 `window.Fisharium.registerAdapter` 注册；它不是内置示例开关，不在 @local/fisharium 包里。
+`fixtures/example.state.v2.json`（3 groups / 5 parts / 1 direct history，合成苍鹭）；`fixtures/example.state.v2.legacy15.json` 用于旧皮肤验证；完整字段样例见 `src/validator.js`。外部 demo adapter 通过独立 bundle `@local/fisharium-adapter-v2-demo` 走 `window.Fisharium.registerAdapter` 注册；它不是内置示例开关，不在 dsh-fisharium 包里。

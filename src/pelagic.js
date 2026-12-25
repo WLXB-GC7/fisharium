@@ -167,7 +167,7 @@ function Pelagic({ result, blocked, reduced, newbornT, tidal }) {
       className: 'fh-pelagic',
       'aria-label': '浮沉：数字选择，左右切换，Tab 移动焦点，Enter 确认，Esc 返回，M 减弱动态',
     }),
-    tidal ? h('button', { className: 'tw-surface', onClick: () => engine.current.close() }, '返回潮窗') : null,
+    tidal ? h('button', { className: 'tw-surface', onClick: () => engine.current.close() }, '返回背板') : null,
     newbornT ? h('div', { className: 'nb-surface' },
       h('button', { onClick: () => engine.current.close() }, newbornT('nb.surface')),
       h('ol', null, result.state.organs.map((o, i) => h('li', { key: o.id },

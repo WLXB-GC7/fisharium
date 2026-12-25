@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/fisharium',
+  id: 'dsh-fisharium',
   factory(require) {
     'use strict'
     const React = require('react')
@@ -880,11 +880,11 @@ window.__ModuleLoader__.load({
 
 这一轮只接状态：不要顺带安装、启用或调用麦克风、语音、摄像头或外置桥；那些要走另外的 provider，由我明确要求后再做。
 
-1. 在当前 DSH 已安装插件里找 @local/fisharium 与任何 fisharium-adapter 插件。列出 adapter 的 id、label、capability；如果已有能用的适配器，安装/启用它，打开「鱼境」，关掉顶栏「经典皮肤」，确认来源 chip 不是“经典皮肤 / 示例”，并告诉我它读的是什么来源。
-2. 如果没有可用适配器：参考已安装的外部适配器插件（例如 fisharium-adapter-xiaocheng）的最小 bundle 形状，新建一个独立的 DSH client 插件；不要改 @local/fisharium 源码。在 apply(ctx) 里等 window.Fisharium 出现后调用：
+1. 在当前 DSH 已安装插件里找 dsh-fisharium 与任何 fisharium-adapter 插件。列出 adapter 的 id、label、capability；如果已有能用的适配器，安装/启用它，打开「鱼境」，关掉顶栏「经典皮肤」，确认来源 chip 不是“经典皮肤 / 示例”，并告诉我它读的是什么来源。
+2. 如果没有可用适配器：参考已安装的外部适配器插件（例如 fisharium-adapter-xiaocheng）的最小 bundle 形状，新建一个独立的 DSH client 插件；不要改 dsh-fisharium 源码。在 apply(ctx) 里等 window.Fisharium 出现后调用：
    window.Fisharium.registerAdapter({ id: 'external.<唯一名>', label: '<来源> · 只读', capability: 'fisharium.state.v1.2', read: async () => state })
    并用 ctx.effect cleanup 调返回值里的 unregister；不要留 interval。
-3. 契约以本机 @local/fisharium 的 STATE_CONTRACT.md 和 fixtures/example.state.v1.2.json 为准：只用 15 个规范器官 id、37 个规范小系统 id；缺失器官标 locked；不写 custom_organs、原始文本、HTML、URL 或 color。source.kind 按真实来源填（live/fixture/demo/replay）；没有数据就留空或 locked，不要编。
+3. 契约以本机 dsh-fisharium 的 STATE_CONTRACT.md 和 fixtures/example.state.v1.2.json 为准：只用 15 个规范器官 id、37 个规范小系统 id；缺失器官标 locked；不写 custom_organs、原始文本、HTML、URL 或 color。source.kind 按真实来源填（live/fixture/demo/replay）；没有数据就留空或 locked，不要编。
 4. 完成后 node --check 并启用插件；回到鱼境（经典皮肤关）验收：来源 chip 是你的 label；缺失器官显示「未适配」或「？」。最后告诉我 adapter id、插件路径、启用/停用方式，以及哪些器官没有数据。
 
 若我暂时没有自己的鱼，先不要做假 adapter；改成告诉我怎么先用「经典皮肤」看界面。`,
@@ -893,10 +893,10 @@ window.__ModuleLoader__.load({
 我的鱼状态文件（把下一行换成真实绝对路径；不知道就先问我，不要扫描硬盘）：
 D:\\path\\to\\fish-state.json
 
-请新建一个独立 DSH adapter 插件，不要改 @local/fisharium 本体。
+请新建一个独立 DSH adapter 插件，不要改 dsh-fisharium 本体。
 
 这一轮只接状态：不要顺带安装、启用或调用麦克风、语音、摄像头或外置桥；那些要走另外的 provider，由我明确要求后再做。
-- 以本机已安装 @local/fisharium 的 STATE_CONTRACT.md 和 fixtures/example.state.v1.2.json 为契约，capability 用 fisharium.state.v1.2。
+- 以本机已安装 dsh-fisharium 的 STATE_CONTRACT.md 和 fixtures/example.state.v1.2.json 为契约，capability 用 fisharium.state.v1.2。
 - 通过 window.Fisharium.registerAdapter({ id, label, capability, read }) 注册；用 ctx.effect 清理 unregister 和定时器。读文件若要用 Host 侧能力，请用只读方式，并把结果交给 client adapter，不要上传外网。
 - 只读取这个文件，不修改它；source.kind 用 fixture / replay（除非它确实是实时源）；label 里不要放路径、token 或原文。若 JSON 不是 v1.2 形状，先列出字段映射给我确认，再做转换；缺失的器官写 locked，绝不编数据。
 - 启用后回到「鱼境」关掉「经典皮肤」，确认来源 chip、有数据的器官、未适配和「？」空槽；文件更新后重新打开能读新快照。完成后报告 adapter id、文件路径、启停方法和没提供的器官。`,
@@ -907,11 +907,11 @@ D:\\path\\to\\fish-state.json
 - 读取方式：<GET / SSE / MQTT / 其它>
 - 鉴权：<从环境变量或凭据库读取；不要写进源码，不要在对话或日志里显示 token>
 
-请新建一个独立 DSH adapter 插件，不要改 @local/fisharium 本体：
+请新建一个独立 DSH adapter 插件，不要改 dsh-fisharium 本体：
 
 这一轮只接状态：不要顺带安装、启用或调用麦克风、语音、摄像头或外置桥；那些要走另外的 provider，由我明确要求后再做。
 
-- 先用只读请求探测；不要发送写操作、控制指令或删除请求。先跟我确认字段映射，再映射成 FishariumState v1.2（以本机 @local/fisharium 的 STATE_CONTRACT.md 为准）。
+- 先用只读请求探测；不要发送写操作、控制指令或删除请求。先跟我确认字段映射，再映射成 FishariumState v1.2（以本机 dsh-fisharium 的 STATE_CONTRACT.md 为准）。
 - 通过 window.Fisharium.registerAdapter({ id:'external.<唯一名>', label:'<服务名> · 只读', capability:'fisharium.state.v1.2', read: async () => state }) 注册；用 ctx.effect 清理 unregister、abort 和定时器。
 - 缺失的器官写 locked；缺字段不要编。source.kind 必须是真实来源（实时才写 live，否则 fixture/replay/demo）；label 和错误信息不含密钥、完整 URL 或原始响应。失败时让 Fisharium 显示读取失败，不要回退成旧 DEMO 数字。
 - 完成后 node --check 并启用；回到鱼境关掉「经典皮肤」，确认来源 chip、读到的真值和未适配槽位。报告 adapter id、调用地址（脱敏）、启停和轮询方式。`,
@@ -2069,12 +2069,12 @@ D:\\path\\to\\fish-state.json
     }
 
     function RoomStage(props) {
-      const tidal = !props.reference
+      const backplane = !props.reference
       const { t, isZh, motionActive, motionOn, prefersReduced, onToggleMotion, headingRef, result, lifetime, callProviders, onOpenConnect } = props
       const cameraBridge = (Array.isArray(callProviders) ? callProviders : []).map(p => p && p.camera).find(c => c && typeof c.subscribe === 'function' && typeof c.start === 'function' && typeof c.stop === 'function') || null
       const rootRef = useRef(null)
-      React.useLayoutEffect(() => tidal ? undefined : roomEntry(rootRef.current, motionActive && !props.obstructed),
-        [tidal, motionActive, props.obstructed])
+      React.useLayoutEffect(() => backplane ? undefined : roomEntry(rootRef.current, motionActive && !props.obstructed),
+        [backplane, motionActive, props.obstructed])
       const [roomScale, setRoomScale] = useState({ x: 1, y: 1 })
       const [now, setNow] = useState(() => Date.now())
       const [cameraState, setCameraState] = useState('idle')
@@ -2095,7 +2095,7 @@ D:\\path\\to\\fish-state.json
       useEffect(() => {
         const el = rootRef.current
         if (!el) return undefined
-        if (tidal) return
+        if (backplane) return
         const fit = () => {
           const rect = el.getBoundingClientRect()
           if (rect.width > 0 && rect.height > 0) {
@@ -2111,7 +2111,7 @@ D:\\path\\to\\fish-state.json
         }
         window.addEventListener('resize', fit)
         return () => window.removeEventListener('resize', fit)
-      }, [tidal])
+      }, [backplane])
       const liveOn = !!(liveSubtitle && liveSubtitle.active)
       const livePeer = !!(liveOn && liveSubtitle.role === 'peer')
       const liveText = livePeer ? (liveSubtitle.text || '') : ''
@@ -2232,10 +2232,10 @@ D:\\path\\to\\fish-state.json
       const state = result && result.state ? result.state : null
       const fish = state && state.fish ? state.fish : null
       useEffect(() => {
-        if (tidal) return
+        if (backplane) return
         const id = window.setInterval(() => setNow(Date.now()), 1000)
         return () => window.clearInterval(id)
-      }, [tidal])
+      }, [backplane])
       useEffect(() => {
         if (!cameraBridge) {
           setCameraState('unavailable')
@@ -2359,19 +2359,21 @@ D:\\path\\to\\fish-state.json
           ? (roomTake % 2 ? 'fh-room-withdraw-b' : 'fh-room-withdraw')
           : 'none'
       const readings = [...strip, ...kpis, ...bars, ...rows].filter(Boolean).slice(0, 3)
-      return h('section', { className: 'fh-room-stage fh-room-reference' + (tidal ? ' tidal tw-room' : '') + (callOpen ? ' is-callopen' : ''), ref: rootRef, 'aria-label': t('room.aria') },
-        h(Pelagic, { result, tidal, bridge:cameraBridge, ready:cameraState==='ready', blocked:callOpen||liveOn||props.obstructed, reduced:prefersReduced||!motionOn }),
-        tidal ? h(React.Fragment, null,
-          h(TidalWindow, { active: motionActive }),
-          h('div', { className: 'tw-readings' }, readings.length ? readings.map((item, i) =>
-            h('div', { key: i }, h('span', null, isZh && item.label || upperKey(item)), h('strong', null, plainValue(item))))
-            : h('span', null, isZh ? '读数未适配' : 'No mapped readings')),
+      return h('section', { className: 'fh-room-stage fh-room-reference' + (backplane ? ' backplane tw-room' : '') + (callOpen ? ' is-callopen' : ''), ref: rootRef, 'aria-label': t('room.aria') },
+        h(Pelagic, { result, tidal: backplane, bridge:cameraBridge, ready:cameraState==='ready', blocked:callOpen||liveOn||props.obstructed, reduced:prefersReduced||!motionOn }),
+        backplane ? h(React.Fragment, null,
+          h(Backplane, { active: motionActive }),
+          h('div', { className: 'tw-readings' }, [0, 1, 2].map(i => {
+            const item = readings[i], value = plainValue(item)
+            return h('div', { key: i }, h('span', null, item ? (isZh && item.label || upperKey(item)) : 'CH 0' + (i+1)),
+              h('strong', null, value === '？' || !value ? (isZh ? '未适配' : 'Unmapped') : value))
+          })),
           h(MotionSwitch, { t, reduced: prefersReduced, motionOn, toggle: onToggleMotion })
         ) : h('img', { className: 'fh-room-bg', src: MEDIA.roomScene, alt: '', draggable: false }),
-        !tidal && h('div', { className: 'fh-room-shade', 'aria-hidden': 'true' }),
+        !backplane && h('div', { className: 'fh-room-shade', 'aria-hidden': 'true' }),
         h('h1', { className: 'fh-sr', tabIndex: -1, ref: headingRef }, fish && fish.name ? fish.name : 'Fisharium'),
         h('div', { className: 'fh-ref-canvas', style: { '--fh-ref-sx': String(roomScale.x), '--fh-ref-sy': String(roomScale.y) } },
-          !tidal && h('div', { className: 'fh-ref-top' },
+          !backplane && h('div', { className: 'fh-ref-top' },
             h('span', { className: 'fh-ref-logo', 'aria-hidden': 'true' }),
             h('div', { className: 'fh-ref-top-a' },
               h('i', { className: 'fh-ref-code', 'aria-hidden': 'true' }),
@@ -2387,7 +2389,7 @@ D:\\path\\to\\fish-state.json
               h('i', { className: 'fh-ref-code', 'aria-hidden': 'true' })
             )
           ),
-          !tidal && h('aside', { className: 'fh-ref-left' },
+          !backplane && h('aside', { className: 'fh-ref-left' },
             leftSections.map(section => h('section', { key: section.title, className: 'fh-ref-block' },
               h('h2', null, section.title),
               section.rows.map((row, i) => h('div', { key: i, className: 'fh-ref-row' },
@@ -2397,7 +2399,7 @@ D:\\path\\to\\fish-state.json
             ))
           ),
           h('aside', { className: 'fh-ref-right' },
-            (!tidal || cameraBridge) && h('div', { className: 'fh-ref-camera' + (cameraState === 'ready' ? ' is-live' : '') + (cameraState === 'ready' && cameraPresence.visible ? ' has-you' : ''), 'aria-label': 'FRONT CAMERA', 'data-state': cameraState, 'data-presence': cameraState === 'ready' ? (cameraPresence.visible ? cameraPresence.nearness || 'mid' : cameraPresence.mode === 'none' ? 'sensing' : 'away') : 'off' },
+            (!backplane || cameraBridge) && h('div', { className: 'fh-ref-camera' + (cameraState === 'ready' ? ' is-live' : '') + (cameraState === 'ready' && cameraPresence.visible ? ' has-you' : ''), 'aria-label': 'FRONT CAMERA', 'data-state': cameraState, 'data-presence': cameraState === 'ready' ? (cameraPresence.visible ? cameraPresence.nearness || 'mid' : cameraPresence.mode === 'none' ? 'sensing' : 'away') : 'off' },
               cameraState === 'ready'
                 ? h(React.Fragment, null,
                     cameraFrameUrl
@@ -2416,8 +2418,8 @@ D:\\path\\to\\fish-state.json
                     }, cameraState === 'requesting' ? 'REQUESTING…' : cameraState === 'unavailable' ? 'NO CAMERA' : cameraState === 'blocked' ? cameraBlockedLabel : 'ENABLE CAMERA')
                   )
             ),
-            !tidal && h('h2', { className: 'fh-ref-recog-title' }, 'RECOGNITION'),
-            !tidal && h('div', { className: 'fh-ref-recog' }, recognitionRows.map((item, i) => h('div', { key: item[0], className: 'fh-ref-reco' + ((i === 0 || i === 3) ? ' is-hi' : '') },
+            !backplane && h('h2', { className: 'fh-ref-recog-title' }, 'RECOGNITION'),
+            !backplane && h('div', { className: 'fh-ref-recog' }, recognitionRows.map((item, i) => h('div', { key: item[0], className: 'fh-ref-reco' + ((i === 0 || i === 3) ? ' is-hi' : '') },
               h('span', null, item[0]), h('b', { title: item[1] }, item[1])
             ))),
             h('button', {
@@ -2433,7 +2435,7 @@ D:\\path\\to\\fish-state.json
             liveEn ? h('p', { className: 'fh-room-liveen' }, liveEn) : null
           ) : null
         ),
-        !tidal && h('div', { className: 'fh-ref-bottomcanvas', style: { '--fh-ref-sx': String(roomScale.x) } },
+        !backplane && h('div', { className: 'fh-ref-bottomcanvas', style: { '--fh-ref-sx': String(roomScale.x) } },
           h('div', { className: 'fh-ref-bottom' },
             h('button', { type: 'button', className: 'fh-ref-pause', disabled: !!prefersReduced, onClick: onToggleMotion, 'aria-label': motionLabel, title: motionLabel },
               h('span', { className: (motionOn && !prefersReduced) ? 'fh-ref-pause-glyph is-pause' : 'fh-ref-pause-glyph is-play', 'aria-hidden': 'true' })
@@ -2450,7 +2452,7 @@ D:\\path\\to\\fish-state.json
             h('div', { className: 'fh-ref-capacity' }, h('span', null, capacityLabel + ' ' + capacityValue), h('i', { className: 'fh-ref-capacity-code', 'aria-hidden': 'true' }))
           )
         ),
-        !tidal && h('div', { className: 'fh-room-daybar', role: 'progressbar', 'aria-label': '24 小时进度', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(dayProgress) }, h('i', { style: { width: dayProgress + '%' } })),
+        !backplane && h('div', { className: 'fh-room-daybar', role: 'progressbar', 'aria-label': '24 小时进度', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(dayProgress) }, h('i', { style: { width: dayProgress + '%' } })),
         h('div', { className: 'fh-room-figure', 'aria-hidden': 'true' },
           h('video', { ref: pet.videoARef, className: 'fh-room-vid' + (pet.activeSlot === 'a' ? ' is-on' : '') + roomClipClass(pet.slotClips.a), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.a) }, src: MEDIA.pet[pet.slotClips.a], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.a), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('a'), onEnded: () => pet.onSlotEnded('a') }),
           h('video', { ref: pet.videoBRef, className: 'fh-room-vid' + (pet.activeSlot === 'b' ? ' is-on' : '') + roomClipClass(pet.slotClips.b), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.b) }, src: MEDIA.pet[pet.slotClips.b], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.b), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('b'), onEnded: () => pet.onSlotEnded('b') })
@@ -3413,12 +3415,12 @@ D:\\path\\to\\fish-state.json
         const motionActiveNow = motionOn && !prefersReduced && hidden !== 'hidden'
         const isRoomHome = route.name === 'stage' && activeResult.phase === 'ready' && !!activeResult.state
         const [reference, setReference] = useState(false)
-        const tidalHome = isRoomHome && !reference
+        const backplaneHome = isRoomHome && !reference
         const mobileView = reference && narrow && isRoomHome && !isDynamicAnatomy && !!legacySkinResult.state
         // v0.3-restore r3: one red comet ring — border only — slowly walks
         // through the visible interactive buttons. No fills, no text glow.
         useEffect(() => {
-          if (newborn.active || tidalHome) return
+          if (newborn.active || backplaneHome) return
           const root = fhRootRef.current
           const ring = edgeRef.current
           if (!root || !ring) return undefined
@@ -3491,7 +3493,7 @@ D:\\path\\to\\fish-state.json
             root.removeEventListener('pointerover', onOver); root.removeEventListener('pointerout', onOut)
             if (mo) mo.disconnect()
           }
-        }, [newborn.active, tidalHome])
+        }, [newborn.active, backplaneHome])
 
         if (newborn.active) return h('div', { className: 'fh-root nb-root' },
           h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
@@ -3603,23 +3605,23 @@ D:\\path\\to\\fish-state.json
           }, 450)
         }
 
-        const topbar = h(tidalHome ? 'details' : 'header', {
-          className: tidalHome ? 'tw-menu' : 'fh-top',
-          onClick: tidalHome ? e => {
+        const topbar = h(backplaneHome ? 'details' : 'header', {
+          className: backplaneHome ? 'tw-menu' : 'fh-top',
+          onClick: backplaneHome ? e => {
             if (e.target.closest('button')) e.currentTarget.open = false
           } : undefined,
-          onKeyDown: tidalHome ? e => {
+          onKeyDown: backplaneHome ? e => {
             if (e.key === 'Escape' && e.currentTarget.open) {
               e.preventDefault()
               e.currentTarget.open = false
               e.currentTarget.querySelector('summary').focus()
             }
           } : undefined,
-          onBlur: tidalHome ? e => {
+          onBlur: backplaneHome ? e => {
             if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false
           } : undefined,
         },
-          tidalHome ? h('summary', null, isZh ? '菜单' : 'Menu',
+          backplaneHome ? h('summary', null, isZh ? '菜单' : 'Menu',
             h('svg', { width: 17, height: 14, 'aria-hidden': true },
               h('path', { d: 'M0 4h17M5 10h12', stroke: 'currentColor', strokeWidth: 1.5 }))) : null,
           h('div', { className: 'fh-brand' },
@@ -3641,7 +3643,7 @@ D:\\path\\to\\fish-state.json
           ),
           h('div', { className: 'fh-top-meta' },
             isRoomHome && (!narrow || !isDynamicAnatomy || reference) ? h('button', { type: 'button', className: 'fh-topbtn tw-switch', onClick: () => setReference(v => !v) },
-              reference ? 'Tidal Window' : isZh ? '旧版观测界面' : 'Original HUD') : null,
+              reference ? isZh ? '七路背板' : 'Seven-Bus Backplane' : isZh ? '旧版观测界面' : 'Original HUD') : null,
             !isRoomHome ? h('button', { type: 'button', className: 'fh-topbtn fh-call-open', onClick: openCall }, t('call.open')) : null,
             h('button', { type: 'button', className: 'fh-topbtn fh-connect-open', onClick: openConnect }, t('connect.open')),
             sampleActive ? h('button', { type: 'button', className: 'fh-topbtn fh-sample-exit', onClick: exitSample }, t('connect.sample.exitShort')) : null,
@@ -3760,10 +3762,10 @@ D:\\path\\to\\fish-state.json
           h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
           h('style', { dangerouslySetInnerHTML: { __html: ORIGIN_CSS } }),
           h('input', { ref: fileInputRef, type: 'file', accept: 'image/png,image/jpeg,image/webp', style: { display: 'none' }, tabIndex: -1, 'aria-hidden': 'true', onChange: onBgFile }),
-          tidalHome ? h('header', { className: 'tw-brand' },
-            h('strong', null, h(BrandMark, { size: 26 }), 'Fisharium', h('small', null, 'TIDAL WINDOW')),
+          backplaneHome ? h('header', { className: 'tw-brand' },
+            h('strong', null, h(BrandMark, { size: 26 }), 'dsh-fisharium', h('small', null, 'SEVEN-BUS BACKPLANE')),
             h('span', { role: 'status', title: source.text }, source.text)) : null,
-          mobileView ? h('button', { className: 'tw-return', onClick: () => setReference(false) }, 'Tidal Window') : null,
+          mobileView ? h('button', { className: 'tw-return', onClick: () => setReference(false) }, isZh ? '七路背板' : 'Seven-Bus Backplane') : null,
           topbar,
           phoneNotice ? h('div', { className: 'fh-phone-notice', role: 'status' },
             h('span', null, phoneNotice),
@@ -3774,7 +3776,7 @@ D:\\path\\to\\fish-state.json
           supportPop,
           h('div', { className: 'fh-sr', role: 'status', 'aria-live': 'polite' }, t('route.nowAt', { name: crumbLabel(route) })),
           h('div', { className: 'fh-viewport', ref: viewportRef }, viewportContent),
-          !tidalHome && h('div', { className: 'fh-edge-light', 'aria-hidden': 'true', ref: edgeRef })
+          !backplaneHome && h('div', { className: 'fh-edge-light', 'aria-hidden': 'true', ref: edgeRef })
         )
       }
     }

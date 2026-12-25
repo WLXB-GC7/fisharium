@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Fisharium · 鱼境",
-    "description": "开源的、本地优先的 AI 伴侣内里观测室。先领养一条会学习暗号的新生鱼，再潜入它的七系统 ABYSS；也可以用只读状态适配器接入自己的伴侣。包含 Room、字幕与可选通话接缝，主插件不发网络请求。",
+    "title": "dsh-fisharium · 鱼境",
+    "description": "为 DeepSeek Harness 做的 AI 伴侣内里观测室。七路背板里可以是会学习暗号的新生鱼，也可以是接入的伴侣；再潜入七系统 ABYSS。用只读状态适配器接自己的鱼，包含字幕与可选通话接缝，主插件不发网络请求。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

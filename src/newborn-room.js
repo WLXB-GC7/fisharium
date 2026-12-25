@@ -5,149 +5,444 @@ function MotionSwitch({ t, reduced, motionOn, toggle }) {
     h('path', { fill: 'currentColor', d: motionOn && !reduced ? 'M4 2h3v12H4zM9 2h3v12H9z' : 'M4 2l10 6-10 6z' })))
 }
 
-// Shared optical layer. Only layout changes measure the scene, taps never drive the engine here.
-function TidalWindow({ newborn, active }) {
+// The plate is painted only at resize. Signals and the probe share a transparent overlay.
+function Backplane({ active, signal, learned }) {
   const ref = useRef(null)
+  const newborn = signal !== undefined
   React.useLayoutEffect(() => {
-    const canvas = ref.current, root = canvas.parentElement
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const target = root.querySelector('.nb-sea') || root
+    const board = ref.current,
+      root = board.closest('.backplane')
+    const [plate, overlay] = board.querySelectorAll('canvas')
+    const base = plate.getContext('2d'),
+      fx = overlay.getContext('2d')
+    if (!base || !fx) return
     const abyss = root.querySelector('.fh-pelagic')
-    const tau = Math.PI * 2
-    let w, h, x, y, radius, floor, frame, last = 0, time = 0, aim = 0, drift = 0
-    let pulses = []
-    const texture = document.createElement('canvas')
-    texture.width = 800
-    texture.height = 112
-    const water = texture.getContext('2d')
-    // Foreshortened ridges of intersecting waves catch the skylight.
-    const pixels = water.createImageData(800, 112)
-    for (let j = 0; j < 112; j++) for (let i = 0; i < 800; i++) {
-      const u = (i - 400) / (12 + j * .07), v = Math.log(1 + j / 60) * 58
-      const a = Math.sin(u + Math.sin(v)) + Math.cos(v + Math.cos(u * .73))
-      const b = Math.cos(2.3 * u + v + a) + Math.sin(v * 2.4 - u + a * 2)
-      const k = (j * 800 + i) * 4
-      pixels.data.set([150, 246, 255, (32 + 180 / (1 + 40 * (a + b * .42) ** 2)) *
-        (1 - j / 112) ** 2 * Math.exp(-u * u / 130)], k)
-    }
-    water.putImageData(pixels, 0, 0)
-    function halo(cx, cy, rx, ry, color) {
-      ctx.save()
-      ctx.translate(cx, cy)
-      ctx.scale(rx, ry)
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-      g.addColorStop(0, color)
-      g.addColorStop(1, 'rgba(6,72,128,0)')
-      ctx.fillStyle = g
-      ctx.fillRect(-1, -1, 2, 2)
-      ctx.restore()
-    }
-    function ring(cx, cy, r, ratio, color, width = 1, from = 0, length = tau) {
+    const figure = newborn ? null : root.querySelector('.fh-room-figure')
+    const amber = '#ffb448',
+      cyan = '#85f5f3'
+    let w,
+      h,
+      x,
+      y,
+      r,
+      mobile,
+      rect,
+      frame,
+      last = 0,
+      clock = 0,
+      probe
+    let tracks = [],
+      taps = []
+    const line = (ctx, points, color, width = 1) => {
       ctx.beginPath()
-      ctx.ellipse(cx, cy, r, r * ratio, 0, from, from + length)
+      for (const [a, b] of points) ctx.lineTo(a, b)
       ctx.strokeStyle = color
       ctx.lineWidth = width
       ctx.stroke()
     }
-    function draw() {
-      const r = radius, t = time, dx = drift * r * .055
-      ctx.clearRect(0, 0, w, h)
-      ctx.save()
-      ctx.globalCompositeOperation = 'lighter'
-      const beam = Math.min(w * .85, h * .93)
-      ctx.save()
-      ctx.translate(x + dx, 0)
-      ctx.transform(1, 0, .06 * Math.sin(t * .29) - .1, 1, 0, 0)
-      for (let i = 0; i < 29; i++) {
-        const offset = Math.sin(i * 71) * .34 + Math.sin(i * 4 + .27 * t) * .024
-        const spread = (.012 + (i % 6) ** 2 * .002) * beam
-        const start = offset * beam, end = start * 2.3
-        const g = ctx.createLinearGradient(0, 0, 0, floor)
-        g.addColorStop(0, 'rgba(82,211,245,' + (.054 + .035 * Math.cos(i + t * .51)) + ')')
-        g.addColorStop(1, 'rgba(20,99,184,0)')
-        ctx.fillStyle = g
-        ctx.beginPath()
-        ctx.moveTo(start, 0)
-        ctx.lineTo(end - spread, floor)
-        ctx.lineTo(end + spread, floor)
-        ctx.lineTo(start + spread, 0)
-        ctx.fill()
+    function metal(top, bottom, colors) {
+      const g = base.createLinearGradient(0, top, 0, bottom)
+      colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c))
+      return g
+    }
+    function octagon(size) {
+      const a = size * 0.64
+      const path = new Path2D()
+      for (const [i, j] of [
+        [-a, -size],
+        [a, -size],
+        [size, -a],
+        [size, a],
+        [a, size],
+        [-a, size],
+        [-size, a],
+        [-size, -a],
+      ])
+        path.lineTo(x + i, y + j)
+      path.closePath()
+      return path
+    }
+    function socket() {
+      const unit = r / 250
+      const rim = (size, fill, edge) => {
+        const path = octagon(size * unit)
+        base.fillStyle = fill
+        base.fill(path)
+        base.strokeStyle = edge
+        base.lineWidth = 1
+        base.stroke(path)
       }
-      ctx.restore()
-      ctx.drawImage(texture, x - beam * .68 + Math.sin(t * .32) * 12, 0, beam * 1.36, h * .135)
-      halo(x, 0, beam * .52, h * .12, '#80f4ff99')
-      halo(x + dx, y, r * 1.52, r * 1.4, '#146d9e80')
-      halo(x + dx, y * .45, r * .88, y * 1.5, '#16729745')
-      const warm = root.dataset.response === 'ask'
-      const ice = warm ? '#ffbd70' : '#76efff'
-      ring(x, y, r, 1, ice + '50')
-      ring(x, y, r * 1.035, 1, ice + '26')
-      ring(x, y, r * 1.22, 1, '#65dbff18')
-      for (let i = 0; i < 120; i++) {
-        const angle = tau * i / 120
-        const major = !(i % 10)
-        ring(x, y, r * 1.09, 1, ice + (major ? 'bb' : '50'), major ? 8 : 2, angle, 1 / r)
+      const alloy = metal(y - r, y + r, [
+        '#bbc3c9',
+        '#414950',
+        '#21282e',
+        '#68727b',
+        '#20252b',
+        '#12161b',
+        '#77818b',
+      ])
+      const bevel = metal(y - r, y + r, ['#15191d', '#6c7780', '#24292d', '#b8c2c8'])
+      rim(249, '#050708', '#56606a')
+      rim(245, alloy, '#10161c')
+      rim(239, '#20252b', '#080b0e')
+      rim(229, bevel, '#747e85')
+      rim(224, '#06090b', '#000')
+      rim(216, metal(y - r, y + r, ['#10161a', '#1e2a30', '#10161c']), '#596973')
+      base.save()
+      base.clip(octagon(215 * unit))
+      for (let i = -12; i <= 12; i++) {
+        const k = (r * i) / 12
+        const ink = i % 4 ? '#9fc0cc12' : '#9fc0cc28'
+        line(
+          base,
+          [
+            [x + k, y - r],
+            [x + k, y + r],
+          ],
+          ink,
+        )
+        line(
+          base,
+          [
+            [x - r, y + k],
+            [x + r, y + k],
+          ],
+          ink,
+        )
       }
-      for (let i = 0; i < 4; i++) {
-        const angle = .3 + i * tau / 4 + .14 * Math.sin(t * .42)
-        ring(x, y, r, 1, ice + 'cc', 1.6, angle, .32)
-        halo(x + Math.cos(angle) * r, y + Math.sin(angle) * r, 14, 14, ice + '90')
-      }
-      halo(x, floor, r * 2.8, r * .26, '#0a7cee66')
-      halo(x, floor, r * 1.3, r * .13, ice + '68')
-      for (let i = 1; i <= 6; i++) {
-        const size = r * (.32 + i * .19 + .03 * Math.sin(i + t))
-        ring(x, floor, size, .095, ice + '41')
-        ring(x, floor, size, .095, ice + '95', 1.2, i + t * .12, .8)
-      }
-      for (let i = 0; i < Math.min(225, w / 6); i++) {
-        const px = ((i * .618034) % 1) * w + Math.sin(t * .3 + i) * 9 + dx * (i % 3)
-        const py = h * (1 - (i * .3767 + t * (.004 + i % 6 * .002)) % 1)
-        const size = .45 + (i % 7) * .17
-        ctx.globalAlpha = (.48 + .31 * Math.sin(t + i)) * Math.min(1, (h - py) / (h * .4))
-        if (!(i % 6)) halo(px, py, size * 6, size * 6, '#59defdaa')
-        ctx.beginPath()
-        ctx.arc(px, py, size, 0, tau)
-        ctx.fillStyle = '#bcffff'
-        ctx.fill()
-      }
-      for (const p of pulses) {
-        if (p.at > t) continue
-        if (p.echo) {
-          const age = (t - p.at) / .65
-          ctx.globalAlpha = Math.max(0, 1 - age)
-          ring(x, y, r * (.5 + age), 1, ice, 2)
-          continue
+      for (let i = -r; i < r; i += 4)
+        line(
+          base,
+          [
+            [x - r, y + i],
+            [x + r, y + i],
+          ],
+          '#0002',
+        )
+      base.restore()
+      base.save()
+      base.translate(x, y)
+      base.scale(unit, unit)
+      for (let side = 0; side < 4; side++) {
+        for (let i = -28; i <= 28; i++) {
+          const big = i % 5 === 0
+          line(
+            base,
+            [
+              [i * 5, -210],
+              [i * 5, big ? -199 : -206],
+            ],
+            big ? '#ccdae0' : '#617681',
+            1.3,
+          )
+          if (Math.abs(i) > 12)
+            line(
+              base,
+              [
+                [i * 5, -237],
+                [i * 5, -231],
+              ],
+              '#0a0d0f',
+              3,
+            )
         }
-        const f = Math.min(1, (t - p.at) / .65), k = (1 - f) ** 2
-        ctx.globalAlpha = 1 - f ** 3
-        ring(p.x, p.y, 8 + f * 90, .8, '#b1ffff90')
-        ring(x + (p.x - x) * k, y + (p.y - y) * k, 5 + r * f ** 2, 1, ice, 2)
-        if (f > .55) halo(x, y, r, r, ice + '80')
+        line(
+          base,
+          [
+            [-6, -195],
+            [0, -190],
+            [6, -195],
+          ],
+          amber,
+          2,
+        )
+        // Machined diagonal clamp, twin recessed fasteners and a keyed insert.
+        base.save()
+        base.rotate(Math.PI / 4)
+        base.fillStyle = metal(-297, -265, ['#dde4e7', '#646f77', '#414b52', '#242c32', '#9ca7ae'])
+        base.beginPath()
+        for (const [i, j] of [
+          [-57, -296],
+          [57, -296],
+          [66, -287],
+          [49, -266],
+          [-49, -266],
+          [-66, -287],
+        ])
+          base.lineTo(i, j)
+        base.closePath()
+        base.fill()
+        base.strokeStyle = '#090b0d'
+        base.stroke()
+        for (const i of [-43, 43]) {
+          base.fillStyle = '#12161a'
+          base.beginPath()
+          base.arc(i, -282, 6, 0, Math.PI * 2)
+          base.fill()
+          line(
+            base,
+            [
+              [i - 3, -279],
+              [i + 3, -285],
+            ],
+            '#899299',
+            2,
+          )
+        }
+        line(
+          base,
+          [
+            [-27, -281],
+            [27, -281],
+          ],
+          '#101316',
+          10,
+        )
+        for (let i = -21; i <= 21; i += 7)
+          line(
+            base,
+            [
+              [i - 1, -278],
+              [i + 2, -284],
+            ],
+            side % 2 ? amber : '#dce4e9',
+            4,
+          )
+        base.restore()
+        base.rotate(Math.PI / 2)
       }
-      pulses = pulses.filter(p => t - p.at < .65)
-      ctx.restore()
+      base.font = 'bold 13px Consolas,monospace'
+      base.textAlign = 'center'
+      base.fillStyle = '#e6edf3'
+      base.fillText(newborn ? 'N E W B O R N' : 'D S H', 0, -229)
+      base.restore()
+    }
+    function trace(i) {
+      const n = i - 3,
+        live = !newborn || i === 1
+      const start = mobile ? 30 : Math.max(68, w * 0.085)
+      const end = (mobile ? y : x) - r + 2
+      // Leave room for a full diagonal and a straight run at each terminal.
+      const pitch = r * 0.17
+      const step = Math.min(
+        mobile ? w * 0.122 : h * 0.128,
+        mobile ? 52 : 80,
+        pitch + Math.max(0, end - start - 22) / 3,
+      )
+      const port = n * step,
+        pin = n * pitch
+      const bend = Math.abs(port - pin)
+      const elbow = start + 14 + Math.max(0, end - start - 22 - 3 * Math.abs(step - pitch)) * 0.45
+      const point = (a, b) => (mobile ? [x + b, a] : [a, y + b])
+      const route = [point(start, port), point(elbow, port), point(elbow + bend, pin), point(end, pin)]
+      if (!mobile)
+        line(
+          base,
+          [
+            [0, y + port],
+            [start - 53, y + port],
+          ],
+          '#73818c',
+          1,
+        )
+      line(base, route, '#050709', 9)
+      line(base, route, live ? '#84929b' : '#79838a', 5)
+      line(base, route, '#171c22', 3)
+      line(base, route, live ? cyan : '#a2abb2', 1)
+      const [px, py] = point(start, port)
+      base.save()
+      base.translate(px, py)
+      base.fillStyle = live ? cyan : '#abb6bc'
+      base.font = 'bold ' + (mobile ? 12 : 16) + 'px Consolas,monospace'
+      base.textAlign = 'center'
+      base.fillText('0' + (i + 1), mobile ? 0 : -32, mobile ? -14 : 5)
+      if (mobile) base.rotate(Math.PI / 2)
+      base.fillStyle = '#090c0f'
+      base.fillRect(-13, -9, 29, 18)
+      for (let j = -1; j <= 1; j++)
+        line(
+          base,
+          [
+            [j * 6, -6],
+            [j * 6, 6],
+          ],
+          live ? cyan : '#606970',
+          3,
+        )
+      base.restore()
+      const lengths = [0]
+      route
+        .slice(1)
+        .forEach(([a, b], j) => lengths.push(lengths[j] + Math.hypot(a - route[j][0], b - route[j][1])))
+      return (f) => {
+        const dist = f * lengths.at(-1)
+        const j = Math.max(
+          1,
+          lengths.findIndex((v) => v >= dist),
+        )
+        const k = (dist - lengths[j - 1]) / (lengths[j] - lengths[j - 1] || 1)
+        return route[j].map((v, m) => v * k + route[j - 1][m] * (1 - k))
+      }
     }
     function resize() {
-      const rect = root.getBoundingClientRect(), box = target.getBoundingClientRect()
+      rect = board.getBoundingClientRect()
       w = rect.width
       h = rect.height
+      if (!w || !h) return
+      mobile = w <= 760
       x = w / 2
-      y = newborn ? box.top - rect.top + box.height * .48 : h * .425
-      radius = Math.max(1, Math.min(w * (newborn ? .38 : .476), newborn ? box.height * .382 : h * .292))
-      floor = newborn ? y + radius * 1.09 : Math.min(h * .753, h * .445 + w * .535)
+      y = h / 2 + (mobile ? 18 : 0)
+      r = Math.max(1, Math.min(w * (mobile ? 0.434 : 0.267), h * 0.45 - (mobile ? 57 : 0)))
+      // Fit the transparent padding of the existing idle clip to this exact aperture.
+      if (figure) {
+        figure.style.top = board.offsetTop + y - r * 1.325 + 'px'
+        figure.style.height = r * 2.55 + 'px'
+      }
       const dpr = Math.min(1.5, window.devicePixelRatio || 1)
-      canvas.width = Math.round(w * dpr)
-      canvas.height = Math.round(h * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      for (const canvas of [plate, overlay]) {
+        canvas.width = Math.round(w * dpr)
+        canvas.height = Math.round(h * dpr)
+        canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+      for (let i = -8; i <= 8; i++)
+        for (let j = -3; j <= 3; j++) {
+          const a = x + (w * i) / 16,
+            b = h / 2 + (j * h) / 7
+          if (mobile ? b < 54 || b > h - 42 : a < w * 0.11 || a > w * 0.8 || !j) continue
+          line(
+            base,
+            [
+              [a - 4, b],
+              [a + 4, b],
+            ],
+            '#75808a',
+          )
+          line(
+            base,
+            [
+              [a, b - 4],
+              [a, b + 4],
+            ],
+            '#75808a',
+          )
+        }
+      if (!mobile) {
+        for (const b of [12, h - 12])
+          for (let i = -90; i <= 90; i++) {
+            const a = x + i * 10
+            line(
+              base,
+              [
+                [a, b],
+                [a, b + (b === 12 ? 1 : -1) * (i % 5 ? 3 : 9)],
+              ],
+              '#78828b88',
+            )
+          }
+        line(
+          base,
+          [
+            [x + r, y],
+            [w * 0.8, y],
+            [w * 0.83, y - w * 0.03],
+            [w * 0.96, y - w * 0.03],
+          ],
+          '#8e9ba6',
+        )
+        line(
+          base,
+          [
+            [w * 0.83, y - w * 0.03],
+            [w * 0.86, y - w * 0.03],
+          ],
+          amber,
+          3,
+        )
+      }
+      tracks = Array.from({ length: 7 }, (_, i) => trace(i))
+      socket()
       draw()
+    }
+    function packet(i, f, color) {
+      if (f < 0 || f > 1) return
+      for (let j = 0; j < 8; j++) {
+        fx.globalAlpha = 1 - j / 8
+        line(fx, [tracks[i](Math.max(0, f - j * 0.024)), tracks[i](Math.max(0, f - (j + 1) * 0.024))], color, 4)
+      }
+      fx.globalAlpha = 1
+      const [a, b] = tracks[i](f)
+      fx.fillStyle = color
+      fx.fillRect(a - 3, b - 3, 6, 6)
+    }
+    function draw() {
+      if (!r) return
+      fx.clearRect(0, 0, w, h)
+      const phase = clock / 1800
+      const lane = newborn ? 1 : Math.floor(phase) % 7
+      packet(lane, active ? phase % 1 : 0.56, !newborn && lane === 4 ? amber : cyan)
+      taps = taps.filter((t) => clock - t < 280)
+      for (const t of taps) {
+        const f = (clock - t) / 280
+        packet(1, Math.min(1, f * 1.35), amber)
+        if (f > 0.74) {
+          const [a, b] = tracks[1](1)
+          const k = (f - 0.74) / 0.26
+          line(
+            fx,
+            [
+              [a, b],
+              [a + (x - a) * k * 0.55, b + (y - b) * k * 0.55],
+            ],
+            amber,
+            2,
+          )
+        }
+      }
+      fx.save()
+      fx.clip(octagon(r * 0.85))
+      const b = y + r * (((clock / 8500 + 0.13) % 1) - 0.5) * 1.7
+      line(
+        fx,
+        [
+          [x - r, b],
+          [x + r, b],
+        ],
+        '#a9faff55',
+      )
+      line(
+        fx,
+        [
+          [x - r, b - 4],
+          [x + r, b - 4],
+        ],
+        '#a9faff0a',
+        7,
+      )
+      if (probe && active) {
+        const [u, v] = probe
+        line(
+          fx,
+          [
+            [u - 11, v],
+            [u + 11, v],
+          ],
+          amber,
+        )
+        line(
+          fx,
+          [
+            [u, v - 11],
+            [u, v + 11],
+          ],
+          amber,
+        )
+      }
+      fx.restore()
     }
     function loop(now) {
       if (now - last >= 30) {
-        time += Math.min(60, now - last) / 1000
+        clock += Math.min(65, now - last)
         last = now
-        drift += (aim - drift) * .08
         draw()
       }
       frame = requestAnimationFrame(loop)
@@ -156,41 +451,62 @@ function TidalWindow({ newborn, active }) {
       cancelAnimationFrame(frame)
       if (active && !document.hidden && (!abyss?.dataset.layer || abyss.dataset.layer === 'room'))
         frame = requestAnimationFrame(loop)
-      else draw()
     }
-    function move(e) { aim = e.clientX / window.innerWidth * 2 - 1 }
     function pulse(e) {
-      if (!active || e.target.closest('button:not(.nb-tap),aside,.fh-dive-help,.fh-pelagic,header,footer')) return
-      const rect = root.getBoundingClientRect()
-      pulses = pulses.slice(-7)
-      pulses.push({ at: time, x: e.detail ? e.clientX - rect.left : x, y: e.detail ? e.clientY - rect.top : floor })
+      if (active && newborn && e.target.closest('.nb-tap,.nb-socket')) taps = [...taps.slice(-7), clock]
+    }
+    function move(e) {
+      if (rect) probe = [e.clientX - rect.left, e.clientY - rect.top]
+    }
+    function leave() {
+      probe = null
     }
     const observer = new ResizeObserver(resize)
-    observer.observe(root)
-    if (newborn) observer.observe(target)
-    const changes = new MutationObserver(records => {
-      if (active && root.dataset.response === 'echo' && records.some(m => m.attributeName === 'data-response')) {
-        pulses.push({ at: time, echo: true }, { at: time + .28, echo: true })
-      }
-      sync()
-    })
+    observer.observe(board)
+    const changes = new MutationObserver(sync)
     if (abyss) changes.observe(abyss, { attributes: true, attributeFilter: ['data-layer'] })
-    changes.observe(root, { attributes: true, attributeFilter: ['data-response'] })
     root.addEventListener('click', pulse)
     root.addEventListener('pointermove', move)
+    root.addEventListener('pointerleave', leave)
     document.addEventListener('visibilitychange', sync)
-    resize()
     sync()
     return () => {
       cancelAnimationFrame(frame)
+      if (figure) {
+        figure.style.removeProperty('height')
+        figure.style.removeProperty('top')
+      }
       observer.disconnect()
       changes.disconnect()
-      document.removeEventListener('visibilitychange', sync)
       root.removeEventListener('click', pulse)
       root.removeEventListener('pointermove', move)
+      root.removeEventListener('pointerleave', leave)
+      document.removeEventListener('visibilitychange', sync)
     }
   }, [active, newborn])
-  return h('canvas', { className: 'tw-water', ref, 'aria-hidden': true })
+  return h(
+    'div',
+    { className: 'bp-board', ref, 'aria-hidden': true },
+    h('canvas'),
+    h('canvas', { className: 'bp-scan' }),
+    h(
+      'div',
+      { className: 'bp-meter' },
+      h('span', null, newborn ? 'INPUT SIGNAL' : 'BUS CHANNELS'),
+      h(
+        'strong',
+        null,
+        String(newborn ? signal : 7).padStart(2, '0'),
+        h('small', null, newborn ? ' / 02' : ' / 07'),
+      ),
+      h(
+        'div',
+        null,
+        Array.from({ length: newborn ? 2 : 7 }, (_, i) => h('i', { key: i, 'data-lit': !newborn || signal > i })),
+      ),
+      h('b', { key: learned ? 'stamp' : 'mode' }, newborn ? (learned ? 'MEM   #01' : 'CALIBRATION') : 'CONNECTED'),
+    ),
+  )
 }
 
 function NewbornRoom({ t, isZh, session, update, onExit, demo, reduced, hidden }) {
@@ -228,13 +544,13 @@ function NewbornRoom({ t, isZh, session, update, onExit, demo, reduced, hidden }
     : ''
   const asking = s.response === 'ask'
   const respond = type => { send(type); tap.current?.focus() }
-  return h('section', { className: 'nb-room tidal', 'data-still': reduced || !motionOn || hidden === 'hidden', 'data-response': s.response, 'data-action': s.action },
-    h(TidalWindow, { newborn: true, active: !reduced && motionOn && hidden !== 'hidden' }),
+  return h('section', { className: 'nb-room backplane', 'data-still': reduced || !motionOn || hidden === 'hidden', 'data-response': s.response, 'data-action': s.action },
     h('div', { className: 'nb-main' },
       h('header', null,
-        h('strong', null, h(BrandMark, { size: 26 }), 'Fisharium', h('small', null, 'NEWBORN')),
+        h('strong', null, h(BrandMark, { size: 26 }), 'dsh-fisharium', h('small', null, 'SEVEN-BUS BACKPLANE')),
         demo ? button('sample', () => setSample(true)) : button('exit', () => onExit(false))),
-      h('div', { className: 'nb-sea', 'aria-hidden': true, onClick: () => respond('tap') },
+      h('div', { className: 'nb-socket', 'aria-hidden': true, onClick: () => respond('tap') },
+        h(Backplane, { signal: s.pending || s.count, learned: s.learned, active: !reduced && motionOn && hidden !== 'hidden' }),
         h('img', { alt: '', src: MEDIA.newborn, draggable: false })),
       h('div', { className: 'nb-dialog' },
         h('h1', { 'aria-live': 'polite' }, t('nb.' + s.response, { n: s.pending || s.count })),

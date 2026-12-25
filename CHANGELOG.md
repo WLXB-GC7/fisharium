@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 0.30.0 — 2026-12-26 · 七路背板 / Seven-Bus Backplane · dsh-fisharium
+
+- **默认主页视觉推翻重做**：没再用水底/光柱/浮尘/声呐水纹的「潮窗」。新的 **Seven-Bus Backplane** 是给 DSH 做的精密观测硬件：炭黑校准底板、左侧七条编号总线折入八角遥测井、倒角金属夹爪/螺钉/分度尺、扫描平面与探针。Newborn 与 connected Room 共用同一台机器，保留公平比较的两态。
+- **交互即是机器**：轻敲或点击窗内，琥珀信号沿输入线抵达鱼身，两格输入指示照亮；停半秒后才发问，确认冲印 `MEM #01`，再靠近/迟疑/遗忘照 0.29；connected 的 7/07 表达七个通道启用，不是网络健康或外部全指标声称。指针在窗内出现瞄准探针。
+- **保留下来**：Newborn 七系统本地规则（无模型、无联网）、ABYSS 星图/全指标/覆盖率、三项真读数（缺 = `未适配`，0 保留）、CALL 互斥、菜单里旧 HUD 与经典皮肤、减少动态静态态、DPR 上限 1.5、隐藏暂停、键盘。
+- **插件改名**：插件/包 id 改成 **dsh-fisharium**（display title `dsh-fisharium` / `dsh-fisharium · 鱼境`，侧栏入口仍是「鱼境」）；更新了 profile linkage 与 docs。内部 `window.Fisharium` adapter API 契约保持不变，旧适配器照用。
+- **文档**：`README.md`/`README.zh-CN.md`/`DETAIL*.md` 换成 Backplane 说明与 hero（`docs/preview-backplane-030.webp`、`preview-room-030.webp`、`preview-abyss-030.webp`）。旧 0.29 水景留在 git 历史与 changelog，不再做默认。
+- 验证：`tools/test.mjs` 968 / 0；`test-pelagic` 23 / 6 / 7；`test-newborn`；`test-newborn-browser.py` 四组通过（23 张截图）。旧版 `TidalWindow` 的变量名/兼容 class 仍留在代码里以减少旧测试改动，但默认渲染已是 Backplane。
+
 ## 0.29.0 — 2026-12-25 · 潮窗 / Tidal Window
 
 - **新的默认视觉**：Newborn 与已接入的 Room 共用一扇「潮窗」——深海光束、缓慢水体、浮尘、声呐刻度与轻敲水纹。旧卧室参考图 HUD 不再抢占默认主页；桌面版菜单保留「旧版观测界面」，经典皮肤与详细数据仍可从菜单/回退进入（窄屏 + dynamic v2 不显示旧界面切回）。
