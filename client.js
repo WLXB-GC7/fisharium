@@ -6190,7 +6190,7 @@ function MobileFisharium(props) {
       const getHubRevision = () => pageHub.revision
 
       const storage = () => window.localStorage
-      const demo = ctx.fishariumDemo === true
+      const demo = typeof window !== 'undefined' && window.__FISHARIUM_DEMO__ === true
       return function FishariumPage() {
         const [newborn, updateNewborn] = useState(() => {
           const now = Date.now()

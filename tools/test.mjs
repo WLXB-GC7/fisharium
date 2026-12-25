@@ -145,6 +145,7 @@ check(validateFishariumState(liveKind, known, knownSubs).ok, 'source.kind live i
 const client = read('client.js')
 check(client.startsWith('window.__ModuleLoader__.load({'), 'client.js registers through window.__ModuleLoader__.load')
 check(/id:\s*'dsh-fisharium'/.test(client), 'module loader id equals package name')
+check(!template.includes('ctx.fishariumDemo'), 'client never reads the demo flag as an undeclared DSH service')
 check(!/__[A-Z]+__/.test(client.replace(/__ModuleLoader__/g, '')), 'no unreplaced template token in client.js')
 check(client.includes("ctx.slots.inject('sidebar.panellist'") && client.includes("name: 'sidebar.panellist'") && client.includes("id: 'fisharium'"), 'registers sidebar.panellist id fisharium')
 check(client.includes("ctx.slots.inject('main'") && client.includes("name: 'main', key: 'fisharium'"), 'registers main keyed slot fisharium')
@@ -203,7 +204,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.30.0', 'package version bumped to 0.30.0 for the Seven-Bus Backplane release');
+check(pkg.version === '0.30.1', 'package version bumped to 0.30.1 for the DSH activation hotfix');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))

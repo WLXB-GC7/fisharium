@@ -9,6 +9,7 @@
 <script src="./vendor/react.production.min.js"></script>
 <script src="./vendor/react-dom.production.min.js"></script>
 <script>
+window.__FISHARIUM_DEMO__ = true
 window.__ModuleLoader__ = {
   load({factory}) {
     const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'zh'
@@ -19,7 +20,6 @@ window.__ModuleLoader__ = {
       if (name === 'react') return React
       throw Error(name)
     }).apply({
-      fishariumDemo: true,
       effect: setup => setup(),
       locale: {
         register: (_, dictionaries) => { dict = dictionaries[lang] },

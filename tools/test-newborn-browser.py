@@ -47,7 +47,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
     if plugin:
         html = (ROOT / 'demo/index.html').read_text(encoding='utf8')
         page.route(url, lambda r: r.fulfill(content_type='text/html; charset=utf-8',
-                   body=html.replace('fishariumDemo: true', 'fishariumDemo: false')))
+                   body=html.replace('window.__FISHARIUM_DEMO__ = true', 'window.__FISHARIUM_DEMO__ = false')))
         page.route('**/client.js', lambda r: r.fulfill(path=ROOT / 'client.js'))
         page.route('**/api/fisharium/media/*', lambda r: r.fulfill(
             path=ROOT / 'assets/media' / r.request.url.split('/')[-1]))

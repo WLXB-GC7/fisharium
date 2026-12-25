@@ -1,5 +1,11 @@
 # 更新记录 / Changelog
 
+## 0.30.1 — 2026-12-26 · dsh-fisharium 激活修复
+
+- **修 DSH 里鱼境入口不出现**：客户端的 `makePage()` 曾读取 `ctx.fishariumDemo`。demo 是普通对象所以能跑，但真 DSH 的 Cordis 上下文拒绝未在 `inject` 里声明的属性，抛出 `cannot get property "fishariumDemo" without inject`，模块在注册 sidebar.panellist 之前就中断，所以 0.30.0 在重启后也没有鱼境入口。
+- 改成读 `window.__FISHARIUM_DEMO__` 全局标志（仅静态 demo 自己设置），不再从 DSH context 偷不属于它的属性；demo 的假 ctx 去掉 `fishariumDemo`，浏览器 harness 的 plugin 模式改成替换这个全局标志。新增静态断言 `client never reads the demo flag as an undeclared DSH service`（测试 969）。
+- 验证：rebuilt client 940950 B / demo 2796069 B；969/0；pelagic 23/6/7；newborn pass；browser 四组通过。0.30.0 的 release 仍保留（含此缺陷）；以 0.30.1 为 latest。
+
 ## 0.30.0 — 2026-12-26 · 七路背板 / Seven-Bus Backplane · dsh-fisharium
 
 - **默认主页视觉推翻重做**：没再用水底/光柱/浮尘/声呐水纹的「潮窗」。新的 **Seven-Bus Backplane** 是给 DSH 做的精密观测硬件：炭黑校准底板、左侧七条编号总线折入八角遥测井、倒角金属夹爪/螺钉/分度尺、扫描平面与探针。Newborn 与 connected Room 共用同一台机器，保留公平比较的两态。

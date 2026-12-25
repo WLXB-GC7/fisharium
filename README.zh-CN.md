@@ -12,7 +12,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#在-deepseek-harness-里安装)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.30.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
+[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.30.1/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
 
 </div>
 
@@ -33,7 +33,7 @@
 
 不用装 DeepSeek Harness。自己跑静态 demo 只需要 Python：
 
-**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.30.0/demo/index.html> —— 第三方只读镜像，钉在 v0.30.0，给还没 clone 的人先看一眼；网络慢就用下面的本地命令，跑的是同一批文件。仓库里也带了 GitHub Pages 工作流（`Newborn demo`）；维护者在 **Settings → Pages → GitHub Actions** 打开一次，再从 Actions 运行即可。
+**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.30.1/demo/index.html> —— 第三方只读镜像，钉在 v0.30.1，给还没 clone 的人先看一眼；网络慢就用下面的本地命令，跑的是同一批文件。仓库里也带了 GitHub Pages 工作流（`Newborn demo`）；维护者在 **Settings → Pages → GitHub Actions** 打开一次，再从 Actions 运行即可。
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium

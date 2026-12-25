@@ -1,6 +1,6 @@
 {
   "name": "dsh-fisharium",
-  "version": "0.30.0",
+  "version": "0.30.1",
   "private": true,
   "description": "dsh-fisharium — a DeepSeek Harness observatory for the inner life of AI companions: Seven-Bus Backplane, Newborn starter, seven-system ABYSS and read-only state adapters.",
   "type": "module",
