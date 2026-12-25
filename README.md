@@ -12,7 +12,7 @@ Start with a newborn that learns its very first signal — or connect a companio
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#install-in-deepseek-harness)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/main/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
 
 </div>
 
@@ -32,6 +32,8 @@ Your real fish is not touched: it feeds Fisharium through a **read-only state ad
 ## Try the demo
 
 No DeepSeek Harness install needed. The standalone demo in [`demo/`](demo/) contains the same `client.js`, the same newborn engine, and the same ABYSS renderer as the plugin.
+
+**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/main/demo/index.html> — a public, read-only mirror for a quick look. If it is slow from your network, the local command below runs the exact same files. The repository also includes a GitHub Pages workflow (`Newborn demo`); a maintainer enables Pages once under **Settings → Pages → GitHub Actions**.
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium

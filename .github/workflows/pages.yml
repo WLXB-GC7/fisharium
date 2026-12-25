@@ -1,13 +1,8 @@
 name: Newborn demo
+
+# One-time setup by the repo owner: Settings → Pages → Build and deployment →
+# Source: GitHub Actions. Then run this workflow from the Actions tab.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'demo/**'
-      - 'src/**'
-      - 'tools/build-client.mjs'
-      - 'client.js'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,8 +26,6 @@ jobs:
       - run: node tools/build-client.mjs --demo
       - name: Configure Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: demo
