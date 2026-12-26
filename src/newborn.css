@@ -222,3 +222,20 @@
 .fh-live input { display:block; width:100%; box-sizing:border-box; background:#071321; border:1px solid #55758a; border-radius:8px; color:white; padding:11px; margin:8px 0; font:inherit }
 .fh-live summary { cursor:pointer; margin-top:16px }
 .fh-live button[data-live] { color:#06202a; background:#86e5de; padding:9px 18px; margin:5px 0 }
+
+/* Keep the Room readouts above the moving rails. */
+.fh-root .fh-room-reference .life-bg[data-life=mobius] + .fh-room-shade {
+  background: linear-gradient(90deg,#020512b8 0%,#02051294 18%,transparent 26% 74%,#02051296 86%,#020512b8),
+    linear-gradient(#020512c9,transparent 15% 82%,#020512cb 95%);
+}
+.fh-root.fh-mobile .mob-root:has(.mob-hero [data-life=mobius]) { isolation: isolate; }
+.fh-root.fh-mobile .mob-hero:has([data-life=mobius]) { overflow: visible; background: none; }
+.fh-root.fh-mobile .mob-hero .life-bg[data-life=mobius] {
+  position: fixed; inset: 0; height: 100%; z-index: -1;
+  mask-image: linear-gradient(#0004,#000 16% 38%,#0006 48%,#0007);
+}
+.fh-root.fh-mobile .life-bg[data-life=mobius] ~ .mob-heroshade {
+  background: linear-gradient(transparent 64%,#030710a6 92%,transparent);
+}
+/* Two full-size video drop shadows dominate frame time on software compositors. */
+.fh-root .fh-room-reference:has(.life-bg[data-life=mobius][data-economy]) .fh-room-vid { filter: none; }

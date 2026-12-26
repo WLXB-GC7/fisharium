@@ -41,7 +41,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
       window.backdropFrames = 0
       const draw = CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage = function(...args) {
-        if (this.canvas.classList.contains('fh-room-bg')) window.backdropFrames++
+        if (this.canvas.classList.contains('fh-room-bg') && args.length === 3) window.backdropFrames++
         return draw.apply(this, args)
       }
       window.drawn = new Set()
@@ -459,7 +459,7 @@ def theme_check(browser, url):
     page.add_init_script("""window.framesDrawn = 0
       const draw = CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage = function(...args) {
-        if (this.canvas.matches('.life-bg')) framesDrawn++
+        if (this.canvas.matches('.life-bg') && args.length === 3) framesDrawn++
         return draw.apply(this, args)
       }""")
     html = (ROOT / 'demo/index.html').read_text(encoding='utf8')
@@ -517,8 +517,29 @@ def theme_check(browser, url):
         choose(theme)
         still()
         assert bounds() == original
+        assert loc('.life-bg[data-phase]').count() == int(theme == 'mobius')
         shot('room-' + theme + '-1440')
     assert page.evaluate("JSON.parse(localStorage['fisharium.settings.v1']).veil") == 35
+    def opaque_plate():
+        # A shifted or partially transparent plate leaves trails after DPR changes.
+        assert loc('.life-bg').evaluate('''c => [0,c.width-1].every(x =>
+            [0,c.height-1].every(y => c.getContext('2d').getImageData(x,y,1,1).data[3] === 255))''')
+
+    band = loc('.fh-room-stage .life-bg')
+    assert band.get_attribute('data-phase') == 'assembled'
+    page.emulate_media(reduced_motion='no-preference')
+    loc('.fh-ref-pause:enabled').click()
+    page.wait_for_function('n=>framesDrawn>n+2', arg=page.evaluate('framesDrawn'))
+    # Observe actual animation frames including the last lock and wrap.
+    for stage in ['split', 'vortex', 'return', 'lock', 'assembled', 'split']:
+        page.wait_for_function("s=>document.querySelector('.life-bg')?.dataset.phase===s",
+                               arg=stage, timeout=13000)
+    loc('.fh-ref-pause').click()
+    still()
+    opaque_plate()
+    page.emulate_media(reduced_motion='reduce')
+    loc('.life-bg[data-phase=assembled]').wait_for()
+    still()
     page.set_viewport_size(dict(width=1920, height=1032))
     shot('room-mobius-1920')
     page.evaluate("Object.defineProperty(window,'devicePixelRatio',{value:3,configurable:true})")
@@ -527,16 +548,20 @@ def theme_check(browser, url):
         const c = document.querySelector('.life-bg')
         return c.clientWidth === 2560 && c.width < c.clientWidth && c.width*c.height <= 3204000
     }''')
+    opaque_plate()
     page.evaluate("delete window.devicePixelRatio")
     page.set_viewport_size(dict(width=390, height=844))
     loc('.mob-hero .life-bg[data-life=mobius]').wait_for()
     shot('room-mobius-390')
+    box = loc('.mob-hero .life-bg').bounding_box()
+    assert box['width'] == 390 and box['height'] == 844
     page.evaluate("Object.defineProperty(window,'devicePixelRatio',{value:3})")
     page.set_viewport_size(dict(width=400, height=844))
     page.wait_for_function('''() => {
         const c = document.querySelector('.mob-hero .life-bg')
         return c && c.width === Math.ceil(c.clientWidth * 1.5)
     }''')
+    opaque_plate()
     page.set_viewport_size(dict(width=390, height=844))
     page.reload()
     loc('[data-connect-choice=legacy]').click()

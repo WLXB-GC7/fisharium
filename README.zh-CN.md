@@ -12,11 +12,11 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#在-deepseek-harness-里安装)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.34.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
+[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.35.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
 
 </div>
 
-![dsh-fisharium 0.34：原版 Room HUD 上的红色科技风赤环莫比乌斯，以及莫比乌斯环本体](docs/preview-hud-034.webp)
+![dsh-fisharium 0.35：原版 Room HUD 上的满屏赤环莫比乌斯带，以及碎片旋转的拆解阶段](docs/preview-hud-035.webp)
 
 > **大多数 AI 伴侣让你看它说了什么；Fisharium 让你看它真正报了什么——并且绝不编造缺掉的部分。**
 
@@ -46,7 +46,7 @@
 
 ## 试玩
 
-**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.34.0/demo/index.html> —— 钉在 v0.34.0。网络慢就用同一份文件本地跑：
+**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.35.0/demo/index.html> —— 钉在 v0.35.0。网络慢就用同一份文件本地跑：
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -127,17 +127,21 @@ node tools/live-preview.mjs                          # 打印一个 localhost �
 
 | 主题 | 后面是什么 |
 |---|---|
-| **Crimson Möbius · 赤环莫比乌斯** | 红色科技风的单侧闭合带，180° 扭转、暗红辉光、细丝网格与短扫描光迹——新安装的默认背景 |
+| **Crimson Möbius · 赤环莫比乌斯** | 满屏红色科技风莫比乌斯，560 块发光碎片：16 秒循环「呼吸 → 裂解 → 旋涡 → 回卷 → 锁定」，26 条流光——新安装的默认背景 |
 | **Deep Orbit · 深蓝轨道** | 深蓝行星弧光、断续轨道、缓行光点 |
 | **Bio-01 · 绿色 01** | 暗绿电路底板与低速二进制光雨 |
 | **Soft Pulse · 可爱** | 梅粉光晕、半透明糖果泡泡、星芒与爱心 |
 | **Neon Grid · 未来赛博朋克** | 青紫光柱、透视网格与下行光标 |
 
-![同一套 Room HUD 后面的五款数字生命背景](docs/preview-themes-034.webp)
+![同一套 Room HUD 后面的五款数字生命背景](docs/preview-themes-035.webp)
 
-莫比乌斯环的尺寸是设计过的：1440×900 视口投影约 **848×398 px（≈59% 宽）**，1920×1032 约 **1131×530 px（≈59% 宽）**，390×844 手机约 **352×170 px（≈90% 宽）**。Room 的投影中心在 50% 宽 / 44% 高（新生鱼育成态 33% 高），轻微倾斜；左侧读数不被侵入，扭转交叉藏在角色背后。它由三维中心线 `(cos u, 0.35 sin 2u, sin u)` 与 `u/2` 截面旋转做单侧莫比乌斯带（`P(u+2π,v)=P(u,−v)`），按深度排序 480 段、24 条纵向细丝，六条短光迹沿带面流动。
+**赤环莫比乌斯现在是一条满屏、活着的东西。** 1440×900 的投影带宽约 **1586×760 px（110% 宽、90% 高）**；1920×1032 约 **2114×873 px**；390×844 手机约 **350×930 px（90% 宽、110% 高）**。Room 视觉中心 (50% W, 49% H)，新生鱼育成态 41% H。背景允许一直铺到 HUD 面板底下、铺满屏幕边缘；**HUD 优先**：左右读数区局部压暗，顶部/底部渐变压暗标题与时钟，只让中央带面亮，HUD 布局/字号/角色/时钟都不动。
 
-五款全是本地 Canvas/CSS：无外部图片、无 CDN；退在可读性暗纱后，页面隐藏或在 ABYSS 时停绘，重绘至少间隔 80ms，DPR≤1.5，减动时静态。旧版新生鱼也共用这套背景，八边形背板已经去掉。已保存的旧主题选择保留；`mobius` 只作为新安装或无效设置的默认。
+带面由 **560 个独立碎片**（112 排 × 5 段不等宽分区；竖屏 400，缩略图 144）拼成，每片有厚度边、发光切缝、内部导线与金属反光。组装态仍是单侧莫比乌斯带：中心线 `(cos u, 0.38 sin 2u, sin u)` + `u/2` 截面旋转（`P(u+2π,v)=P(u,−v)`）；切口由种子 4027 固定，16 秒编排：**0–8.5 秒组装呼吸与持续流光 → 8.5–11.1 秒两道裂缝推进、碎片错峰脱离 → 11.1–12.55 秒在旋涡里悬浮翻面 → 12.55–15.05 秒沿弧线回卷吸附 → 15.05–16 秒锁定闪光与椭圆冲击波**，然后循环。组装/拆散两态都有 26 条光迹持续穿梭、逐片高光、缓慢镜头进动与呼吸；不是静止环上几个点。
+
+![赤环莫比乌斯六阶段：组装、裂解、旋涡、回卷、锁定、流光](docs/preview-mobius-motion-035.webp)
+
+五款全是本地 Canvas/CSS：无外部图片、无 CDN；退在可读性暗纱后，页面隐藏或在 ABYSS 时停绘，DPR≤1.5，减动时静态。旧版新生鱼也共用这套背景，八边形背板已经去掉。已保存的旧主题选择保留；`mobius` 只作为新安装或无效设置的默认。慢机器上，莫比乌斯主题在锁定前 7.5 秒内自适应降到约 52 万像素 / 360 片 / 16 条光迹（保留全部阶段），重新挂载或减动恢复高清。SwiftShader Chromium 拆解段实测 24–26fps，这不是硬件 GPU 的声称。
 
 ---
 
@@ -204,10 +208,10 @@ const unregister = window.Fisharium.registerAdapter({
 
 ---
 
-## 0.34 更新
+## 0.35 更新
 
-- **赤环莫比乌斯**：主页新背景、新安装默认。真单侧扭转带（不是普通椭圆），三维投影 + 暗红辉光 + 细丝明暗 + 流动短光迹；桌面与手机分别设计比例，在 Room HUD 和角色后面，不挡原排版。设置里第五个主题，旧版新生鱼共用。隐藏/ABYSS/暂停/减动停绘与 DPR 预算沿用；不覆盖用户已保存的旧选择。图：`docs/preview-hud-034.webp`、`preview-mobius-034.webp`、`preview-themes-034.webp`。
-- 主检查更新为 **977**；五主题 Chromium 回归（HUD 边界、持久化、手机、动效、睡眠）通过，原有 discover/body/live/脑镜不回归。
+- **赤环莫比乌斯 V2：满屏碎片循环**：0.34 的环太静了。现在 560 块发光碎片拼成单侧莫比乌斯带，守住 26 条流光，8.5 秒开始拆开，11.1 秒旋涡，15.05 秒回卷锁定，16 秒循环；满屏（桌面宽 110% / 手机高 110%），局部暗纱保 HUD 可读。`mobius` 主题 id 与新安装默认不变，旧已保存选择不覆盖。图：`docs/preview-hud-035.webp`、`preview-mobius-035.webp`、`preview-mobius-motion-035.webp`、`preview-themes-035.webp`。
+- 主检查更新为 **987**；五主题 Chromium 回归（相位时序、HUD 边界、持久化、手机、动效、睡眠）通过，discover/body/live/脑镜不回归。证据见 `CODEX_RED_MOBIUS_02.md` 和 `screens/red-mobius-v2/`。
 
 ## 0.33 更新
 

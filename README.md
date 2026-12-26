@@ -12,11 +12,11 @@ The original **Room HUD** stays. Choose a digital-life backdrop behind it. Or br
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#install-in-deepseek-harness)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.34.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.35.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
 
 </div>
 
-![dsh-fisharium 0.34: the original Room HUD over the red-tech Crimson Möbius background, and the strip alone](docs/preview-hud-034.webp)
+![dsh-fisharium 0.35: the original Room HUD over the full-screen Crimson Möbius band, and its fragmented vortex phase](docs/preview-hud-035.webp)
 
 > **Most AI companions show you what they say. Fisharium shows what is actually reported — and never invents the missing parts.**
 
@@ -46,7 +46,7 @@ Choose **打开外部鱼 JSON · 只读**, pick one UTF-8 local file, preview th
 
 ## Try the demo
 
-**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.34.0/demo/index.html> — fixed to the v0.34.0 release. If it is slow, run the same files locally:
+**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.35.0/demo/index.html> — fixed to the v0.35.0 release. If it is slow, run the same files locally:
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -127,17 +127,21 @@ The original Room HUD layout stays frozen: top identity and controls, left data 
 
 | Theme | What lives behind the HUD |
 |---|---|
-| **Crimson Möbius · 赤环莫比乌斯** | A red-tech, single-sided closed ribbon with a 180° twist, dark-red bloom, fine filament mesh and short scan traces — the default for new installs |
+| **Crimson Möbius · 赤环莫比乌斯** | A full-viewport red-tech Möbius made of 560 lit tech fragments: 16-second loop of breathe → split → spin → recall → lock; 26 flowing light trails — the default for new installs |
 | **Deep Orbit · 深蓝轨道** | Deep-blue orbital arc, broken orbits, slow light points |
 | **Bio-01 · 绿色 01** | Dark-green circuit plate with a low-speed binary light rain |
 | **Soft Pulse · 可爱** | Mauve-pink glow, translucent bubbles, stars and hearts |
 | **Neon Grid · 未来赛博朋克** | Cyan-violet light columns over a perspective grid, falling cursor marks |
 
-![Five digital-life backdrops behind the same Room HUD](docs/preview-themes-034.webp)
+![Five digital-life backdrops behind the same Room HUD](docs/preview-themes-035.webp)
 
-The Möbius theme is deliberate about scale: on a 1440×900 view the band is about **848×398 px (≈59% of width)**, on 1920×1032 about **1131×530 px (≈59% of width)**, and on 390×844 about **352×170 px (≈90% of width)**. Its centre sits at 50% width / 44% height in the Room (33% in the newborn stage), slightly tilted; the left panel stays clear and the twist crossing is behind the character. A single ribbon is projected from a 3D centre line `(cos u, 0.35 sin 2u, sin u)` with a `u/2` cross-section rotation (the Möbius property `P(u+2π,v)=P(u,−v)`), depth-sorted into 480 slices and 24 filament strips. Six short light traces travel along the band.
+**Crimson Möbius is now a full-screen, living structure.** On 1440×900 its projected band is **1586×760 px (110% of width, 90% of height)**; on 1920×1032 about **2114×873 px**; on 390×844 about **350×930 px (90% wide, 110% tall)**. The visual centre is (50% W, 49% H) in the Room and 41% H in the newborn stage. Background is allowed to run under the HUD panels all the way to the edge. The HUD keeps priority: a local dark scrim protects the left/right readings, a top/bottom gradient protects the title and clock, and only the central band is left bright. HUD layout, type, character and clock do not move.
 
-All five are local Canvas/CSS — no external images or CDN. They sit behind a readability scrim, pause when hidden or in ABYSS, throttle redraws to ≥80 ms, cap DPR at 1.5 and become static under `prefers-reduced-motion`. The legacy newborn shares the backdrop family; its old octagon board is gone. Existing saved theme choices are preserved; `mobius` is the fallback/default only for a new or invalid setting.
+The band is built from **560 independent fragments** (112 rows × 5 unequal-width zones; 400 on portrait, 144 in a thumbnail), each with thickness edges, a glowing cut, inner trace and metallic reflection. The assembled ribbon follows `(cos u, 0.38 sin 2u, sin u)` with a `u/2` cross-section rotation (the one-sided Möbius property `P(u+2π,v)=P(u,−v)`), with seeded cuts (seed 4027) and a fixed 16-second choreography: **0–8.5 s assembled breathing and continuous flow → 8.5–11.1 s pieces split off in two advancing cracks → 11.1–12.55 s a vortex of floating, tumbling shards → 12.55–15.05 s they recall along arcs and snap back → 15.05–16 s lock flash and shockwave**, then loop. 26 light trails keep moving through both assembled and fragmented states, with per-fragment sheen, a slowly precessing camera and flow breathing. It is not just dots on a static ring.
+
+![Six phases of the Crimson Möbius loop: assembled, split, vortex, recall, lock, flow](docs/preview-mobius-motion-035.webp)
+
+All five are local Canvas/CSS — no external images or CDN. They sit behind a readability scrim, pause when hidden or in ABYSS, cap DPR at 1.5 and become static under `prefers-reduced-motion`. The legacy newborn shares the backdrop family; its old octagon board is gone. Existing saved theme choices are preserved; `mobius` is the fallback/default only for a new or invalid setting. On a slow machine the Möbius theme adaptively drops to about 520k pixels / 360 fragments / 16 trails during the pre-lock sequence, retaining every animation phase; full detail returns after reload or reduced motion. In SwiftShader Chromium this measured 24–26 fps in the split phase, not a hardware-GPU claim.
 
 ---
 
@@ -204,10 +208,10 @@ const unregister = window.Fisharium.registerAdapter({
 
 ---
 
-## What is new in 0.34
+## What is new in 0.35
 
-- **Crimson Möbius — 赤环莫比乌斯**: a new red-tech homepage backdrop, now the fallback/default background for new installs. It is a true single-sided twisted ribbon built from projected geometry with dark-red glow, filament shading and moving light traces. Sized for desktop and mobile, behind the unchanged Room HUD and character; a fifth Settings theme, shared with the legacy newborn. Hidden/ABYSS/paused/reduced-motion behaviour and DPR cap are unchanged; old persisted theme choices stay untouched. See `docs/preview-hud-034.webp`, `preview-mobius-034.webp`, `preview-themes-034.webp`.
-- Test suite now **977** main checks; five-theme Chromium regression (HUD boundary equality, persistence, mobile, motion, sleep) passes, plus the prior discover/body/live/brain suites.
+- **Crimson Möbius V2 — fragmented full-screen loop**: the 0.34 ribbon was too still. It is now 560 glowing fragments that assemble into a one-sided band, hold with 26 flowing light trails, then split (8.5 s), tumble in a vortex (11.1 s), recall and lock (15.05 s) on a 16-second loop. Full viewport: 110% of desktop width / 90% of mobile height, HUD left readable by a local scrim. Same `mobius` theme id and new-install default; old saved choices untouched. See `docs/preview-hud-035.webp`, `preview-mobius-035.webp`, `preview-mobius-motion-035.webp`, `preview-themes-035.webp`.
+- Test suite now **987** main checks; five-theme Chromium regression (phase timing, HUD boundary equality, persistence, mobile, motion, sleep) passes, plus discover/body/live/brain. Full evidence in `CODEX_RED_MOBIUS_02.md` and `screens/red-mobius-v2/`.
 
 ## What was new in 0.33
 

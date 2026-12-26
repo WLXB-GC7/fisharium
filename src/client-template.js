@@ -2005,6 +2005,12 @@ D:\\path\\to\\fish-state.json
     __BODY_ATLAS__
     __NEWBORN_ROOM__
     __MOBILE__
+    function mobiusPhase(seconds) {
+      const time = seconds % 16
+      const stage = time < 8.5 ? 'assembled' : time < 11.1 ? 'split' :
+        time < 12.55 ? 'vortex' : time < 15.05 ? 'return' : 'lock'
+      return {time,stage}
+    }
     function LifeBackdrop({ theme = DEFAULT_SETTINGS.lifeTheme, active = false, preview = false, nursery = false }) {
       const ref = useRef(null)
       const phase = useRef(0)
@@ -2032,117 +2038,210 @@ D:\\path\\to\\fish-state.json
           c.strokeStyle = color
           c.stroke()
         }
-        // A lifted circle seen almost edge-on. Its two projected branches cross at
-        // different depths. The transverse vector reverses once per revolution.
-        function crimsonBand(random) {
-          const compact = !preview && w < 760
-          const radius = Math.min(w*(preview ? .39 : compact ? .385 : .252), h*(preview ? .68 : nursery ? .43 : .53))
-          const roll = compact ? -.24 : -.17
-          const cos = Math.cos, sin = Math.sin
-          function surface(u, v) {
-            const c = cos(u), s = sin(u), slope = .70*cos(2*u)
-            const a = u*.5 + .53, r = .205*v*cos(a), b = .205*v*sin(a)/Math.hypot(1,slope)
-            // Radial and binormal axes of (cos u, .35 sin 2u, sin u).
-            const x = (1+r)*c + b*s*slope
-            const y = .35*sin(2*u) + b
-            const z = (1+r)*s - b*c*slope
-            const k = radius/(1-.085*z)
-            const dy = y + .13*z
-            return [k*(x*cos(roll)-dy*sin(roll)), k*(dy*cos(roll)+x*sin(roll)), z]
+        function crimsonBand() {
+          const {sin, cos, abs, min, max} = Math
+          const portrait = !preview && h > w * 1.22
+          const rx = (portrait ? h : w) * (preview ? .407 : .475)
+          const ry = (portrait ? w : h) * (preview ? .68 : .805)
+          const economy = budget === 520000
+          const size = min(rx,ry), n = preview ? 48 : portrait ? 80 : economy ? 72 : 112
+          const lanes = preview ? [-1,-.62,.62,1] : [-1,-.80,-.28,.28,.80,1]
+          const smooth = x => (x = min(1,max(0,x)), x*x*(3-2*x))
+          let seed = 4027
+          const rand = () => (seed = seed*16807%2147483647)/2147483647
+          // A shared jagged cut at each station. Mirror the last cut across the seam.
+          const cuts = Array.from({length:n},(_,i)=>lanes.map((v,j)=>
+            [i+.42*v+.24*(rand()-.5), v+(abs(v)<1 ? .12*(rand()-.5) : 0)]))
+          cuts.push(cuts[0].slice().reverse().map(([i,v])=>[i+n,-v]))
+          const tiles = []
+          for (let i=0;i<n;i++) for (let j=0;j<lanes.length-1;j++) {
+            const u = tau*(i+.5)/n
+            tiles.push({i,j,u, delay:.76*((i*2/n+.11)%1)+.24*rand(),
+              a:rand()*tau, reach:.11+rand()**1.3*.42, speed:rand()+.5,
+              spin:(rand()>.5?1:-1)*(1+rand()*2), metal:rand(), depth:rand()-.5})
           }
-          glow(sky,0,0,radius*1.45,'#56081688')
-          for (let i=0; i<160; i++) {
-            const u = i*tau/160
-            const [x,y] = surface(u,0)
-            if (!(i%4)) glow(sky,x,y,radius*.37,'#eb00131c')
-            if (!preview) {
-              const [px,py] = surface(u,(1.2+random()*1.8)*(i%2?1:-1))
-              sky.fillStyle = i%7 ? '#ff483954' : '#ff856bcb'
-              sky.fillRect(px,py,i%7 ? 1 : 2,1.3)
-            }
-          }
-          const count = preview ? 128 : 480
-          const rows = Array.from({length:count+1},(_,i)=>{
-            const u = i*tau/count
-            return [surface(u,-1),surface(u,1)]
-          })
-          const mix = (p,q,f) => [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]
-          // Painter's order. Shade both faces with the unsigned normal so the
-          // specular lobe and the brushed filaments meet across the flipped seam.
-          const order = Array.from({length:count},(_,i)=>i)
-          const depth = i => sin((i+.5)*tau/count)
-          order.sort((i,j)=>depth(i)-depth(j))
-          sky.save()
-          sky.lineJoin = sky.lineCap = 'round'
-          for (const i of order) {
-            const [p,q] = rows[i], [r,s] = rows[i+1]
-            const u = (i+.5)*tau/count, z = depth(i)
-            const a = u*.5+.53, slope = .70*cos(2*u)
-            const ny = cos(a)/Math.hypot(1,slope)
-            const nx = ny*sin(u)*slope - sin(a)*cos(u)
-            const nz = -ny*cos(u)*slope - sin(a)*sin(u)
-            const spec = Math.abs(.50*nx-.80*ny+.33*nz)**16
-            const light = (.88+.12*z)*(.52+.52*Math.abs(ny)+.54*spec)
-            const g = sky.createLinearGradient(p[0],p[1],q[0],q[1])
-            for (const [f,value] of [[0,1],[.045,.43],[.09,.82],[.32,.27],[.5,.16],[.68,.27],[.91,.82],[.955,.43],[1,1]]) {
-              const red = 17+257*value*light+55*spec
-              g.addColorStop(f,'rgb('+red+','+(3+red*.045+28*spec)+','+(11+red*.075+14*spec)+')')
-            }
-            sky.fillStyle = sky.strokeStyle = g
-            sky.lineWidth = 1
-            sky.beginPath()
-            sky.moveTo(p[0],p[1])
-            for (const point of [q,s,r]) sky.lineTo(point[0],point[1])
-            sky.closePath()
-            sky.fill()
-            sky.stroke()
-            sky.globalAlpha = Math.min(1,light+.16)
-            const n = preview ? 4 : 24
-            for (let j=0;j<=n;j++) {
-              const edge = !j || j===n
-              const f = j/n
-              if (edge) {
-                sky.lineWidth = Math.max(2,radius*.018)
-                line(sky,'#ff211550',...mix(p,q,f),...mix(r,s,f))
-              }
-              sky.lineWidth = edge ? Math.max(1,radius*.005) : .8
-              line(sky,edge ? '#ffab91' : j%6 ? '#ff392e99' : '#ff7058',...mix(p,q,f),...mix(r,s,f))
-            }
-            if (!preview && i%3===0) line(sky,'#ff665544',p[0],p[1],q[0],q[1])
-            sky.globalAlpha = 1
-          }
-          sky.restore()
-          // Follow the single boundary for two turns. Fade the distant branch
-          // where it passes behind the foreground fold.
-          return t => {
-            for (let i=0;i<6;i++) {
-              const u = t*(i%2 ? .23 : .31)+i*2.13+.37
-              const v = i%2 ? .5 : 1
-              const [x,y,z] = surface(u,v)
-              ctx.globalAlpha = Math.min(1,Math.max(0,.72+.35*z)) *
-                (z<0 ? Math.min(1,Math.max(0,Math.abs(x)/radius*5-.9)) : 1)
-              const trail = ctx.createLinearGradient(...surface(u-.36,v).slice(0,2),x,y)
-              trail.addColorStop(0,'transparent')
-              trail.addColorStop(.76,'#ff3828')
-              trail.addColorStop(1,'#fff1d6')
-              ctx.beginPath()
-              for (let j=24;j>=0;j--) {
-                const [px,py] = surface(u-j*.015,v)
-                ctx.lineTo(px,py)
-              }
-              ctx.lineWidth = Math.max(1,radius*.005)
-              ctx.strokeStyle = trail
-              ctx.stroke()
-              glow(ctx,x,y,radius*.069,'#ff1404ea')
-              glow(ctx,x,y,Math.max(2,radius*.018),'#fff2de')
-            }
+          // Cache the soft light kernel only. Panels and specular accents move every frame.
+          const flare = document.createElement('canvas')
+          flare.width = flare.height = 96
+          const f = flare.getContext('2d')
+          for (const [r,c] of [[48,'#ff061945'],[26,'#ff170c7a'],[10,'#ff421aba'],[4,'#fff3bd']]) glow(f,48,48,r,c)
+          function bloom(x,y,r,alpha) {
+            ctx.globalAlpha = alpha
+            ctx.drawImage(flare,x-r,y-r,2*r,2*r)
             ctx.globalAlpha = 1
+          }
+          let roll, pitch, twist, breathe
+          // Half-twist around the tangent of a lifted circle, with a small camera orbit.
+          function project(u,v) {
+            const c=cos(u), s=sin(u), slope=.76*cos(2*u), a=u*.5+twist
+            const r=1+.234*v*cos(a), b=.234*v*sin(a)/Math.sqrt(1+slope*slope)
+            const z=r*s-b*c*slope, k=breathe/(1-.075*z)
+            const x=k*rx*(r*c+b*s*slope)
+            const y=k*ry*(.38*sin(2*u)+b+pitch*z+roll*x/rx)
+            return portrait ? [y,-x,z] : [x,y,z]
+          }
+          function path(points) {
+            ctx.beginPath()
+            for (const p of points) ctx.lineTo(p[0],p[1])
+            ctx.closePath()
+          }
+          return t => {
+            const {time,stage} = mobiusPhase(t)
+            if (!preview && canvas.dataset.phase !== stage) canvas.dataset.phase = stage
+            const scatter = smooth((time-8.6)/2.3)*(1-smooth((time-12.6)/2.3))
+            const shock = Math.exp(-(((time-15.02)/.24)**2))
+            roll = -.175+.063*sin(t*.57)-.12*scatter
+            pitch = .084+.076*sin(.71*t)
+            twist = .59+.33*sin(t*.52)+.23*scatter
+            breathe = 1+.022*sin(t*1.24)-.16*scatter
+            const rows = cuts.map(row=>row.map(([i,v])=>project(i*tau/n,v)))
+            ctx.lineJoin='round'
+            ctx.globalCompositeOperation='lighter'
+            for(let i=0;i<n;i+=economy?3:2) {
+              const [x,y] = project(tau*i/n,0)
+              bloom(x,y,size*.54,((economy ? .43 : .25)+.10*sin(i*.24-t*2))*(1-.77*scatter))
+            }
+            // Continuous guide wires remain visible through the vortex.
+            for (const v of [1.055,1.13,1.34]) {
+              ctx.beginPath()
+              for(let i=0;i<=2*n;i++) {
+                const [x,y]=project(i*tau/n,v+.027*sin(i*tau*4/n-t*2))
+                ctx.lineTo(x,y)
+              }
+              ctx.lineWidth=.85
+              ctx.strokeStyle=v>1.3?'#ff544229':'#ff3b2861'
+              ctx.stroke()
+            }
+            ctx.globalCompositeOperation='source-over'
+            for (const p of tiles) {
+              const {i,j,a,delay,spin,speed,reach}=p
+              const out=smooth((time-8.5-delay*1.18)/1.38)
+              const back=smooth((time-12.55-delay*1.42)/1.08)
+              const loose=out*(1-back)
+              const age=time-8.5
+              const corners=[rows[i][j],rows[i+1][j],rows[i+1][j+1],rows[i][j+1]]
+              const [x,y,z]=corners[0], q=corners[2]
+              const cx=(x+q[0])*.5, cy=(y+q[1])*.5
+              p.z=z+loose*p.depth*2
+              p.loose=loose
+              p.lock=Math.exp(-(((time-13.63-delay*1.42)/.16)**2))
+              if (!loose) { p.points=corners; continue }
+              const orbit=loose*(.19*age+.32*back)*(.62+speed*.38)
+              const dx=cx*cos(orbit)-cy*sin(orbit)-cx+size*reach*cos(a+age*speed)*loose
+              const dy=cx*sin(orbit)+cy*cos(orbit)-cy+size*reach*sin(a+age*speed)*loose
+              // Finish a whole turn on recall instead of reversing an accumulated spin.
+              const ang=spin*age*loose+Math.sign(spin)*tau*Math.round(abs(spin)*.93)*back
+              const tilt=cos(loose*speed*age+tau*back)
+              const k=1+loose*(p.depth-.19), C=k*cos(ang), S=k*sin(ang)
+              p.points=corners.map(([X,Y])=>[cx+dx+C*(X-cx)-S*tilt*(Y-cy),cy+dy+S*(X-cx)+C*tilt*(Y-cy)])
+            }
+            tiles.sort((a,b)=>a.z-b.z || a.i-b.i || a.j-b.j)
+            const weight=max(.65,size/655)
+            for (const p of tiles) {
+              const {points,j,i,u,metal,loose,lock}=p
+              const [A,B,C,D]=points
+              const edge=j===0 || j===lanes.length-2
+              const pulse=(.5+.5*cos(5*u-4*t+j*.62))**9
+              const spec=(.5+.5*sin(7*u-2.3*t+metal*.8+loose*p.spin*5))**14
+              const energy=min(1,.13+metal*.24+spec*.46+pulse*.42+lock+shock*.46+loose*.15)
+              const red=15+energy**1.65*205
+              const hot=energy**3
+              if (loose>.03) {
+                const d=weight*loose*4
+                path([A,D,[D[0]+d,D[1]+d],[A[0]+d,A[1]+d]])
+                ctx.fillStyle=metal>.52?'#ff5037':'#840e1e'
+                ctx.fill()
+              }
+              path(points)
+              ctx.strokeStyle=loose>.15?'#8c1620':'#3f0714'
+              ctx.lineWidth=weight*(2.7+loose*2)
+              ctx.stroke()
+              ctx.fillStyle='rgb('+red+','+(4+hot*75)+','+(16+hot*43)+')'
+              ctx.fill()
+              ctx.strokeStyle='#0e0311'
+              ctx.lineWidth=weight*1.12
+              ctx.stroke()
+              ctx.lineWidth=weight*(edge?1.9:1.18)
+              line(ctx,hot>.31?'#ffdac0':energy>.42?'#ff7350':'#e92625',A[0],A[1],B[0],B[1],C[0],C[1])
+              if (!preview) {
+                // Inlaid bus bars, gaps and pale contact tabs.
+                const F=j===0?.14:j===lanes.length-2?.86:.38
+                const x=A[0]+(D[0]-A[0])*F, y=A[1]+(D[1]-A[1])*F
+                const dx=B[0]+(C[0]-B[0])*F-x, dy=B[1]+(C[1]-B[1])*F-y
+                ctx.lineWidth=weight*(edge?2.4:1.3)
+                line(ctx,edge||pulse>.6?'#ffd4ac':'#ff5345aa',x,y,x+dx*.94,y+dy*.94)
+                if (metal>.55) {
+                  ctx.lineWidth=weight*3
+                  line(ctx,metal>.84?'#fff1cb':'#400416',x,y,x+dx*.26,y+dy*.26)
+                }
+                if (!edge && (!economy || metal>.76)) {
+                  const ax=D[0]-A[0], ay=D[1]-A[1], bx=C[0]-B[0], by=C[1]-B[1]
+                  ctx.lineWidth=weight*.85
+                  ctx.beginPath()
+                  for (const f of [.08,.16,.72,.94]) {
+                    ctx.moveTo(A[0]+ax*f,A[1]+ay*f)
+                    ctx.lineTo(B[0]+bx*f,B[1]+by*f)
+                  }
+                  ctx.strokeStyle=pulse>.35?'#ff8c68b0':'#ff362d73'
+                  ctx.stroke()
+                  if (metal>.39) {
+                    ctx.lineWidth=weight*1.2
+                    line(ctx,metal>.8?'#ffd093':'#ff523e',x,y,x+dx*.38,y+dy*.38,
+                      x+dx*.57+ax*.16,y+dy*.57+ay*.16,x+dx*.86+ax*.16,y+dy*.86+ay*.16)
+                  }
+                }
+                if (lock>.06 || pulse>.8 && edge) bloom(x,y,size*.116,min(1,lock+.44))
+              }
+            }
+            if (preview) return
+            ctx.globalCompositeOperation='lighter'
+            // Each packet follows a two-turn path, including the opposite rail.
+            for(let i=0;i<(economy?16:26);i++) {
+              const u=i*2.39+t*(i%3?1.23:-1.73)
+              const v=[1.02,.74,.24,1.17,.96,.49][i%6]
+              const [x,y,z]=project(u,v)
+              const gain=(.85+.15*z)*(1-scatter*.69)
+              const [bx,by]=project(u-(i%3?.58:-.58),v)
+              const g=ctx.createLinearGradient(bx,by,x,y)
+              g.addColorStop(0,'#f1040800')
+              g.addColorStop(.67,'#ff3018bd')
+              g.addColorStop(1,'#fff2cb')
+              ctx.beginPath()
+              for(let k=24;k>=0;k--) {
+                const [X,Y]=project(u-k*(i%3?.024:-.024),v)
+                ctx.lineTo(X,Y)
+              }
+              ctx.strokeStyle=g
+              for (const l of [9,2]) {
+                ctx.lineWidth=weight*l
+                ctx.globalAlpha=gain*(l===9?.21:1)
+                ctx.stroke()
+              }
+              bloom(x,y,size*.163,gain)
+            }
+            if (time>14.9) {
+              const r=(time-14.9)/1.1
+              ctx.globalAlpha=(1-r)**2
+              ctx.beginPath()
+              ctx.ellipse(0,0,w*r*.89,h*r*.89,0,0,tau)
+              ctx.strokeStyle='#ff6246'
+              ctx.lineWidth=weight*2
+              ctx.stroke()
+            }
+            ctx.globalCompositeOperation='source-over'
+            ctx.globalAlpha=1
           }
         }
         // The cached plate and the animated accents use the same seeded composition at every size.
+        function setOrigin(c) {
+          // Canvas translations use backing pixels, even when the axes are scaled.
+          const ratio = theme === 'mobius' ? scale : 1
+          c.setTransform(scale,0,0,scale,ratio*w/2,ratio*centerY)
+        }
+        let budget = 3200000, sampleTime = 0, samples = 0
         function resize() {
           const dpr = Math.min(window.devicePixelRatio || 1, 1.5,
-            theme === 'mobius' ? Math.sqrt(3200000/(canvas.clientWidth*canvas.clientHeight)) : Infinity)
+            theme === 'mobius' ? Math.sqrt(budget/(canvas.clientWidth*canvas.clientHeight)) : Infinity)
           if (w === canvas.clientWidth && h === canvas.clientHeight && scale === dpr) return
           w = canvas.clientWidth
           h = canvas.clientHeight
@@ -2151,7 +2250,7 @@ D:\\path\\to\\fish-state.json
           canvas.width = plate.width = Math.ceil(w * scale)
           canvas.height = plate.height = Math.ceil(h * scale)
           unit = Math.min(w, h*1.75)
-          centerY = h * (theme === 'mobius' ? (preview ? .5 : nursery ? .33 : .44) : nursery ? .355 : .446)
+          centerY = h * (theme === 'mobius' ? (preview ? .5 : nursery ? .41 : .49) : nursery ? .355 : .446)
           details = []
           let seed = 713
           const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
@@ -2162,9 +2261,10 @@ D:\\path\\to\\fish-state.json
             soft: ['#180f23','#803758','#ffb6d9'],
             neon: ['#08071a','#311963','#bb9aff'],
           }[theme]
-          sky.setTransform(scale,0,0,scale,w/2,centerY)
+          setOrigin(sky)
           sky.fillStyle = base
-          sky.fillRect(-w/2,-centerY,w,h)
+          if (theme === 'mobius') sky.fillRect(-w/2-1,-centerY-1,w+2,h+2)
+          else sky.fillRect(-w/2,-centerY,w,h)
           glow(sky,0,0,unit*.52,halo)
           for (let i=0; i<w*h/(theme === 'mobius' ? 5200 : 1050); i++) {
             const x = (random()-.5)*w, y = random()*h-centerY, r = random()**6
@@ -2173,7 +2273,7 @@ D:\\path\\to\\fish-state.json
             if (r>.86) glow(sky,x,y,5,light+'77')
           }
           if (theme === 'mobius') {
-            details.push(crimsonBand(random))
+            details.push(crimsonBand())
           } else if (theme === 'orbit') {
             glow(sky,unit*.23,-unit*.16,unit*.32,'#555fb577')
             // Atmospheric limb beneath the inclined, interrupted orbital tracks.
@@ -2267,7 +2367,7 @@ D:\\path\\to\\fish-state.json
           if (!w || !h) return
           ctx.setTransform(1,0,0,1,0,0)
           ctx.drawImage(plate,0,0)
-          ctx.setTransform(scale,0,0,scale,w/2,centerY)
+          setOrigin(ctx)
           const t = phase.current
           details.forEach((d,i) => {
             if (theme === 'mobius') d(t)
@@ -2326,7 +2426,24 @@ D:\\path\\to\\fish-state.json
           ctx.globalAlpha = 1
         }
         function tick(now) {
-          if (now-last >= 80) {
+          if (theme === 'mobius' && now > last) {
+            const elapsed = now-last
+            phase.current += elapsed/1000
+            last = now
+            // Only change tessellation while closed. Never replace fragments in flight.
+            if (budget > 520000 && w >= 760) {
+              sampleTime += elapsed
+              if (++samples === 10) {
+                if (sampleTime > 520 && phase.current % 16 < 7.5) {
+                  budget = 520000
+                  canvas.dataset.economy = 'true'
+                  resize()
+                }
+                samples = sampleTime = 0
+              }
+            }
+            paint()
+          } else if (now-last >= 80) {
             phase.current += Math.min(now-last, 100)/1000
             last = now
             paint()
@@ -2335,10 +2452,24 @@ D:\\path\\to\\fish-state.json
         }
         function sync() {
           cancelAnimationFrame(raf)
-          if (playing && !document.hidden && (!dive?.dataset.layer || dive.dataset.layer === 'room')) {
+          if (playing && !document.hidden && !(theme === 'mobius' && reduced.matches) && (!dive?.dataset.layer || dive.dataset.layer === 'room')) {
             last = performance.now()
             raf = requestAnimationFrame(tick)
           }
+        }
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+        function freezeBand() {
+          if (!reduced.matches) return
+          cancelAnimationFrame(raf)
+          phase.current = samples = sampleTime = 0
+          budget = 3200000
+          delete canvas.dataset.economy
+          resize()
+          paint()
+        }
+        if (theme === 'mobius' && !preview) {
+          phase.current = 0
+          reduced.addEventListener('change', freezeBand)
         }
         const size = new ResizeObserver(resize)
         const layer = new MutationObserver(sync)
@@ -2350,7 +2481,10 @@ D:\\path\\to\\fish-state.json
         sync()
         return () => {
           cancelAnimationFrame(raf)
+          delete canvas.dataset.economy
+          delete canvas.dataset.phase
           setPlaying.current = null
+          reduced.removeEventListener('change', freezeBand)
           size.disconnect()
           layer.disconnect()
           document.removeEventListener('visibilitychange', sync)
