@@ -12,7 +12,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#在-deepseek-harness-里安装)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.2/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
+[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.3/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
 
 </div>
 
@@ -47,7 +47,7 @@
 
 ## 试玩
 
-**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.38.2/demo/index.html> —— 钉在 v0.38.2。网络慢就用同一份文件本地跑：
+**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.38.3/demo/index.html> —— 钉在 v0.38.3。网络慢就用同一份文件本地跑：
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -228,6 +228,12 @@ const unregister = window.Fisharium.registerAdapter({
 - 外部鱼永不启动我们的内核、领养流程或模型调用。缺字段隐藏或“未给值”，不拿七系统词汇来补。
 
 ---
+
+## 0.38.3 的新东西
+
+- **接通时大肥鱼向前走近，不再往后退。** 桌面 CALL 点击接通后，用全身 `idleBreath` 素材在 1.65 秒内分三步前移放大 18%（合成 0.96→1.1328，带轻微移重和起伏），全程双脚可见，最后停在全身体态。收起、展开、重连、刷新都不重播，挂断回到待机。**这是全身素材的 CSS 位移/缩放，不是逐腿步行视频，也不是口型。**
+- 旧 `.in-call` 缩小、残留的近景/approach/bust 片段和过期过渡回调不再抢占接通状态。摄像头单独的 `roomSeen` 靠近、手机竖屏近景、减少动态、动作导演和圆润 CALL 面板保持不变。
+- 验证：主检查 **963/0**，`npm test` 全链、CRLF 干净副本 963/0、CALL 浏览器、AudioWorklet、动作导演、手机、newborn、五主题通过。连续帧证据 `screens/call-041/`（1440：54 帧；1631：38 帧；宽度单调 0.96→1.1328，无胸像/退场/脚部裁切）。真实 DSH 真人通话与 GitHub 全新 clone 验收由 Lead 另测。
 
 ## 0.38.1 的新东西
 

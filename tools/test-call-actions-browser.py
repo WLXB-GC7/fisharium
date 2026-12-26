@@ -2,7 +2,7 @@
 import threading,http.server
 from playwright.sync_api import sync_playwright
 import sys
-out=Path(sys.argv[1]) if len(sys.argv)>1 else Path('screens/call-038-actions')
+out=Path(sys.argv[1]) if len(sys.argv)>1 else Path('screens/call-041')
 out.mkdir(parents=True,exist_ok=True)
 class Handler(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*args): pass
@@ -41,6 +41,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, sync_pl
  setHandsFree(on){emit('handsFree',{on});emit('state',{state:on?'listening':'connected'})},
  onPlayback(e){window.playback=e},
  sendText(){},interrupt(){}}
+ window.cameraEvent=()=>{}
+ provider.camera={subscribe(fn){window.cameraEvent=fn;return ()=>{}},start(){},stop(){cameraEvent({state:'idle'})}}
+ window.seen=visible=>cameraEvent({state:'ready',presence:{visible}})
  window.unregister=Fisharium.registerCallProvider(provider)
  window.part=(seq,turnId=1)=>{
  const buf=new ArrayBuffer(44+32000*2),v=new DataView(buf)
@@ -59,13 +62,41 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, sync_pl
  }""")
  page.wait_for_timeout(1300)
  click('.fh-ref-calltoggle')
+ def approach(width, height):
+    size(width,height)
+    page.wait_for_timeout(750)
+    js("""()=>{
+      window.steps=[]
+      provider.start=s=>{window.session=s;window.emit=s.emit;setTimeout(()=>s.emit('state',{state:'connected'}),650)}
+      function sample(){
+        const fig=document.querySelector('.fh-room-figure')
+        const v=fig.querySelector('.is-on'),r=v.getBoundingClientRect()
+        steps.push([performance.now(),r.width/fig.offsetWidth,v.src.split('/').pop(),v.readyState,
+          [...fig.querySelectorAll('video')].some(el=>+getComputedStyle(el).opacity>0 && /bust|withdraw|approach/.test(el.src))])
+        window.stepFrame=requestAnimationFrame(sample)
+      }
+      sample()
+    }""")
+    click('.fh-call-mainbtn')
+    page.wait_for_function("document.querySelector('.fh-room-figure.in-call:not(.is-stepping)')")
+    page.wait_for_timeout(250)
+    frames=js("cancelAnimationFrame(stepFrame);steps")
+    import json
+    (out/('steps-%s.json'%width)).write_text(json.dumps(frames))
+    scales=[f[1] for f in frames]
+    assert abs(scales[0]-.96)<.01 and scales[-1]>scales[0]*1.17 and len(set(round(x,3) for x in scales))>=6, scales
+    assert all(b>=a-.001 for a,b in zip(scales,scales[1:])), scales
+    assert all(f[3]>=2 and not f[4] for f in frames), frames
+    print('forward',width,len(frames),min(scales),max(scales),flush=True)
+ approach(1631,975)
  click('.fh-call-mainbtn')
+ approach(1440,900)
  def clip(name):
     page.wait_for_function("""name=>document.querySelector('.fh-room-vid.is-on')?.src.endsWith('/pet-'+name+'.webm')""",arg=name,timeout=16000)
  def settled(name):
     clip(name)
     page.wait_for_function("""()=>{let vs=[...document.querySelectorAll('.fh-room-vid')]
-      return vs.length===2 && vs.every(v=>+getComputedStyle(v).opacity===Number(v.classList.contains('is-on')))}""")
+      return vs.length>=2 && vs.every(v=>+getComputedStyle(v).opacity===Number(v.classList.contains('is-on')))}""")
  page.mouse.move(0,0)
  page.wait_for_timeout(900)
  settled('idleBreath')
@@ -75,7 +106,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, sync_pl
  assert not loc('.fh-room-calltray').is_visible()
  settled('idleBreath')
  click('.fh-ref-calltoggle')
- assert js('stops===0')
+ assert js('stops===1')
+ assert js("document.querySelector('.fh-room-figure.in-call:not(.is-stepping)')!==null")
+ js("emit('state',{state:'connecting'})")
+ page.wait_for_timeout(120)
+ assert js("document.querySelector('.fh-room-figure').getBoundingClientRect().width>innerWidth*1.17")
+ js("emit('state',{state:'connected'})")
  for w,h in [(1631,975),(1920,1080),(1440,900)]:
     size(w,h)
     settled('idleBreath')
@@ -104,7 +140,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, sync_pl
  js("""()=>{
    window.cuts=[];window.bad=[];window.blends=0
    function sample(){
-     const vs=[...document.querySelectorAll('.fh-room-vid')]
+     const vs=[...document.querySelectorAll('.fh-room-vid:not(.call-cover)')]
      const on=vs.filter(v=>v.classList.contains('is-on'))
      const op=vs.map(v=>+getComputedStyle(v).opacity)
      const name=on[0]?.src.split('pet-').pop().split('.')[0]
@@ -178,11 +214,58 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, sync_pl
  assert js("[...document.querySelectorAll('.fh-room-vid')].every(v=>v.paused&&!v.src.includes('pet-eat'))")
  size(1440,900)
  settled('idleBreath')
+ assert js("document.querySelector('.fh-room-figure.in-call:not(.is-stepping)')?.getBoundingClientRect().width>innerWidth*1.17")
  js("part(0,7);emit('action',{id:'eat'})")
  page.wait_for_function("playback==='playing'")
  settled('idleBreath')
  page.wait_for_function("playback==='ended'")
  assert js("[...document.querySelectorAll('.fh-room-vid')].every(v=>v.paused&&!v.src.includes('pet-eat'))")
+ # A stale camera shot must never crossfade into the desktop call.
+ click('.fh-call-mainbtn')
+ page.emulate_media(reduced_motion='no-preference')
+ page.wait_for_selector('.fh-ref-pause:enabled')
+ if loc('.fh-ref-pause-glyph.is-play').count(): click('.fh-ref-pause')
+ page.wait_for_timeout(850)
+ for stale in ['approach_01','bust_idle_01','withdraw_01']:
+    js("seen(true)")
+    if stale=='withdraw_01':
+        settled('approach_01')
+        js("seen(false)")
+    settled(stale)
+    js("""()=>{
+      window.invalid=[]
+      function monitor(){
+        const fig=document.querySelector('.fh-room-figure.in-call')
+        if(fig){
+          const visible=[...fig.querySelectorAll('video')].filter(v=>+getComputedStyle(v).opacity>0)
+          if(!visible.length || visible.some(v=>v.readyState<2 || /bust|withdraw|approach/.test(v.src)))
+            invalid.push(visible.map(v=>[v.src,v.readyState]))
+        }
+        window.monitorFrame=requestAnimationFrame(monitor)
+      }
+      monitor()
+    }""")
+    click('.fh-call-mainbtn')
+    settled('idleBreath')
+    page.wait_for_function("document.querySelector('.fh-room-figure.in-call:not(.is-stepping)')")
+    assert not js('cancelAnimationFrame(monitorFrame);invalid'), js('invalid')
+    print('interrupted',stale,flush=True)
+    click('.fh-call-mainbtn')
+    page.wait_for_timeout(850)
+ page.emulate_media(reduced_motion='reduce')
+ click('.fh-call-mainbtn')
+ page.wait_for_function("document.querySelector('.fh-room-figure.in-call.is-still')")
+ settled('idleBreath')
+ page.wait_for_timeout(1200)
+ assert js("document.querySelector('.fh-room-vid.is-on').paused")
+ page.reload()
+ page.wait_for_selector('.access-other summary,.fh-ref-calltoggle')
+ if loc('.access-other summary').is_visible():
+    click('.access-other summary')
+    click('[data-connect-choice=sample]')
+ settled('idleBreath')
+ assert js("document.querySelector('.fh-room-figure.in-call:not(.is-stepping)')?.getBoundingClientRect().width>innerWidth*1.17")
+ shot('reload-front')
  assert not errors
  browser.close()
  server.shutdown()

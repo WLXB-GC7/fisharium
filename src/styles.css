@@ -1744,6 +1744,39 @@ html.fisharium-mob-active .dshwv-root { display: none !important; }
   .fh-root .fh-call-dock:has(.fh-stage-call-form) .fh-room-livecaption {display:none}
 }
 
+/* Leave room for three forward steps. Move both decoder slots together so a
+   listen/speak crossfade never resets the distance. */
+.fh-root .fh-room-reference:not(.phone-room) {
+  --fh-room-rest-scale:.96; --fh-room-rest-shift:-2.8%
+}
+.fh-root .fh-room-reference:not(.phone-room) .fh-room-vid:not(.is-bust,.is-approach,.is-withdraw) {
+  transform:scale(var(--fh-room-rest-scale)) translateY(var(--fh-room-rest-shift))
+}
+.fh-root .fh-room-figure { --call-x:0%; transform-origin:50% 48% }
+@media (min-width:1024px) and (min-height:521px) {
+  .fh-root .fh-room-figure { --call-x:clamp(-9%,22% - 375px,-2%) }
+}
+.fh-root .fh-room-figure.in-call { transform:translate(var(--call-x),-3.4%) scale(1.18) }
+.fh-root .fh-room-figure.in-call.sees-user { scale:1.02 }
+.fh-root .fh-room-figure.in-call:not(.is-still) { transition:scale .45s ease-out }
+.fh-root .fh-room-figure .call-cover { transition:none }
+.fh-root .fh-room-figure.in-call :is(.is-bust,.is-approach,.is-withdraw) { opacity:0; transition:none }
+.fh-root .fh-room-figure.in-call .is-on:is(.is-bust,.is-approach,.is-withdraw) ~ .call-cover,
+.fh-root .fh-room-figure.in-call:has(.call-cover) .is-on:not(.is-bust,.is-approach,.is-withdraw) { opacity:1; transition:none }
+@media (prefers-reduced-motion:no-preference) {
+  .fh-root .fh-room-figure.is-stepping { animation:fh-call-steps 1.65s ease-in-out }
+  .fh-root .fh-room-figure:not(.in-call,.is-still) { transition:transform .6s ease-out }
+}
+@keyframes fh-call-steps {
+  0%   { transform:translate(0,0) scale(1) }
+  17%  { transform:translate(calc(var(--call-x)*.17 - .46%),-1.6%) scale(1.03) }
+  33%  { transform:translate(calc(var(--call-x)*.33),-.95%) scale(1.06) }
+  50%  { transform:translate(calc(var(--call-x)*.5 + .46%),-2.8%) scale(1.09) }
+  67%  { transform:translate(calc(var(--call-x)*.67),-2.1%) scale(1.12) }
+  84%  { transform:translate(calc(var(--call-x)*.84 - .35%),-4%) scale(1.155) }
+  100% { transform:translate(var(--call-x),-3.4%) scale(1.18) }
+}
+
 /* Keep the call beneath the camera column and above the Room clock. */
 @media (min-width:1024px) and (min-height:521px) {
   .fh-root .fh-call-dock {
@@ -1759,10 +1792,6 @@ html.fisharium-mob-active .dshwv-root { display: none !important; }
   }
   .fh-root .fh-call-dock .fh-stage-call {
     padding:0; gap:9px; border:0; background:none; backdrop-filter:none; box-shadow:none
-  }
-  /* Keep wide clips above the clock, with clearance for the fixed-width dock. */
-  .fh-root .fh-room-figure.in-call .fh-room-vid:not(.is-bust,.is-approach,.is-withdraw) {
-    transform:translate(clamp(-8%,29% - 390px,0px),-3%)
   }
   .fh-root .fh-call-dock .fh-stage-call-top {gap:7px; flex-wrap:wrap}
   .fh-root .fh-call-dock .fh-stage-call-controls {gap:4px}

@@ -1638,7 +1638,7 @@ D:\\path\\to\\fish-state.json
         if (remoteAudioRef.current) remoteAudioRef.current.muted = outputMuted
       }, [outputMuted])
 
-      useEffect(() => {
+      React.useLayoutEffect(() => {
         if (!embedded || typeof onLiveSubtitle !== 'function') return
         if (!inCall) { onLiveSubtitle(null); return }
         const last = captions.slice().reverse().find(c=>c.role==='peer')
@@ -1660,6 +1660,7 @@ D:\\path\\to\\fish-state.json
         outputMutedRef.current = false
         connectedAtRef.current = null
         setNow(Date.now())
+        props.onDial?.()
         setPhase('requesting')
         let stream = null
         let issue = null
@@ -1734,7 +1735,7 @@ D:\\path\\to\\fish-state.json
           }
         }
         if (gen === generationRef.current) startingRef.current = false
-      }, [activeProvider, endCall, handleProviderEvent, t])
+      }, [activeProvider, endCall, handleProviderEvent, t, props.onDial])
 
       const chooseProvider = (id) => {
         if (!id) return
@@ -2705,13 +2706,43 @@ D:\\path\\to\\fish-state.json
       const roomConnected = !!(liveOn && liveSubtitle.connected)
       const roomSeen = !!(cameraState === 'ready' && cameraPresence.visible)
       const phone = props.narrow && (callOpen || liveOn || props.openTray)
-      const roomKeepNear = roomSeen
+      // Only a local dial starts the steps. Restoring an active session is already front.
+      const [stepping, setStepping] = useState(false)
+      // Page hide still ends capture. Carry only the framing across a reload.
+      const frontKey = 'fisharium.room.front'
+      const [restoredFront, setRestoredFront] = useState(() => {
+        try {
+          return performance.getEntriesByType('navigation')[0]?.type === 'reload' &&
+            sessionStorage.getItem(frontKey) === '1'
+        } catch (_) { return false }
+      })
+      useEffect(() => {
+        try { sessionStorage.removeItem(frontKey) } catch (_) {}
+        if (!roomConnected || phone) return
+        const remember = () => {
+          try { sessionStorage.setItem(frontKey, '1') } catch (_) {}
+        }
+        window.addEventListener('pagehide', remember, true)
+        return () => window.removeEventListener('pagehide', remember, true)
+      }, [roomConnected, phone])
+      useEffect(() => { if (liveOn || phone) setRestoredFront(false) }, [liveOn, phone])
+      const onDial = useCallback(() => setStepping(motionActive && !phone && !restoredFront),
+        [motionActive, phone, restoredFront])
+      const callFront = !phone && (liveOn || stepping || restoredFront)
+      const roomKeepNear = roomSeen && !callFront
+      useEffect(() => {
+        if (!motionActive || phone) setStepping(false)
+      }, [motionActive, phone])
       useEffect(()=>props.pinRoom?.(callOpen || liveOn || cameraState==='ready' || cameraState==='requesting'),[callOpen,liveOn,cameraState,props.pinRoom])
       roomKeepNearRef.current = roomKeepNear
 
       // Camera presence only: fullbody idle → approach → bust states → withdraw → fullbody idle.
       // prefersReduced skips both transitions (no autoplay of a moving clip).
       useEffect(() => {
+        if (callFront) {
+          if (roomDirector !== 'full') setRoomDirector('full')
+          return
+        }
         if (prefersReduced || !motionOn) {
           const next = roomKeepNear ? 'bust' : 'full'
           if (roomDirector !== next) setRoomDirector(next)
@@ -2725,9 +2756,9 @@ D:\\path\\to\\fish-state.json
         } else if (roomDirector === 'bust' || roomDirector === 'approach') {
           setRoomDirector('withdraw')
         }
-      }, [roomKeepNear, roomDirector, prefersReduced,motionOn])
+      }, [callFront, roomKeepNear, roomDirector, prefersReduced, motionOn])
 
-      const wide = !phone && roomDirector === 'full'
+      const wide = callFront || (!phone && roomDirector === 'full')
       const allowAction = motionActive && (phone || roomDirector === 'bust' || (wide && roomConnected))
       const [gesture, setGesture] = useState({})
       useEffect(() => {
@@ -2738,6 +2769,7 @@ D:\\path\\to\\fish-state.json
       const roomNearClip = nearMedia(liveSubtitle, actionId)
 
       const onRoomClipEnded = useCallback((ended) => {
+        if (callFront && (ended === 'approach_01' || ended === 'withdraw_01')) return
         if (ended === 'approach_01') setRoomDirector(roomKeepNearRef.current ? 'bust' : 'withdraw')
         else if (ended === 'withdraw_01') {
           if (roomKeepNearRef.current) {
@@ -2748,14 +2780,14 @@ D:\\path\\to\\fish-state.json
           const now = performance.now()
           setGesture(prev => directCall(prev, liveSubtitle, allowAction, now, ended, wide))
         }
-      }, [liveSubtitle, allowAction, wide])
-      const requestedClip = phone ? roomNearClip : roomDirector === 'approach' ? 'approach_01'
-        : roomDirector === 'withdraw' ? 'withdraw_01'
-          : roomDirector === 'bust' ? roomNearClip
-            : roomConnected && motionActive ? wideMedia(liveSubtitle, actionId) : 'idleBreath'
+      }, [liveSubtitle, allowAction, wide, callFront])
+      const requestedClip = phone ? roomNearClip
+        : wide ? (roomConnected && motionActive ? wideMedia(liveSubtitle, actionId) : 'idleBreath')
+          : roomDirector === 'approach' ? 'approach_01'
+            : roomDirector === 'withdraw' ? 'withdraw_01' : roomNearClip
       const [scheduledClip, setDesired] = useState(requestedClip)
       // Do not admit a pending gesture after a new voice/transition takes over.
-      const roomDesiredClip = CALL_CLIPS.some(c => c.action && c.media === scheduledClip)
+      const roomDesiredClip = CALL_CLIPS.some(c => c.media === scheduledClip && (c.action || (callFront && c.shot !== 'wide')))
         ? requestedClip : scheduledClip
       const changedAt = useRef(0)
       useEffect(()=>{
@@ -2814,7 +2846,7 @@ D:\\path\\to\\fish-state.json
       }, [cameraBridge])
       const wasLive = useRef(false)
       useEffect(()=>{
-        if (wasLive.current && !liveOn) stopCamera()
+        if (wasLive.current && !liveOn) { setStepping(false); stopCamera() }
         wasLive.current = liveOn
       },[liveOn,stopCamera])
       useEffect(()=>{
@@ -3007,7 +3039,7 @@ D:\\path\\to\\fish-state.json
                 name:fish?.name || (isZh?'大肥鱼':'Da Fei Yu'),
                 close:()=>{ stopCamera(); setCallOpen(false); if (props.openTray) props.back() },
                 camera:!!cameraBridge, cameraState, cameraFrameUrl, cameraBlockedLabel, startCamera, stopCamera
-              }, compact: true, embedded: true, t, isZh, callProviders: callProviders || [], motionActive: false, onOpenConnect, onLiveSubtitle: setLiveSubtitle })
+              }, compact: true, embedded: true, onDial, t, isZh, callProviders: callProviders || [], motionActive: false, onOpenConnect, onLiveSubtitle: setLiveSubtitle })
             )
         ),
         !backplane && !phone && h('div', { className: 'fh-ref-bottomcanvas', style: { '--fh-ref-sx': String(roomScale.x) } },
@@ -3028,9 +3060,18 @@ D:\\path\\to\\fish-state.json
           )
         ),
         !backplane && !phone && h('div', { className: 'fh-room-daybar', role: 'progressbar', 'aria-label': '24 小时进度', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(dayProgress) }, h('i', { style: { width: dayProgress + '%' } })),
-        h('div', { className: 'fh-room-figure' + (roomConnected && !phone ? ' in-call' : ''), 'aria-hidden': 'true' },
+        h('div', {
+          className: 'fh-room-figure' + (callFront ? ' in-call' : '') + (callFront && roomSeen ? ' sees-user' : '') +
+            (motionActive && stepping && !phone ? ' is-stepping' : '') + (motionActive ? '' : ' is-still'),
+          onAnimationEnd: e => { if (e.target === e.currentTarget) setStepping(false) },
+          'aria-hidden': 'true'
+        },
           h('video', { ref: pet.videoARef, className: 'fh-room-vid' + (pet.activeSlot === 'a' ? ' is-on' : '') + roomClipClass(pet.slotClips.a), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.a) }, src: MEDIA.pet[pet.slotClips.a], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.a), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('a'), onEnded: () => pet.onSlotEnded('a') }),
-          h('video', { ref: pet.videoBRef, className: 'fh-room-vid' + (pet.activeSlot === 'b' ? ' is-on' : '') + roomClipClass(pet.slotClips.b), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.b) }, src: MEDIA.pet[pet.slotClips.b], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.b), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('b'), onEnded: () => pet.onSlotEnded('b') })
+          h('video', { ref: pet.videoBRef, className: 'fh-room-vid' + (pet.activeSlot === 'b' ? ' is-on' : '') + roomClipClass(pet.slotClips.b), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.b) }, src: MEDIA.pet[pet.slotClips.b], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.b), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('b'), onEnded: () => pet.onSlotEnded('b') }),
+          // Keep a decoded wide first frame behind camera shots for an immediate cut on dial.
+          (roomClipClass(pet.slotClips.a) || roomClipClass(pet.slotClips.b)) && h('video', {
+            className:'fh-room-vid call-cover', src:MEDIA.pet.idleBreath, muted:true, playsInline:true, preload:'auto', tabIndex:-1
+          })
         )
       )
     }

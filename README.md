@@ -12,7 +12,7 @@ The original **Room HUD** stays. Choose a digital-life backdrop behind it. Or br
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#install-in-deepseek-harness)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.2/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.3/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
 
 </div>
 
@@ -47,7 +47,7 @@ Choose **打开外部鱼 JSON · 只读**, pick one UTF-8 local file, preview th
 
 ## Try the demo
 
-**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.38.2/demo/index.html> — fixed to the v0.38.2 release. If it is slow, run the same files locally:
+**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.38.3/demo/index.html> — fixed to the v0.38.3 release. If it is slow, run the same files locally:
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -228,6 +228,12 @@ const unregister = window.Fisharium.registerAdapter({
 - An external fish never launches our kernel, Adopt flow or model call. Missing fields are hidden or “not provided”, not filled from our seven-system vocabulary.
 
 ---
+
+## What is new in 0.38.3
+
+- **CALL now steps forward instead of backing away.** Clicking Connect brings the full-body character forward using the full-body idle clip: three eased steps over 1.65s, scaled 18% toward the screen (combined 0.96→1.1328) with a slight lateral shift and bob, feet visible throughout. It finishes on a full-body foreground state; collapsing, expanding, reconnecting and refreshing do not replay the step, and hanging up returns to idle. This is a CSS move/scale of the wide breathing clip, **not** a leg walk-cycle video and not lip sync.
+- The old `.in-call` shrink, stale near/approach/bust clips and late transition-ended callbacks no longer win when a desktop call starts. Camera-only `roomSeen` approach, the phone portrait close-up, reduced-motion, the action director and the rounded CALL panel are unchanged.
+- Verified: **963/0** main checks; full npm tests; a CRLF clean copy also 963/0; CALL browser, AudioWorklet, action-director, phone, newborn and five themes pass. Continuous-frame evidence in `screens/call-041/` (1440: 54 frames; 1631: 38 frames; monotonic 0.96→1.1328, no bust, retreat or clipped feet). Real DSH/live person-call and a fresh GitHub clone are Lead-verified separately.
 
 ## What is new in 0.38.1
 
