@@ -12,7 +12,7 @@ The original **Room HUD** stays. Choose a digital-life backdrop behind it. Or br
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#install-in-deepseek-harness)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.1/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
 
 </div>
 
@@ -47,7 +47,7 @@ Choose **打开外部鱼 JSON · 只读**, pick one UTF-8 local file, preview th
 
 ## Try the demo
 
-**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.38.0/demo/index.html> — fixed to the v0.38.0 release. If it is slow, run the same files locally:
+**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.38.1/demo/index.html> — fixed to the v0.38.1 release. If it is slow, run the same files locally:
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -228,6 +228,12 @@ const unregister = window.Fisharium.registerAdapter({
 - An external fish never launches our kernel, Adopt flow or model call. Missing fields are hidden or “not provided”, not filled from our seven-system vocabulary.
 
 ---
+
+## What is new in 0.38.1
+
+- **The desktop CALL no longer crops the character.** Since 0.36 a connected call counted as “near”, so the frame zoomed to a bust and the lower body disappeared. 0.38.1 makes the close-up camera-only again: a desktop CALL stays full-body through connect, fold and expand, and only an actual person seen by the camera bridge triggers the near view. Listening/speaking feedback and the action director now use full-body clips (near-only `teary` is skipped); timing, cooldown and crossfade are unchanged.
+- **The rounded 25 Dec CALL glass is back.** The right-side panel keeps its 0.38 size and every control, with the v0.29 rounded language: 24px panel radius, milky translucent gradient, white edge and inner highlight, capsule status/inputs/buttons (≥44px targets) and a 9px select radius. The phone portrait view is untouched.
+- Verified: **962/0** main checks; full `npm test`, CALL browser, AudioWorklet, action-director, newborn and theme regressions pass. Evidence: `screens/call-039/` (before/after comparison, 1440/1631/1920/1024, listening/speaking/wave/idle). The real DSH instance has not been re-tested with a live call; these screenshots use the mock provider.
 
 ## What is new in 0.38
 

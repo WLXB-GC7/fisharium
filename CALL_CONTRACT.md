@@ -86,4 +86,4 @@ P0 以本地音频队列自然播空为句间边界。请给同轮音频使用�
 - 外部 provider 可在注册对象上附带 `camera` bridge：`subscribe(fn)`（立即回调一次 snapshot，返回取消订阅）、`snapshot()`、`start()`、`stop()`。Fisharium 本体仍无 fetch/网络：真正的本机请求和轮询由 provider 的 client 负责。
 - snapshot：`{state: idle|requesting|ready|blocked|unavailable, issue, presence: {visible, nearness: near|mid|far|'', light: dark|dim|bright|'', motion:boolean, centered:boolean, mode: face|local|none}, frameUrl}`。`frameUrl` 由 provider 创建/回收；Room 只在 ready 时显示。
 - `start()` 回到 requesting→ready/blocked；`stop()` 回到 idle 并停止 source。provider 卸载时必须释放摄像头、object URL 和 timers。当前 Lanwei provider 用本机 Python/OpenCV helper 实现这条 seam（只在本机，不传给 AstrBot）。
-- Room 的可选“在场感”：ready 且 presence.visible 时 `roomKeepNear` 与通话 connected 等价地保持镜头靠近；人离开且没通话时走 withdraw；通话 connected 时仍保持 near。没有 camera bridge 的 provider 不会显示假画面。
+- Room 的可选“在场感”：仅当 ready 且 presence.visible（摄像头确实看到人）时 `roomSeen` 才让桌面镜头靠近并保持 near；人离开后走 withdraw。**0.38.1 起桌面 CALL 的 connected 不再单独触发 near**：接通、收起、展开都保持全身，听说反馈与动作导演使用全身素材；手机竖屏继续走原近景分支。没有 camera bridge 的 provider 不会显示假画面。

@@ -22,6 +22,9 @@ export const CALL_CLIPS = [
 ]
 const callStates = new Map(CALL_CLIPS.filter(c => c.shot === 'call' && c.state).map(c => [c.state,c.media]))
 const callActions = new Map(CALL_CLIPS.filter(c => c.action).map(c => [c.action,c.media]))
+const wideActions = new Set(CALL_CLIPS.filter(c => c.shot === 'wide' && c.action).map(c => c.action))
+// There is no wide lip-sync clip. Use the active idle loop only during audible playback.
+const wideStates = { idle: 'idleBreath', listen: 'listen', speak: 'idle' }
 const cues = {
   wave: /^(你好呀?|嗨|早安|哈喽)[啊呀哦啦！!，,。～~\s]*$/,
   happy: /开心|高兴|喜欢|太棒|真棒|好棒/,
@@ -88,9 +91,14 @@ export function nearMedia(live, action) {
   return state === 'idle' && !live?.queued && callActions.has(action) ? callActions.get(action) : callStates.get(state)
 }
 
+export function wideMedia(live, action) {
+  const state = nearState(live)
+  return state === 'idle' && !live?.queued && wideActions.has(action) ? callActions.get(action) : wideStates[state]
+}
+
 // Drop missed cues instead of replaying them later. Object identity distinguishes
 // anonymous turns even when the provider omits turnId or reuses a timestamp.
-export function directCall(prev, live, enabled, now, ended) {
+export function directCall(prev, live, enabled, now, ended, wide = false) {
   const ticket = live?.action
   const blocked = !enabled || live?.queued || nearState(live) !== 'idle' || live?.phase === 'thinking'
   if (!live?.connected) return prev.ticket || prev.until ? {} : prev
@@ -98,7 +106,7 @@ export function directCall(prev, live, enabled, now, ended) {
     return { ticket, until: now + 1600, last: prev.id }
   }
   if (!ticket || ticket === prev.ticket) return prev
-  if (blocked || prev.id || now < prev.until || !callActions.has(ticket.id) ||
+  if ((wide && !wideActions.has(ticket.id)) || blocked || prev.id || now < prev.until || !callActions.has(ticket.id) ||
       (ticket.id === prev.last && now < prev.until + 1600)) return { ...prev, ticket }
   return { ticket, id: ticket.id }
 }

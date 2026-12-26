@@ -2705,11 +2705,11 @@ D:\\path\\to\\fish-state.json
       const roomConnected = !!(liveOn && liveSubtitle.connected)
       const roomSeen = !!(cameraState === 'ready' && cameraPresence.visible)
       const phone = props.narrow && (callOpen || liveOn || props.openTray)
-      const roomKeepNear = !!(roomConnected || roomSeen)
+      const roomKeepNear = roomSeen
       useEffect(()=>props.pinRoom?.(callOpen || liveOn || cameraState==='ready' || cameraState==='requesting'),[callOpen,liveOn,cameraState,props.pinRoom])
       roomKeepNearRef.current = roomKeepNear
 
-      // Director: fullbody idle → approach → bust states → withdraw → fullbody idle.
+      // Camera presence only: fullbody idle → approach → bust states → withdraw → fullbody idle.
       // prefersReduced skips both transitions (no autoplay of a moving clip).
       useEffect(() => {
         if (prefersReduced || !motionOn) {
@@ -2727,13 +2727,15 @@ D:\\path\\to\\fish-state.json
         }
       }, [roomKeepNear, roomDirector, prefersReduced,motionOn])
 
-      const allowAction = motionActive && (phone || roomDirector === 'bust')
+      const wide = !phone && roomDirector === 'full'
+      const allowAction = motionActive && (phone || roomDirector === 'bust' || (wide && roomConnected))
       const [gesture, setGesture] = useState({})
       useEffect(() => {
         const now = performance.now()
-        setGesture(prev => directCall(prev, liveSubtitle, allowAction, now))
-      }, [liveSubtitle, allowAction])
-      const roomNearClip = nearMedia(liveSubtitle, allowAction && liveSubtitle?.action && gesture.id)
+        setGesture(prev => directCall(prev, liveSubtitle, allowAction, now, undefined, wide))
+      }, [liveSubtitle, allowAction, wide])
+      const actionId = allowAction && liveSubtitle?.action && gesture.id
+      const roomNearClip = nearMedia(liveSubtitle, actionId)
 
       const onRoomClipEnded = useCallback((ended) => {
         if (ended === 'approach_01') setRoomDirector(roomKeepNearRef.current ? 'bust' : 'withdraw')
@@ -2744,13 +2746,13 @@ D:\\path\\to\\fish-state.json
           } else setRoomDirector('full')
         } else {
           const now = performance.now()
-          setGesture(prev => directCall(prev, liveSubtitle, allowAction, now, ended))
+          setGesture(prev => directCall(prev, liveSubtitle, allowAction, now, ended, wide))
         }
-      }, [liveSubtitle, allowAction])
+      }, [liveSubtitle, allowAction, wide])
       const requestedClip = phone ? roomNearClip : roomDirector === 'approach' ? 'approach_01'
         : roomDirector === 'withdraw' ? 'withdraw_01'
           : roomDirector === 'bust' ? roomNearClip
-            : 'idleBreath'
+            : roomConnected && motionActive ? wideMedia(liveSubtitle, actionId) : 'idleBreath'
       const [scheduledClip, setDesired] = useState(requestedClip)
       // Do not admit a pending gesture after a new voice/transition takes over.
       const roomDesiredClip = CALL_CLIPS.some(c => c.action && c.media === scheduledClip)
@@ -2761,11 +2763,12 @@ D:\\path\\to\\fish-state.json
         // A short decoder gap between queued sentences is not a new shot.
         // This delays only idle, never releases a gesture or infers playback.
         const gap = liveSubtitle?.queued && !liveSubtitle.outputMuted &&
-          roomDesiredClip === callStates.get('speak') && requestedClip === callStates.get('idle')
+          (wide ? roomDesiredClip === wideStates.speak && requestedClip === wideStates.idle
+            : roomDesiredClip === callStates.get('speak') && requestedClip === callStates.get('idle'))
         const delay = motionActive ? Math.max(gap ? 250 : 0,400-(performance.now()-changedAt.current)) : 0
         const id = setTimeout(()=>{ changedAt.current = performance.now(); setDesired(requestedClip) },delay)
         return ()=>clearTimeout(id)
-      },[requestedClip,scheduledClip,roomDesiredClip,motionActive,liveSubtitle?.queued,liveSubtitle?.outputMuted])
+      },[requestedClip,scheduledClip,roomDesiredClip,motionActive,wide,liveSubtitle?.queued,liveSubtitle?.outputMuted])
       const pet = usePetClips(motionActive, roomDesiredClip, onRoomClipEnded)
       const state = result && result.state ? result.state : null
       const fish = state && state.fish ? state.fish : null
@@ -3025,7 +3028,7 @@ D:\\path\\to\\fish-state.json
           )
         ),
         !backplane && !phone && h('div', { className: 'fh-room-daybar', role: 'progressbar', 'aria-label': '24 小时进度', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(dayProgress) }, h('i', { style: { width: dayProgress + '%' } })),
-        h('div', { className: 'fh-room-figure', 'aria-hidden': 'true' },
+        h('div', { className: 'fh-room-figure' + (roomConnected && !phone ? ' in-call' : ''), 'aria-hidden': 'true' },
           h('video', { ref: pet.videoARef, className: 'fh-room-vid' + (pet.activeSlot === 'a' ? ' is-on' : '') + roomClipClass(pet.slotClips.a), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.a) }, src: MEDIA.pet[pet.slotClips.a], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.a), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('a'), onEnded: () => pet.onSlotEnded('a') }),
           h('video', { ref: pet.videoBRef, className: 'fh-room-vid' + (pet.activeSlot === 'b' ? ' is-on' : '') + roomClipClass(pet.slotClips.b), style: { animationPlayState: motionActive ? 'running' : 'paused', animationName: roomAnimationName(pet.slotClips.b) }, src: MEDIA.pet[pet.slotClips.b], muted: true, loop: !ROOM_ONESHOT.has(pet.slotClips.b), playsInline: true, preload: 'auto', tabIndex: -1, onCanPlay: () => pet.onSlotCanPlay('b'), onEnded: () => pet.onSlotEnded('b') })
         )
