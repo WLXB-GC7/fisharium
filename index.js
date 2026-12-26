@@ -6,12 +6,13 @@
  * `window.Fisharium.registerAdapter()` seam. It never reads the main project's
  * live state.
  *
- * One tiny host seam is needed for the mobile/narrow view: its pet clips must
+ * Newborn sessions use a separate, loopback-only route. A media route is needed for the mobile/narrow view: its pet clips must
  * be same-origin media URLs, because the DSH Mobile gateway's CSP allows media
  * only from 'self' (a data:/blob: video is blocked there). This serves the
  * package's own `assets/media/*.webm|webp|jpg|png` files read-only, behind the
  * normal authenticated WebServer route. No state, user files or credentials.
  */
+import { registerNewborn } from './whiteboard.js'
 import { createReadStream, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -23,6 +24,7 @@ const MEDIA_DIR = new URL('./assets/media/', import.meta.url)
 const TYPES = { webm: 'video/webm', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' }
 
 export function apply(ctx) {
+  ctx.effect(() => registerNewborn(ctx.webServer))
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
     path: MEDIA_ROUTE,

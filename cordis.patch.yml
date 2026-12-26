@@ -1,3 +1,3 @@
 - insert:
     - id: fisharium
-      name: '@local/fisharium'
+      name: 'dsh-fisharium'

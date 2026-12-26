@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { CALL_CLIPS } from '../src/call-clips.js'
 import { scopeOriginCss } from './scope-origin-css.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -13,7 +14,7 @@ const json = (p) => JSON.parse(read(p))
 
 const registry = json('src/registry.json')
 const dictionary = json('src/dictionary.json')
-const css = read('src/styles.css') + '\n' + read('src/newborn.css')
+const css = read('src/styles.css') + '\n' + read('src/newborn.css') + '\n' + read('src/dynamic-room.css') + '\n' + read('src/body-atlas.css')
 const template = read('src/client-template.js')
 const validator = read('src/validator.js').replace(/^export /gm, '')
 
@@ -33,12 +34,10 @@ const originCss = scopeOriginCss(
 )
 
 const media = {
-  newborn: data('src/newborn.svg', 'image/svg+xml'),
   room: roomDataUrl,
   roomScene: roomSceneDataUrl,
   wechatQr: wechatQrDataUrl,
-  pet: Object.fromEntries(['idle', 'seek', 'wave', 'sleep', 'happy', 'eat', 'explore', 'uneasy', 'idleBreath', 'listen',
-    'approach_01', 'withdraw_01', 'bust_idle_01', 'bust_listen_01', 'bust_speak_01', 'bust_teary_01'].map((name) => [
+  pet: Object.fromEntries(CALL_CLIPS.map(c => c.media).map((name) => [
     name,
     base + 'pet-' + name + '.webm',
   ])),
@@ -50,10 +49,16 @@ if (demo) {
   media.pet.idleBreath = data('assets/media/pet-idleBreath.webm', 'video/webm')
 }
 
+const groupPrompt = read('docs/FAN-GROUP-PROMPT.md').match(/^## 👇.*$([\s\S]*?)^## 👆/m)?.[1].trim()
+if (!groupPrompt) throw Error('Missing DSH prompt')
 const replacements = {
+  __GROUP_PROMPT__: JSON.stringify(groupPrompt),
+  __DISCOVER__: read('src/discover.js').replace(/^import .*$/gm, '').replace(/^export /gm, '') + '\n' + read('src/dynamic-room.js'),
   __NEWBORN__: read('src/newborn.js').replace(/^export /gm, ''),
-  __NEWBORN_ROOM__: read('src/newborn-room.js'),
+  __NEWBORN_ROOM__: read('src/newborn-room.js') + '\n' + (demo ? 'const LiveRoom = null' : read('src/live-room.js')),
   __PELAGIC__: read('src/pelagic.js'),
+  __BODY_ATLAS__: 'const BODY_ATLAS = ' + JSON.stringify(json('src/body-atlas.json')) + '\n' + read('src/body-atlas.js').replace(/^export /gm, ''),
+  __CALL_CLIPS__: read('src/call-clips.js').replace(/^export /gm, ''),
   __MOBILE__: read('src/mobile.js'),
   __REGISTRY__: JSON.stringify(registry),
   __DICT__: JSON.stringify(dictionary),

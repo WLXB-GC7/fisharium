@@ -73,4 +73,54 @@ for (const s of [fresh, learned, hit, miss, echo, tired, forgotten]) {
   }
   assert.equal(JSON.stringify(s), before)
 }
+// Isolated S1.3 regressions. Expected edges from the Python calibration run.
+function testSleep() {
+  const minute = 60000
+  const sleepAt = 955 * minute
+  const wakeAt = 1431 * minute
+  assert.equal(fresh.rhythm.asleep, false)
+  assert.equal(tickNewborn(fresh, sleepAt - 1).rhythm.asleep, false)
+  const asleep = tickNewborn(hit, sleepAt)
+  assert.equal(asleep.rhythm.asleep, true)
+  assert.equal(asleep.rhythm.minutes, 0)
+  assert.ok(asleep.rhythm.pressure > fresh.rhythm.pressure)
+  assert.equal(tickNewborn(asleep, wakeAt - 1).rhythm.asleep, true)
+  const awake = tickNewborn(asleep, wakeAt)
+  assert.equal(awake.response, 'remember')
+  assert.equal(awake.rhythm.asleep, false)
+  assert.ok(awake.rhythm.pressure < asleep.rhythm.pressure)
+  assert.equal(awake.familiar, 1)
+  assert.equal(tickNewborn(pair(awake, wakeAt), wakeAt + 600).familiar, 2)
+  for (const state of [asleep, tickNewborn(fresh, sleepAt)]) {
+    const tapped = step(pair(state, sleepAt), 'confirm', sleepAt + 600)
+    assert.deepEqual(tapped, tickNewborn(state, sleepAt + 600))
+    assert.equal(projectNewborn(tapped, sleepAt + 600).source.kind, 'demo')
+  }
+  // Sleep wins a tie. Earlier replies still cost energy exactly once.
+  const tie = pair(hit, sleepAt - 600)
+  assert.deepEqual(tickNewborn(tie, sleepAt), asleep)
+  const justBefore = tickNewborn(pair(hit, sleepAt - 601), sleepAt)
+  assert.equal(justBefore.energy, 75)
+  assert.equal(justBefore.familiar, 2)
+  assert.equal(step(pair(fresh, sleepAt - 900), 'confirm', sleepAt).learned, false)
+  assert.deepEqual(step(asleep, 'forget', sleepAt).rhythm, asleep.rhythm)
+  for (const sleeping of [true, false]) {
+    const forced = { ...fresh, rhythm: { ...fresh.rhythm, asleep: sleeping, pressure: sleeping ? 0 : 1 } }
+    assert.equal(tickNewborn(forced, 20 * minute - 1).rhythm.asleep, sleeping)
+    assert.equal(tickNewborn(forced, 20 * minute).rhythm.asleep, !sleeping)
+  }
+  // Off-grid save, multiple days offline and old v1 migration.
+  const end = 3 * 1440 * minute + 8123
+  let continuous = hit
+  for (let t = minute; t < end; t += minute) continuous = tickNewborn(continuous, t)
+  saveNewborn(store, true, tickNewborn(hit, sleepAt + 2123))
+  assert.deepEqual(loadNewborn(store, end).state, tickNewborn(continuous, end))
+  const { rhythm, ...legacy } = hit
+  saveNewborn(store, true, legacy)
+  assert.deepEqual(loadNewborn(store, 1600).state, { ...hit, rhythm: { ...rhythm, at: 1600 } })
+  saveNewborn(store, true, { ...hit, rhythm: { ...rhythm, pressure: null } })
+  assert.equal(loadNewborn(store, 1600).active, false)
+  console.log('S1.3 sleep, debounce, deadline ties, offline replay and v1 migration passed')
+}
+testSleep()
 console.log('Newborn timing, recognition, fatigue, storage, idempotence and 14 bilingual projections passed')
