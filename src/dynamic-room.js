@@ -31,10 +31,10 @@ function SnapshotHost({Classic,storage}) {
       h('style',null,CSS),
       h('main',{className:'fx-shell'},
         h('div',{className:'fx-wrap'},
-          h('header',null,h('strong',null,'FISHARIUM',h('small',null,session ? '外部鱼快照 · 只读' : '选择来源')),
-            h('button',{onClick:choose,'data-open-json':true},session?'重新选择 JSON':'打开外部鱼 JSON'),
+          h('header',null,h('strong',null,session ? '外部鱼快照 · 只读' : '本地存档'),
+            h('button',{onClick:choose,'data-open-json':true},session?'重新选择 JSON':'打开本地 JSON'),
             session && h('button',{onClick:close},'退出快照')),
-          !session ? h('section',{className:'fx-resume'},h(OrbitalCore),h('h2',null,'继续观察哪条鱼？'),
+          !session ? h('section',{className:'fx-resume'},h('h2',null,'继续观察哪条鱼？'),
             h('p',null,'打开自己的 UTF-8 JSON 快照，或继续上次的本地存档。'),
             h('button',{'data-resume':true,onClick:()=>setResume(false)},'继续旧版规则鱼')) :
           session.message ? h('p',{role:session.message==='正在本机读取…'?'status':'alert'},session.message) :
@@ -121,5 +121,5 @@ function SnapshotText({value}) {
   return h('span',null,h('button',{onClick:()=>setOpen(!open)},open?'收起':'本机展开文本'),open && h('p',null,value))
 }
 function SnapshotButton({choose}) {
-  return h('button',{type:'button',className:'fx-open','data-open-json':true,onClick:choose},'打开外部鱼 JSON · 只读')
+  return h('button',{type:'button',className:'fx-open','data-open-json':true,onClick:choose},'打开本地 JSON')
 }

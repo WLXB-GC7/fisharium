@@ -1,25 +1,25 @@
 .fh-root button.fx-open,.fx-shell button {
-  cursor:pointer; border:1px solid #57524d; border-radius:9px; padding:9px 16px;
-  color:#f3e9dc; background:#242425; font-size:14px; line-height:1.5
+  cursor:pointer; border:1px solid #ffffff26; border-radius:9px; padding:9px 16px;
+  color:#f3f5fa; background:#2c3037; font-size:14px; line-height:1.5
 }
 .fh-root button.fx-open {margin:6px 0 14px}
-.fx-shell {flex:1; overflow:auto; background:#101012; color:#faf7f3; overflow-wrap:anywhere; font-size:15px}
+.fx-shell {flex:1; overflow:auto; background:#101012; color:#fafbfc; overflow-wrap:anywhere; font-size:15px}
 .fx-wrap {max-width:1140px; margin:auto; padding:22px clamp(14px,4vw,52px) 100px}
 .fx-shell header,.fx-shell nav,.fx-shell h3,.fx-shell h4,.fx-field {display:flex; align-items:center; gap:10px;flex-wrap:wrap}
-.fx-shell header {border-bottom:1px solid #aacedd30; padding-bottom:18px; letter-spacing:.12em}
+.fx-shell header {border-bottom:1px solid #aacedd30; padding-bottom:18px; letter-spacing:normal}
 .fx-shell header strong,.fx-shell h1 {margin:0 auto 0 0}
-.fx-shell small {margin-left:12px; font:normal 13px var(--fh-sans); color:#c1bcb5; letter-spacing:normal}
+.fx-shell small {margin-left:12px; font:normal 13px var(--fh-sans); color:#c1c5cb; letter-spacing:normal}
 .fx-shell nav {margin:24px 0}
 .fx-shell h1 {font-size:26px; font-weight:500}
-.fx-shell aside {border-left:3px solid #dc9b63; padding:14px 18px; background:#1c1c1e;color:#c7c2bb;font-size:14px}
-.fx-shell aside strong {color:#faf7f3;font-size:17px}
+.fx-shell aside {padding:14px 18px; background:#1c1c1e;color:#c7cbd3;font-size:14px}
+.fx-shell aside strong {color:#fafbfc;font-size:17px}
 .fx-shell p {margin:8px 0}
-.fx-shell button.fx-go,.fx-shell button[aria-pressed=true],.fx-shell button:hover,.fh-root button.fx-open:hover {background:#e9b37f;color:#18130f}
+.fx-shell button.fx-go,.fx-shell button[aria-pressed=true],.fx-shell button:hover,.fh-root button.fx-open:hover {background:#0a74df;color:#ffffff}
 .fx-shell button:disabled {opacity:.45;cursor:default}
-.fx-shell input {accent-color:#edb480;margin:0 9px 0 0}
+.fx-shell input {accent-color:#0a84ff;margin:0 9px 0 0}
 .fx-shell label {cursor:pointer}
-.fx-shell section {margin-top:26px;--accent:#efc49d}
-.fx-shell h3,.fx-shell h4 {margin:0 0 12px;font-size:17px;font-weight:500;color:var(--accent,#e9b37f)}
+.fx-shell section {margin-top:26px;--accent:#e0e4ec}
+.fx-shell h3,.fx-shell h4 {margin:0 0 12px;font-size:17px;font-weight:500;color:var(--accent,#0a74df)}
 .fx-shell h4 {font-size:15px}
 .fx-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}
 .fx-shell article {border:1px solid #393939; border-radius:6px; padding:18px; background:#19191b;min-width:0}
@@ -48,6 +48,6 @@
 .fx-shell h4:only-child {margin:0}
 .fx-shell .fx-depth {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .fx-orbits,.fx-focus,.fx-track button {min-width:0;max-width:100%;overflow-wrap:anywhere}
-.fx-shell button:disabled:hover {background:#242425;color:#f3e9dc}
+.fx-shell button:disabled:hover {background:#2c3037;color:#f3f5fa}
 @media(max-width:680px){.fx-orbits{width:100%}}
-.fx-shell select {background:#242425;color:#f3e9dc;padding:9px;border:1px solid #57524d;border-radius:9px}
+.fx-shell select {background:#2c3037;color:#f3f5fa;padding:9px;border:1px solid #ffffff26;border-radius:9px}

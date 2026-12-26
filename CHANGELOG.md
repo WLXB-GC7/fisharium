@@ -1,5 +1,12 @@
 # 更新记录 / Changelog
 
+## 0.38.0 — 2026-12-26 · 减法版：提示词接入 + 竖屏微信式通话 + 中性玻璃 + 动作导演
+
+- **真正做减法**：`接入你的鱼` 第一屏改成中性冷灰背景 + 一张毛玻璃卡 + 一个主操作「复制提示词」（内容为 `docs/FAN-GROUP-PROMPT.md` 夹线正文，构建时嵌入，不联网）；星环、双卡、顶部导航、全大写眉题、赤铜/金色退场。旧路径（新生大肥鱼、本地 JSON、旧版规则鱼、手动接入）收进折叠的「其他方式」。白板鱼 create/continue、外部预览、旧版 fish 页共用一个冷灰玻璃 style + 少量 `#0A84FF`。0.36 的赤铜方向被用户否掉。
+- **手机竖屏独立通话页**：窄屏点 CALL 不再把桌面 Room 压扁，也不再要求横屏。全屏竖屏：大画面大肥鱼视频、顶部名字/状态/计时、最多一句字幕、底部 ≥44px 圆形按钮（连续语音/说话/静音/文字/挂断等按能力显示）；无 HUD/导航/设置/滚动。共享桌面 CallView provider、语音队列、captions、打断与清理。桌面 Room（无 CALL 时）固定 Chromium 对比 0 像素变化；右窗改成中性玻璃。
+- **动作导演（连贯优先）**：16 段无声 clip 全进 `src/call-clips.js` 清单（call 机位 4 个状态 + 全身动作/过渡）；CallProvider 可选 `session.emit('action',{id})`，没有显式意图时对极短句做保守关键词推断（8 个 white-list 动作：wave、happy、eat、sleep、uneasy、teary、explore、seek；否定/疑问/多动作跳过）。只在真实音频队列**自然播完**后释放（听/说中不切）；每轮最多一个、1.6 秒冷却、同动作再等；400ms 双缓冲叠化、真 `ended` 回 bust_idle_01；reduced-motion 不自动播。不是口型/情绪识别/服务端流式；无编号流式回复仍有局限。
+- **验证**：主 **953/0**；完整 npm tests、call-browser / call-worklet、clean-UI（call-clean/call-compare，剪贴板逐字对比、手机 320/390/430 无滚动、≥44px）、新的 Chromium 动作采样（134 帧过渡，0 双播/黑帧）、五主题、新生鱼、body、discover、live 全过。证据 `CODEX_038_CLEAN_UI.md`、`CODEX_038_ACTION_DIRECTOR.md`；图 `docs/preview-onboarding-038.webp`、`preview-mobile-call-038.webp`、`preview-action-038.webp` 等，截图 `screens/clean-038/`、`screens/call-038-actions/`。未测真手机/真麦克风/摄像头/AEC。
+
 ## 0.37.0 — 2026-12-26 · 桌面 CALL 回右侧毛玻璃；大肥鱼器官轮廓可辨认
 
 - **按用户 16:36 反馈修桌面 CALL 位置**：0.36 的居中通话条（`fh-call-dock` 690px 中轴）是设计判断错了。0.37 在桌面 ≥1024×521 恢复为**右侧毛玻璃窗**（右对齐、宽约 384–440px、blur 12px 的深赤铜玻璃）；字幕在窗内，不挡中央脸部、左 HUD、右摄像头/识别/开关和时钟。收起后只留一行，不占中央。手机横屏仍底部居中、竖屏照旧。**没有改**通话 P0 的行为/语音 VAD/音频队列/摄像头桥；仅动布局/样式与相关测试。四档视口实测窗边界：1440 左979宽432；1920 左1442宽440；1280 左870宽384；1024 左620宽384。

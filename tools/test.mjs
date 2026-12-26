@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateFishariumState, FISHARIUM_STATUSES, validateStateV2 } from '../src/validator.js'
+import { CALL_CLIPS, createCallHints, inferCallAction, nearMedia, directCall } from '../src/call-clips.js'
 import { scopeOriginCss } from './scope-origin-css.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -152,7 +153,8 @@ check(client.includes("ctx.slots.inject('main'") && client.includes("name: 'main
 check(!/<iframe|createElement\(['"]iframe|document\.body\.appendChild|document\.body\.append\(/.test(client), 'no iframe and no body append')
 check((client.match(/\bfetch\s*\(/g) || []).length === 1 && client.includes("fetch('/api/fisharium/v1/newborn',") && !/XMLHttpRequest|new WebSocket|EventSource/.test(client), 'only the fixed newborn endpoint is called')
 check(!/\bfetch\s*\(|XMLHttpRequest|new WebSocket|EventSource/.test(read('demo/client.js')), 'static demo remains offline')
-check(!/https?:\/\/(?!www\.w3\.org)/.test(client.replace(/data:[^"']+/g, '')), 'no remote URL literals in client.js')
+const promptBody = read('docs/FAN-GROUP-PROMPT.md').split(/^## 👇.*$/m)[1].split(/^## 👆.*$/m)[0].trim()
+check(client.includes(JSON.stringify(promptBody)) && !/https?:\/\/(?!www\.w3\.org)/.test(client.replace(JSON.stringify(promptBody),'').replace(/data:[^"']+/g, '')), 'offline client has no remote URLs outside the exact group prompt')
 check((client.match(/require\(/g) || []).length === 1 && client.includes("require('react')"), 'client requires only react')
 check(client.includes('window.Fisharium') && client.includes('FISHARIUM_ADAPTER_CAPABILITIES.includes(adapter.capability)'), 'adapter seam and capability guard are present')
 check(client.includes("fisharium.state.v1.1") && client.includes('registerAdapter'), 'v1.1 capability and adapter seam present')
@@ -205,7 +207,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.37.0', 'package version bumped to 0.37.0 for the right-side CALL and recognizable tech-organ fixes');
+check(pkg.version === '0.38.0', 'package version bumped to 0.38.0 for the clean UI, portrait phone call and action director');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))
@@ -337,10 +339,68 @@ check((lifeSettings.match(/\['(?:orbit|bio|soft|neon|mobius)',/g) || []).length 
   (lifeSettings.match(/\['[a-z]+',/g) || []).length === 5, 'Exactly five life themes')
 check(template.includes('h(LifeBackdrop,') && !template.includes('MEDIA.roomScene'), 'Room uses the shared life canvas')
 check(client.includes('/api/fisharium/media/room-yaya.webp') && !client.includes('data:image/webp;base64,'), 'generated room plate is served by the same-origin media route')
+{
+  check(CALL_CLIPS.length === 16 && new Set(CALL_CLIPS.map(c=>c.id)).size === 16 &&
+    CALL_CLIPS.every(c=>c.label && file('assets/media/pet-'+c.media+'.webm') && c.loop === !!c.state), 'Room manifest covers 16 labeled files with explicit loop policy')
+  check(CALL_CLIPS.filter(c=>c.shot==='transition').map(c=>c.media).join()==='approach_01,withdraw_01','transition pair')
+  check(CALL_CLIPS.filter(c=>c.action && c.shot==='call').map(c=>c.media).join()==='bust_teary_01','only teary is a close-up action')
+  for (const [line,id] of Object.entries({'嗨！':'wave','真棒':'happy','吃饭了':'eat','晚安':'sleep','有点紧张':'uneasy','难过':'teary','看看':'explore','在哪儿':'seek'})) {
+    check(inferCallAction(line)===id && nearMedia({},id)===(id==='teary'?'bust_teary_01':id), 'cue maps to media '+id)
+  }
+  check(['不开心','没吃饭','担心又高兴','你喜欢吗？','困难','找到问题',''].every(s=>!inferCallAction(s)), 'ambiguous, negative and unrelated captions stay idle')
+  const hints=createCallHints()
+  hints.caption({role:'peer', text:'开心', ts:1})
+  hints.action('wave')
+  check(!hints.finish(0,false,true,false),'no playback cannot release a cue')
+  hints.caption({role:'peer', text:'开心', ts:2})
+  hints.action('__proto__')
+  hints.action('wave')
+  hints.action('sleep')
+  hints.audible()
+  check(!hints.finish(1,false,false,false),'intermediate audio end does not release')
+  const action=hints.finish(1,false,true,false)
+  check(action?.id==='wave' && action.turn===1 && action.ts>0,'first valid explicit action overrides caption')
+  hints.action('eat')
+  hints.audible()
+  check(!hints.finish(1,false,true,false),'one action per audio turn')
+  hints.caption({role:'peer', text:'开心', ts:2})
+  hints.caption({role:'user', text:'开心'})
+  hints.caption({role:'peer', text:'开心', final:false})
+  hints.audible()
+  check(!hints.finish(2,false,true,false),'ignore repeated timestamp, user and partial')
+  for (const [error,muted] of [[true,false],[false,true]]) {
+    hints.action('wave')
+    hints.audible()
+    check(!hints.finish(3+Number(error),error,true,muted),'failed or muted playback skipped')
+  }
+  hints.action('happy')
+  hints.audible()
+  hints.finish(5,false,false,false)
+  check(!hints.finish(6,false,true,false),'ambiguous interleaved turns drop the hint')
+  hints.action('eat')
+  hints.audible()
+  hints.reset()
+  check(!hints.finish(7,false,true,false),'interrupt clears pending intent')
+  const live={connected:true,action}
+  const idle='bust_idle_01'
+  check(nearMedia({phase:'speaking',text:'开心'})===idle && nearMedia({},'constructor')===idle,'caption and unknown intents never drive speech')
+  check(nearMedia({audible:true},'wave')==='bust_speak_01' && nearMedia({phase:'listening'},'wave')==='bust_listen_01','voice takes priority')
+  const start=directCall({},live,true,10)
+  const second={...live,action:{id:'happy'}}
+  check(start.id==='wave' && directCall(start,second,true,50).id==='wave','no overlay during a gesture')
+  check(!directCall(start,{...live,queued:true},true,50).id && !directCall(start,{...live,phase:'listening'},true,50).id,'new voice cancels action')
+  check(!directCall({},live,false,0).id && !directCall(start,live,false,50).id,'transitions and reduced motion suppress actions')
+  const done=directCall(start,live,true,100,'wave')
+  check(nearMedia(live,done.id)===idle && !directCall(done,live,true,5000).id,'ended returns to idle without replay')
+  const missed=directCall(done,second,true,1000)
+  check(!missed.id && !directCall(missed,second,true,5000).id && directCall(done,second,true,1700).id==='happy','cooldown drops stale actions and permits fresh turns')
+  check(!directCall(done,{...live,action:{id:'wave'}},true,1800).id,'same gesture needs longer rest')
+}
+
 const roomSrc = template.slice(template.indexOf('function RoomStage(props)'), template.indexOf('function projectV2LegacySkin(result)'))
 check(['approach_01', 'withdraw_01', 'bust_idle_01', 'bust_listen_01', 'bust_speak_01', 'bust_teary_01'].every(clip => file('assets/media/pet-' + clip + '.webm') && statSync(join(root, 'assets/media/pet-' + clip + '.webm')).size > 800 * 1024), 'six normalized Room Director clips are bundled as VP9-alpha WebMs')
-check(roomSrc.includes("setRoomDirector('approach')") && roomSrc.includes("setRoomDirector('withdraw')") && roomSrc.includes("'bust_listen_01'") && roomSrc.includes("'bust_speak_01'") && roomSrc.includes("liveSubtitle?.audible"), 'Room Director reacts to real connected/listening/actual playback signals with approach, listen, speak and withdraw')
-check(roomSrc.includes('ROOM_ONESHOT.has(pet.slotClips.a)') && template.includes("const ROOM_ONESHOT = new Set(['approach_01', 'withdraw_01'])") && template.includes('ROOM_ONESHOT.has(ended)'), 'approach/withdraw play once and hand state back through onEnded while bust clips loop')
+check(roomSrc.includes("setRoomDirector('approach')") && roomSrc.includes("setRoomDirector('withdraw')") && roomSrc.includes('nearMedia(liveSubtitle') && template.includes('audible:playing && !outputMuted'), 'Room Director reacts to real connected/listening/actual playback signals with approach, listen, speak and withdraw')
+check(roomSrc.includes('ROOM_ONESHOT.has(pet.slotClips.a)') && template.includes('ROOM_ONESHOT = new Set(CALL_CLIPS.filter(c => !c.loop)') && template.includes('ROOM_ONESHOT.has(ended)'), 'approach/withdraw play once and hand state back through onEnded while bust clips loop')
 check(template.includes('connected: callConnected, phase, text:') && template.includes('const roomConnected = !!(liveOn && liveSubtitle.connected)'), 'CallView reports real connected phase to the Room Director')
 check(roomSrc.includes("liveSubtitle.role === 'peer'") && roomSrc.includes('const liveText = livePeer ?') && roomSrc.includes('const liveEn = livePeer && liveSubtitle.textEn ?'), 'Room center subtitle renders only what the peer actually said (no system/user text)')
 check(template.includes('compact: true, embedded: true') && template.includes('const compactCall = !!compact') && template.includes("isZh ? '说点什么…'") && template.includes("isZh ? '收起' : 'Hide'"), 'Room CallView uses compact copy, placeholder and short text-toggle labels')
@@ -352,8 +412,8 @@ check(roomSrc.includes('topText(topOne)') && roomSrc.includes('recognitionRows')
 check(!roomSrc.includes('爸爸抱抱') && !roomSrc.includes('Daddy, hold me!'), 'Room speech caption is gone before there is a real caption')
 check(roomSrc.includes('cameraBridge') && roomSrc.includes("className: 'fh-ref-camera'") && roomSrc.includes("'ENABLE CAMERA'") && roomSrc.includes('cameraBridge.start()'), 'top-right slot is an opt-in front-camera preview via the external local bridge, not a fake image')
 check(roomSrc.includes('className: \'fh-room-daybar\'') && roomSrc.includes('dayProgress') && roomSrc.includes('realClock'), 'bottom progress bar follows 24h time and the clock is real time')
-check(template.includes("const CLIPS = ['idle', 'seek', 'wave', 'sleep', 'happy', 'eat', 'explore', 'uneasy']"), 'CLIPS list carries all 8 names')
-check(template.includes("const PET_ONESHOT = new Set(['wave', 'happy', 'eat'])") && template.includes('function petBaseClip(result)') && template.includes('function petMemoryMark(state)'), 'state-driven clip helpers: enum asleep, low energy, memory delta, one-shot set')
+check(CALL_CLIPS.filter(c=>c.demo).map(c=>c.media).join() === 'idle,seek,wave,sleep,happy,eat,explore,uneasy', 'CLIPS list carries all 8 names')
+check(CALL_CLIPS.filter(c=>c.pulse).map(c=>c.media).join() === 'wave,happy,eat' && template.includes('function petBaseClip(result)') && template.includes('function petMemoryMark(state)'), 'state-driven clip helpers: enum asleep, low energy, memory delta, one-shot set')
 check(template.includes('demoStep') && template.includes('demoClip'), 'no-adapter mode keeps its explicitly-labelled DEMO rotation')
 check(template.includes("result.phase === 'loading'") && template.includes("wantedClip = 'seek'") && template.includes("wantedClip = 'uneasy'"), 'adapter loading/error drive seek/uneasy on the stage')
 check(template.includes('function NeutralAvatar') && template.includes('const showPetVideos = true'), 'the restored stage always shows the big-fish visual (neutral fallback remains only as unreachable fallback)')
@@ -417,7 +477,7 @@ check(template.includes('const openConnect = useCallback') && template.includes(
 check(template.includes('adapters: adapterList, defaultMode, exampleOn: settings.example') && template.includes("connect.status.defaultOn") && template.includes("connect.status.exampleOn"), 'connect page reflects real adapter/default-mode/sample status')
 check(template.includes("className: 'fh-connect-extra'") && template.includes("t('connect.extra.voice')") && template.includes("t('connect.extra.mic')") && template.includes("t('connect.extra.camera')") && dictZh['connect.extra.title'].includes('另外的桥') && dictZh['connect.extra.note'].includes('不会因为装了状态适配器') && dictEn['connect.extra.title'].includes('separate bridges'), 'connect page explains voice/mic/camera bridges separately and does not let a state adapter imply them')
 check((template.match(/这一轮只接状态/g) || []).length >= 3 && template.includes('预览模式本身不请求麦克风、摄像头') && dictZh['connect.extra.own'].includes('不是通用的一键包') && dictEn['connect.extra.own'].includes('not a universal one-click package'), 'onboarding prompts warn against borrowing mic/camera/voice into a state adapter and flag the personal bridge')
-check(styleNow.includes('.fh-connect-methods') && styleNow.includes('.fh-connect-method.on') && styleNow.includes('.fh-connect-guide ol') && styleNow.includes('.fh-connect-md'), 'connect page visual layer is present (original blue, not a new skin)')
+check(styleNow.includes('.fh-connect-methods') && styleNow.includes('.fh-connect-method.on') && styleNow.includes('.access-glass'), 'compact switch and glass prompt surface')
 
 
 
@@ -425,8 +485,8 @@ check(styleNow.includes('.fh-connect-methods') && styleNow.includes('.fh-connect
 check(dictZh['action.home'] === '主页' && dictZh['common.backToStage'] === '返回主页' && dictEn['action.home'] === 'Home', '入场舞台 renamed to 主页 in action/home labels')
 check(!Object.values(dictZh).some(v => typeof v === 'string' && v.includes('入场舞台')) && !template.includes('入场舞台'), 'no 入场舞台 copy remains in the zh dictionary or template')
 check(dictZh['connect.steps.title'] === '怎么接' && dictZh['connect.ways.title'] === '你的鱼养在哪里？' && dictZh['connect.prompt.title'] === '给 DSH / 其他 agent 的话' && dictZh['connect.prompt.copy'] === '复制这段话' && dictZh['connect.badge.bridge'] === '要先搭个桥', 'connect copy rewritten in plain human wording')
-check(styleNow.includes('.fh-root .fh-connect-view {') && styleNow.includes('repeating-linear-gradient(45deg') && styleNow.includes('rgba(18,21,24,.90)') && styleNow.includes('max-width: none !important') && styleNow.includes('calc((100% - 1460px) / 2'), 'connect page has full-width black carbon-fibre background and dark-glass controls')
-check(styleNow.includes('.fh-root .fh-connect-view .fh-connect-method.on') && styleNow.includes('.fh-root .fh-connect-view .fh-connect-md {') && styleNow.includes('.fh-root .fh-connect-view .fh-connect-guide li'), 'connect carbon overrides cover method cards, steps, status pills and prompt box')
+check(styleNow.includes('blur(24px) saturate(140%)') && !styleNow.includes('.fh-connect-start-card'), 'access replaces decorated cards with neutral glass')
+check(template.includes('!accessPage &&') && template.includes('&& topbar,') && template.includes("h('details', {className:'access-other'}"), 'access removes toolbar and folds alternatives')
 
 /* ── 16. r7: 1440 responsive header fix ── */
 check(styleNow.includes('@media (max-width: 1600px)') && styleNow.includes('.fh-root .fh-v20 .v20-title .st-kicker { display: none !important; }') && styleNow.includes('white-space: nowrap !important;') && styleNow.includes('.fh-root .fh-v20 .v20-title { flex: 0 0 auto; gap: 8px; }'), '1440 viewport fallback hides kicker and keeps the v20 title on one line')
@@ -524,15 +584,15 @@ check(template.includes('cameraSenseLabel') && template.includes('const roomSeen
 
 /* ── 15. r6: honest first-run choice + local SAMPLE preview ── */
 const connectStartSrc = template.slice(template.indexOf('function ConnectView'), template.indexOf('/* ── 15-organ index'))
-check(connectStartSrc.includes("const [guide, setGuide] = useState(props.have ? 'have' : 'choose')") && connectStartSrc.includes("data-connect-choice': 'sample'") && connectStartSrc.includes("data-connect-choice': 'have'") && connectStartSrc.includes('onTrySample') && connectStartSrc.indexOf("data-connect-choice': 'newborn'") < connectStartSrc.indexOf("data-connect-choice': 'have'") && connectStartSrc.includes('onClick: props.onNewborn'), 'Connect leads with Newborn, retains existing fish and sample')
-check(connectStartSrc.includes("if (guide === 'choose')") && connectStartSrc.includes("onClick: () => setGuide('have')") && connectStartSrc.includes("onClick: () => setGuide('choose')") && connectStartSrc.includes('fh-connect-havebar'), 'have-a-fish detail is behind the choice and can go back to it')
-check(connectStartSrc.includes('if (sampleActive)') && connectStartSrc.includes('connect.sample.activeTitle') && connectStartSrc.includes('onExitSample'), 'active sample has its own clearly-labelled exit state')
+check(['newborn','have','legacy','sample'].every(k=>connectStartSrc.includes("'data-connect-choice':'"+k+"'")) && connectStartSrc.indexOf('fh-connect-copy')<connectStartSrc.indexOf('access-other'), 'prompt first, other choices retained')
+check(connectStartSrc.includes('changeGuide(true)') && connectStartSrc.includes('changeGuide(false)') && connectStartSrc.includes('useState(!!props.have)'), 'manual guide opens, supports direct entry and returns')
+check(connectStartSrc.includes('sampleActive ?') && connectStartSrc.includes('connect.sample.activeTitle') && connectStartSrc.includes('onExitSample'), 'active sample has its own clearly-labelled exit state')
 check(dictZh['connect.start.sampleTag'].includes('SAMPLE') && dictEn['connect.start.sampleTag'].includes('SAMPLE') && /不联网、不调模型、不申请/.test(dictZh['connect.start.sampleDesc']) && /No network, no model call/.test(dictEn['connect.start.sampleDesc']), 'sample fork is labelled honestly in both languages')
 check(template.includes('if (!settings.example && !sampleActive) return undefined') && template.includes('const samplePreviewId = sampleActive && adapterList.some') && template.includes("? 'fisharium.example.preview' : null"), 'sample reuses the local built-in fixture without enabling example settings')
 check(template.includes('samplePrevRef.current = { defaultMode }') && template.includes('if (prev) setDefaultMode(prev.defaultMode)') && template.includes('setSampleActive(true)') && template.includes('setSampleActive(false)'), 'sample preview preserves and restores the pre-existing default-mode choice')
 check(template.includes("sampleActive, onTrySample: startSample, onExitSample: exitSample") && template.includes("className: 'fh-topbtn fh-sample-exit'") && template.includes('const startSample = useCallback') && template.includes('const exitSample = useCallback'), 'sample entry/exit callbacks reach the connect page and top bar')
 check(template.includes("t('connect.start.sampleDesc')") && template.includes("t('connect.start.haveDesc')") && template.includes("t('connect.sample.activeBody')"), 'first-run copy is dictionary-driven')
-check(styleNow.includes('.fh-root .fh-connect-start {') && styleNow.includes('.fh-connect-start-grid {') && styleNow.includes('.fh-connect-start-card') && styleNow.includes('@media (max-width: 760px)'), 'first-run fork has its own responsive styles')
+check(styleNow.includes('width:min(100%,448px)') && styleNow.includes('overflow-wrap:anywhere'), 'access scales down for narrow screens')
 
 const newbornCore = read('src/newborn.js')
 check(!/Math\.random|Date\.now|React|document\.|window\.|fetch\(|WebSocket/.test(newbornCore), 'local Newborn core only uses injected time and storage')

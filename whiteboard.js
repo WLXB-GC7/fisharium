@@ -12,7 +12,7 @@ function local(req) {
   const httpSameOrigin = localHost && origin === httpOrigin
   // DSH Desktop's dsh-app:// fetch bridge forwards /api to WebServer with
   // Host 127.0.0.1:52011 and loops back through 127.0.0.1, but omits Origin.
-  // The custom x-fisharium header + JSON content-type still require a
+  // The custom x-fisharium header still requires a
   // preflight from any cross-site browser page, so no-Origin is only
   // accepted for a loopback Host.
   const privateDesktopBridge = localHost && origin === undefined
@@ -24,7 +24,7 @@ function local(req) {
   return ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
     (httpSameOrigin || desktopSameOrigin || privateDesktopBridge) &&
     !Object.keys(req.headers).some(k => /^(forwarded|x-forwarded-|x-real-ip)/i.test(k)) &&
-    req.headers['content-type'] === 'application/json' && req.headers['x-fisharium'] === '1'
+    ['application/json','application/x-www-form-urlencoded'].includes(req.headers['content-type']) && req.headers['x-fisharium'] === '1'
 }
 
 async function body(req) {
@@ -35,6 +35,12 @@ async function body(req) {
     if (raw.length > 16384) throw Error('INPUT')
   }
   try {
+    if (req.headers['content-type'] === 'application/x-www-form-urlencoded') {
+      const fields = new URLSearchParams(raw)
+      if (fields.size !== 4 || fields.get('op') !== 'configure' ||
+          !['baseUrl','model','key'].every(k => fields.has(k))) throw Error('INPUT')
+      return Object.fromEntries(fields)
+    }
     const obj = JSON.parse(raw)
     if (typeof obj?.op === 'string') return obj
   } catch {}

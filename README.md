@@ -12,11 +12,11 @@ The original **Room HUD** stays. Choose a digital-life backdrop behind it. Or br
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#install-in-deepseek-harness)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.37.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
 
 </div>
 
-![dsh-fisharium 0.37: the original Room HUD over the full-screen Crimson Möbius band, and its fragmented vortex phase](docs/preview-hud-035.webp)
+![dsh-fisharium 0.38: the original Room HUD over the full-screen Crimson Möbius band, and its fragmented vortex phase](docs/preview-hud-035.webp)
 
 > **Most AI companions show you what they say. Fisharium shows what is actually reported — and never invents the missing parts.**
 
@@ -47,7 +47,7 @@ Choose **打开外部鱼 JSON · 只读**, pick one UTF-8 local file, preview th
 
 ## Try the demo
 
-**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.37.0/demo/index.html> — fixed to the v0.37.0 release. If it is slow, run the same files locally:
+**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.38.0/demo/index.html> — fixed to the v0.38.0 release. If it is slow, run the same files locally:
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -126,17 +126,17 @@ From **ABYSS → 全身 / 3D** you can rotate front/back, zoom, click an organ (
 
 The 28-category atlas currently uses the Brain lens' existing state projections (v1 family / legacy_15) and does not yet consume the live whiteboard kernel stream. A separate `Brain lens / 脑镜` remains in ABYSS: seven regions, 37 subsystem nodes, 15 organs, drag/pinch/wheel and full keyboard navigation, with a 2D fallback.
 
-## Onboarding without the pale-blue template
+## Prompt-first onboarding in neutral glass
 
-![The dark crimson onboarding with the star-ring mark instead of a cartoon fish](docs/preview-onboarding-036.webp)
+![The 0.38 onboarding: one neutral frosted card with one primary copy-prompt action](docs/preview-onboarding-038.webp)
 
-The `接入你的鱼` choice cards, existing-fish guide, external-JSON preview, newborn/whiteboard create/continue pages and legacy fish screen were redesigned as one dark graphite/crimson/copper flow — no large pale-blue background, no cyan glass panels. The pale-blue cartoon fish that appeared on the 0.32–0.35 create pages has been **removed from the build entirely**; those pages now use the star-ring/orbit mark. The original Room HUD is untouched by this restyle.
+The 0.38 `接入你的鱼` first screen is deliberately small: a title, one sentence, one neutral frosted-glass card, one primary action (**copy the complete DSH prompt**), a collapsed prompt preview and a collapsed **Other ways** group. There is no star-ring, card grid, top navigation, all-caps decoration or copper/gold. The copied text is the body between the marker lines of `docs/FAN-GROUP-PROMPT.md`, embedded at build time — no network request. Existing-fish help, whiteboard create/continue, legacy fish and external JSON preview use the same cool-grey glass surface, and every old path stays reachable under **Other ways**. The original desktop Room HUD and backdrop are untouched.
 
-## Phone: landscape gets the computer ratio
+## Phone: a portrait video call, not a squeezed desktop
 
-![The Fisharium Room at phone landscape width](docs/preview-landscape-036.webp)
+![A portrait phone call: large character, name/status at top, one caption below, round controls at the bottom](docs/preview-mobile-call-038.webp)
 
-On a phone in **landscape**, Fisharium uses the wide Room composition (the computer-style HUD arrangement) instead of stretching the narrow portrait stack; at 844×390 the whole HUD is visible. In portrait, a clear, non-blocking “turn sideways” guide appears, while the normal page remains usable. No orientation lock is forced. This was verified in Chromium viewports; actual phone rotation/app wrapper behaviour is still device-untested.
+On a narrow portrait phone, opening CALL switches to its own full-screen view: the character is large, name/status and timer sit at the top, at most one caption is above a row of round controls, and there is no HUD, top navigation, settings, rotate prompt or page scroll. It reuses the same CallView provider, voice queue, captions and interrupts as desktop. Phone and desktop share the action director below. Desktop keeps the 0.37 Room + right-side glass CALL; with CALL closed, the fixed Chromium comparison is pixel-identical to the previous room. Real phone/microphone/AEC behaviour is still untested.
 
 ---
 
@@ -228,6 +228,15 @@ const unregister = window.Fisharium.registerAdapter({
 - An external fish never launches our kernel, Adopt flow or model call. Missing fields are hidden or “not provided”, not filled from our seven-system vocabulary.
 
 ---
+
+## What is new in 0.38
+
+- **Subtraction, not another skin.** The prompt-first `接入你的鱼` screen now has one primary action and collapses its other paths. The remaining onboarding/preview/whiteboard-create pages use the same neutral cool-grey glass tokens with a small system-blue accent. The 0.36 reddish/copper direction is gone; no large pale-blue fill returned. Desktop Room is frozen.
+- **Portrait phone call.** On a narrow phone, CALL is a separate vertical call screen: large character video, compact name/status, at most one caption, round ≥44px controls, no HUD/navigation/settings/scroll, and no rotate request. The old desktop-squeezed layout remains only on desktop/wide screens.
+- **A continuity-first action director for calls.** All 16 silent clips are in one manifest (`src/call-clips.js`): 4 near/call loops and the larger set of wide action shots. CallProvider may send an optional `action { id }`; without one, only high-confidence, short captions are mapped (8 actions: wave, happy, eat, sleep, uneasy, teary, explore, seek; negated/question/multi-action sentences are skipped). An action is released **only after the real audible queue ends naturally**, never while speaking/listening; one action per turn, 1.6s cooldown; an explicit wide action crossfades over 400ms through the existing dual-video buffers and returns to `bust_idle_01` on its real `ended` event. Reduced motion skips auto-actions. It is a controlled state director, **not lip sync**, not emotion detection, and not true server-side streaming.
+- Tests: main **953/0**; full npm tests, call browser + AudioWorklet + clean-UI + pixel-compare scripts, the new Chromium action sampler (134 transition frames, no double-play/black frame), five themes, newborn, body, discover and live tests pass. See `CODEX_038_CLEAN_UI.md` and `CODEX_038_ACTION_DIRECTOR.md`; four action samples are in `screens/call-038-actions/`.
+
+![A wide action shot after speech has ended](docs/preview-action-038.webp)
 
 ## What is new in 0.37
 

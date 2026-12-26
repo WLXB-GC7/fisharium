@@ -1,17 +1,3 @@
-// Static, decorative instrument. No motion or simulated telemetry.
-function OrbitalCore() {
-  return h('svg',{className:'orbital-core',viewBox:'-160 -160 320 320',fill:'none',stroke:'currentColor','aria-hidden':true},
-    h('circle',{r:141,strokeDasharray:'1 4.54',strokeWidth:5,opacity:.55}),
-    h('circle',{r:130,opacity:.32}),
-    h('circle',{r:126,strokeDasharray:'76 122',strokeWidth:3}),
-    h('path',{d:'M-160 0h64M96 0h64M0 -160v64M0 96v64',opacity:.7}),
-    ...Array.from({length:24},(_,i)=>h('ellipse',{key:i,rx:56,ry:108,
-      transform:'rotate('+i*7.5+')',opacity:.28+.5*Math.sin(i*.13)})),
-    h('circle',{r:45,strokeDasharray:'2 5'}),
-    h('circle',{r:29,stroke:'#ff674c',strokeWidth:3}),
-    h('path',{d:'M0 -21L5 -5L21 0L5 5L0 21L-5 5L-21 0L-5 -5Z',fill:'#fff2dd'}))
-}
-
 function MotionSwitch({ t, reduced, motionOn, toggle }) {
   const label = t(reduced ? 'action.motionReduced' : motionOn ? 'action.motionPause' : 'action.motionPlay')
   return h('button', { className: 'tw-motion', type: 'button', disabled: reduced, onClick: toggle,
@@ -19,12 +5,12 @@ function MotionSwitch({ t, reduced, motionOn, toggle }) {
     h('path', { fill: 'currentColor', d: motionOn && !reduced ? 'M4 2h3v12H4zM9 2h3v12H9z' : 'M4 2l10 6-10 6z' })))
 }
 
-function InputMeter({ signal, learned }) {
+function InputMeter({ signal, learned, isZh }) {
   return h('div', { className: 'bp-meter' },
-    h('span', null, 'INPUT SIGNAL'),
+    h('span', null, isZh ? '轻敲' : 'Taps'),
     h('strong', null, String(signal).padStart(2, '0'), h('small', null, ' / 02')),
     h('div', null, [0,1].map(i => h('i', { key: i, 'data-lit': signal > i }))),
-    h('b', { key: learned ? 'stamp' : 'mode' }, learned ? 'MEM   #01' : 'CALIBRATION'))
+    h('b', { key: learned ? 'stamp' : 'mode' }, learned ? (isZh ? '已记住 #01' : 'Learned #01') : (isZh ? '学习中' : 'Learning')))
 }
 
 function NewbornRoom({ choose, lifeTheme, openSettings, settingsOpen, t, isZh, session, update, adopt, onExit, demo, reduced, hidden }) {
@@ -64,7 +50,6 @@ function NewbornRoom({ choose, lifeTheme, openSettings, settingsOpen, t, isZh, s
     active: !reduced && motionOn && hidden !== 'hidden' && !settingsOpen && !asleep })
   if (session.fresh) return h('section', { className: 'nb-room backplane nb-adoption' },
     h('div', { className: 'nb-dialog' },
-      h(OrbitalCore),
       h('h1', null, t('nb.first')),
       h('p', null, t('nb.invite')),
       h(SnapshotButton,{choose}),
@@ -85,14 +70,13 @@ function NewbornRoom({ choose, lifeTheme, openSettings, settingsOpen, t, isZh, s
     backdrop,
     h('div', { className: 'nb-main' },
       h('header', null,
-        h('strong', null, h(BrandMark, { size: 26 }), 'dsh-fisharium', h('small', null, 'LEGACY / 旧版规则鱼')),
+        h('strong', null, h(BrandMark, { size: 26 }), 'dsh-fisharium', h('small', null, '旧版规则鱼')),
         h('div', { className: 'nb-links' },
           h('button', { type: 'button', className: 'nb-settings', 'aria-haspopup': 'dialog', onClick: openSettings }, t('action.settings')),
           demo ? button('sample', () => setSample(true)) : button('exit', () => onExit(false)))),
       h('div', { className: 'nb-socket', 'aria-hidden': true, onClick: () => respond('tap') },
         asleep ? h('div', { className: 'nb-water' }, ripple ? h('i', { key: ripple }) : null)
-          : h(InputMeter, { signal: s.pending || s.count, learned: s.learned }),
-        h(OrbitalCore)),
+          : h(InputMeter, { signal: s.pending || s.count, learned: s.learned, isZh })),
       h('div', { className: 'nb-dialog' },
         h('div', { className: 'nb-rhythm' },
           h('strong', null, t(asleep ? 'nb.sleeping' : 'nb.waking')),

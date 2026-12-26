@@ -245,21 +245,33 @@ async function testProvider() {
 async function testHeaders() {
   let route
   const dispose = registerNewborn({register(r) { route = r }})
-  async function check(headers, allowed, remoteAddress = '127.0.0.1') {
+  async function check(headers, allowed, remoteAddress = '127.0.0.1', payload='{"op":"snapshot"}') {
     const req = new PassThrough()
     req.method = 'POST'
     req.url = route.path
     req.headers = {host:'127.0.0.1:52011','x-fisharium':'1','content-type':'application/json',...headers}
     req.socket = {remoteAddress}
-    req.end('{"op":"snapshot"}')
+    req.end(payload)
     const res = {setHeader(){},end(raw){ this.body = JSON.parse(raw) }}
     await route.handler(req,res)
+    if (allowed === 'INPUT') {
+      assert.equal(res.statusCode,400)
+      assert.deepEqual(res.body,{error:'INPUT'})
+      return
+    }
     assert.equal(res.statusCode,403)
     // No session exists. SESSION proves the request passed the origin gate.
     assert.deepEqual(res.body,{error:allowed ? 'SESSION' : 'DENIED'})
   }
   try {
     await check({},true)
+    const form = {'content-type':'application/x-www-form-urlencoded'}
+    const config = 'op=configure&model=stub&baseUrl=stub&key=stub'
+    await check(form,true,undefined,config)
+    await check({...form,'x-fisharium':undefined},false,undefined,config)
+    await check({...form,origin:'https://example.invalid'},false,undefined,config)
+    await check(form,'INPUT',undefined,'op=create')
+    await check(form,'INPUT',undefined,config+'&op=replace')
     await check({host:'app',origin:'dsh-app://app'},true)
     await check({origin:'http://127.0.0.1:52011'},true,'::ffff:127.0.0.1')
     await check({host:'[::1]:80'},true,'::1')

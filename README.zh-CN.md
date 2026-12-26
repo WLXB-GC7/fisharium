@@ -12,11 +12,11 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#在-deepseek-harness-里安装)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.37.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
+[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
 
 </div>
 
-![dsh-fisharium 0.37：原版 Room HUD 上的满屏赤环莫比乌斯带，以及碎片旋转的拆解阶段](docs/preview-hud-035.webp)
+![dsh-fisharium 0.38：原版 Room HUD 上的满屏赤环莫比乌斯带，以及碎片旋转的拆解阶段](docs/preview-hud-035.webp)
 
 > **大多数 AI 伴侣让你看它说了什么；Fisharium 让你看它真正报了什么——并且绝不编造缺掉的部分。**
 
@@ -47,7 +47,7 @@
 
 ## 试玩
 
-**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.37.0/demo/index.html> —— 钉在 v0.37.0。网络慢就用同一份文件本地跑：
+**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.38.0/demo/index.html> —— 钉在 v0.38.0。网络慢就用同一份文件本地跑：
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -126,17 +126,17 @@ node tools/live-preview.mjs                          # 打印一个 localhost �
 
 这张 28 类全身图目前仍用脑镜的旧状态投影（v1 系列 / legacy_15），还没有接上白板鱼的实时内核流。ABYSS 里的 **脑镜 / Brain lens** 继续保留：七区、37 个子系统节点、15 个器官，拖动/捏合/滚轮、完整键盘导航和 2D 回退。
 
-## 不再浅蓝打底的接入 / 新生鱼流程
+## 中性毛玻璃的提示词优先接入
 
-![深色赤铜风格的接入页，用星环标记替代卡通鱼](docs/preview-onboarding-036.webp)
+![0.38 接入页：一张中性毛玻璃卡，只有一个复制提示词的主操作](docs/preview-onboarding-038.webp)
 
-`接入你的鱼` 选择卡、已有鱼 guide、外部 JSON 预览、新生鱼/白板鱼创建·继续页、旧版规则鱼页统一重做为 **深色石墨 + 赤红/铜金强调** 的流程——没有大块浅蓝背景、没有青蓝玻璃面板。0.32–0.35 的浅蓝卡通小鱼 **已从构建里完全移除**，这些页面改用星环/轨道标记。原 Room HUD 不受这次换肤影响。
+0.38 的 `接入你的鱼` 第一屏故意做小：一个标题、一句说明、一张中性毛玻璃卡、一个主操作（**复制完整 DSH 提示词**）、折叠的提示词预览和折叠的 **其他方式**。没有星环、双卡、顶部导航、全大写装饰字或赤铜/金色。复制正文来自 `docs/FAN-GROUP-PROMPT.md` 的两条夹线，构建时嵌入，不联网。已有鱼帮助、白板鱼 create/continue、旧版规则鱼和外部 JSON 预览统一成冷灰玻璃表面；旧入口全都还在 **其他方式** 里。原桌面 Room HUD 和背景未动。
 
-## 手机：横屏用电脑比例
+## 手机：竖屏视频通话，不再是压扁的桌面
 
-![手机横屏宽度的 Fisharium Room](docs/preview-landscape-036.webp)
+![竖屏手机通话：上方名字/状态、中间大角色、一句字幕、底部圆形控件](docs/preview-mobile-call-038.webp)
 
-手机**横屏**时 Fisharium 采用宽屏 Room 构图（电脑式的 HUD 排布），而不是把竖屏布局硬拉长；844×390 下整个 HUD 可见。竖屏则出现清楚、不阻塞的“请横过来”引导，页面仍可用，不强行锁方向。Chromium 视口已验；实体手机的旋转/App 外层行为仍未实测。
+窄屏手机点 CALL 会进入独立的全屏竖屏界面：角色大画面、顶部名字/状态和计时、最多一句字幕和底部一排圆形控件；没有 HUD、顶部导航、设置、转屏提示或页面滚动。它沿用桌面同一套 CallView provider、语音队列、字幕和打断状态机；手机和桌面共用下面的动作导演。桌面保留 0.37 的 Room + 右侧玻璃 CALL；无 CALL 时固定 Chromium 比对与上一版逐像素一致。真手机/麦克风/AEC 仍未测。
 
 ---
 
@@ -228,6 +228,15 @@ const unregister = window.Fisharium.registerAdapter({
 - 外部鱼永不启动我们的内核、领养流程或模型调用。缺字段隐藏或“未给值”，不拿七系统词汇来补。
 
 ---
+
+## 0.38 更新
+
+- **做减法，不是再换皮。** `接入你的鱼` 第一屏改成提示词优先、只有一个主操作，其他路径收进折叠。其余 onboarding / 预览 / 白板 create 页面统一为中性冷灰毛玻璃 + 少量系统蓝。0.36 的赤红/赤铜色退场，也没有回到大片浅蓝底。桌面 Room 冻结。
+- **手机竖屏通话。** 窄屏点 CALL 进入独立竖屏：大角色视频、紧凑的名字/状态、最多一句字幕、底部 ≥44px 圆按钮，无 HUD/导航/设置/滚动，不再要求横屏。只有桌面/宽屏仍保留原来较密的 Room 布局。
+- **连续优先的通话动作导演。** 16 段无声视频统一在 `src/call-clips.js` 清单：4 个近景通话循环 + 一组全身动作镜头。CallProvider 可发可选 `action { id }`；没有显式意图时只做高置信短句推断（8 个白名单动作：wave、happy、eat、sleep、uneasy、teary、explore、seek；否定/疑问/多动作直接跳过）。动作**只在真实语音队列自然播完后**放出，说话/聆听中不切；每轮最多一个，冷却 1.6 秒；全身动作沿用原有双缓冲 400ms 叠化，真实 `ended` 后回 `bust_idle_01`；减动不自动播。它是受控状态导演，**不是口型同步、不是情绪识别、不是服务端真流式**。
+- 测试：主 **953/0**；完整 npm tests、call 浏览器 + AudioWorklet + clean-UI + 像素对比、新的 Chromium 动作采样（134 帧过渡，无双播/黑帧）、五主题、新生鱼、body、discover、live 全过。见 `CODEX_038_CLEAN_UI.md`、`CODEX_038_ACTION_DIRECTOR.md`；`screens/call-038-actions/` 有 4 张动作样本。
+
+![语音播完后的全身动作镜头](docs/preview-action-038.webp)
 
 ## 0.37 更新
 

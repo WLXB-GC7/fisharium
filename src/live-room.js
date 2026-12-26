@@ -1,9 +1,10 @@
 async function liveRequest(session, op, fields = {}) {
+  const form = op === 'configure'
   const response = await fetch('/api/fisharium/v1/newborn', {
     method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store',
     keepalive: op === 'shutdown', signal: AbortSignal.timeout(40000),
-    headers: { 'content-type': 'application/json', 'x-fisharium': '1', 'x-fish-session': session },
-    body: JSON.stringify({ op, ...fields })
+    headers: { 'content-type': form ? 'application/x-www-form-urlencoded' : 'application/json', 'x-fisharium': '1', 'x-fish-session': session },
+    body: form ? fields : JSON.stringify({ op, ...fields })
   })
   const result = await response.json()
   if (!response.ok) throw Error(result.error)
@@ -12,7 +13,7 @@ async function liveRequest(session, op, fields = {}) {
 
 function LiveRoom({ exit }) {
   const session = useRef(''), mounted = useRef(false)
-  const password = useRef(null), base = useRef(null), model = useRef(null), input = useRef(null)
+  const configForm = useRef(null), input = useRef(null)
   const [exists, setExists] = useState(null)
   const [confirming, confirmNew] = useState(false)
   const [notice, setNotice] = useState('')
@@ -91,10 +92,10 @@ function LiveRoom({ exit }) {
     try {
       let pending
       if (op === 'configure') {
-        pending = liveRequest(session.current, op, {
-          baseUrl: base.current.value.trim(), model: model.current.value.trim(), key: password.current.value.trim()
-        })
-        password.current.value = ''
+        // Delegate serialization to the browser. Never inspect individual credentials.
+        const fields = new URLSearchParams(new FormData(configForm.current))
+        pending = liveRequest(session.current, op, fields)
+        configForm.current.reset()
       } else if (op === 'say') {
         pending = liveRequest(session.current, op, { text: input.current.value })
       } else pending = liveRequest(session.current, op, op === 'replace' ? { confirm: true } : {})
@@ -135,15 +136,14 @@ function LiveRoom({ exit }) {
     h('section', { className: 'fh-live', 'data-ready': !!state },
       h('button', { type:'button', className:'fh-btn', disabled: ['create','resume','replace'].includes(busy), onClick: () => { stop(); exit() } },
         state ? '结束会话并清除 Key' : '返回'),
-      h('small', null, 'FISHARIUM   /   7 × 37'),
-      h('h1', null, state || exists ? '养育大肥鱼' : '领养新生大肥鱼'),
+      h('h1', null, state ? '养育大肥鱼' : exists ? '继续养育大肥鱼' : '领养新生大肥鱼'),
       h('p', null, '本机自动保存内核记忆和听到的词元。无需 Key，存档不含模型配置或回复。'),
       !state && h('p', null, '只加载你自己这台机器的存档，勿导入陌生 pickle。'),
       notice && h('p', { role:'alert' }, notice),
       state && !offline && h('strong', { role:'status' }, '已存档·可继续　'),
       h('strong', {role:'status'}, offline ? '连接中断 · 最后快照' : connected ? '模型已配置 · 发送时调用' : '等待连接模型'),
       error && h('p', { role:'alert' }, error),
-      !state ? h('div', null, h(OrbitalCore),
+      !state ? h('div', {className:'live-actions'},
         exists === null ? button('重新检查存档', 'status') :
         !exists ? button('开始养育', 'create') :
         confirming ? h('div', null,
@@ -167,10 +167,11 @@ function LiveRoom({ exit }) {
           h('h2', null, '模型连接 · 可选'),
           h('p', null, '仅在可信本机页面填写。连接后，每次发送会把本句和公开状态摘要发给所填服务商，可能计费。Key 仅由宿主在本次会话保管。'),
           connected ? button('断开并清除 Key', 'disconnect') :
-          h('div', null,
-            h('input', { ref:base, 'aria-label':'Base URL（HTTPS，含版本路径）', placeholder:'Base URL（HTTPS，含版本路径）', autoComplete:'off' }),
-            h('input', { ref:model, 'aria-label':'模型名称', placeholder:'模型名称', autoComplete:'off' }),
-            h('input', { ref:password, type:'password', 'aria-label':'API Key', placeholder:'API Key', autoComplete:'off' }),
+          h('form', { ref:configForm, method:'post', onSubmit:e=>e.preventDefault() },
+            h('input',{type:'hidden',name:'op',value:'configure'}),
+            h('input', { name:'baseUrl', 'aria-label':'Base URL（HTTPS，含版本路径）', placeholder:'Base URL（HTTPS，含版本路径）', autoComplete:'off' }),
+            h('input', { name:'model', 'aria-label':'模型名称', placeholder:'模型名称', autoComplete:'off' }),
+            h('input', { name:'key', type:'password', 'aria-label':'API Key', placeholder:'API Key', autoComplete:'off' }),
             button('连接模型', 'configure')),
           h('h2', null, '对话'),
           h('p', null, '用户话语进入 S7，每句最多 8 个词元。外部模型表达只供查看，不代表内核已学会说话。'),

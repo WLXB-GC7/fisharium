@@ -45,12 +45,13 @@ def verify(browser,url,plugin):
         return ROOT/'fixtures'/(name+'.json')
     def load(name):
         with page.expect_file_chooser() as event:
+            if page.locator('.access-other:not([open])').count(): page.locator('.access-other summary').click()
             loc('[data-open-json]').click()
         event.value.set_files(source(name))
     def digest():
         return hashlib.sha256(source('discover-reef').read_bytes()).digest()
     before = digest()
-    loc('[data-open-json]').wait_for()
+    loc('[data-open-json]').wait_for(state='attached')
     shot('01-open')
     storage = page.evaluate('JSON.stringify([localStorage,sessionStorage])')
     page.context.set_offline(True)

@@ -81,9 +81,10 @@ def check(browser, url, plugin=False, denied=False, english=False):
         print('Canvas:', page.evaluate('[...drawn].join(" | ")'))
 
     if plugin:
-        page.wait_for_selector('[data-connect-choice=legacy]')
+        page.wait_for_selector('.fh-connect-copy')
         if not denied:
             shot('connect')
+            if page.locator('.access-other:not([open])').count(): page.locator('.access-other summary').click()
             page.locator('[data-connect-choice=have]').click()
             page.wait_for_selector('.fh-connect-method')
             shot('guide')
@@ -91,6 +92,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
             page.keyboard.press('ArrowRight')
             assert page.locator('.fh-connect-method').nth(1).get_attribute('aria-selected')=='true'
             page.locator('.fh-connect-restart').click()
+        if page.locator('.access-other:not([open])').count(): page.locator('.access-other summary').click()
         page.locator('[data-connect-choice=legacy]').click()
     else:
         page.wait_for_selector('.nb-adopt')
@@ -114,7 +116,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
             shot('start')
     assert not page.locator('.bp-board').count()
     assert page.locator('.nb-room canvas.life-bg').count() == 1
-    assert page.locator('.nb-main header small').text_content() == 'LEGACY / 旧版规则鱼'
+    assert page.locator('.nb-main header small').text_content() == '旧版规则鱼'
     assert page.locator('.bp-meter i[data-lit=true]').count() == 0
     assert page.locator('.nb-room canvas.life-bg').first.evaluate('(c) => c.width <= Math.ceil(c.clientWidth * 1.5)')
     page.keyboard.press('Space')
@@ -161,6 +163,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
             read: () => { window.reads++; return s }})
         }""", fixture)
         page.locator('.fh-connect-restart').click()
+        if page.locator('.access-other:not([open])').count(): page.locator('.access-other summary').click()
         page.locator('[data-connect-choice=legacy]').click()
         page.locator('.nb-main header button:not(.nb-settings)').click()
         page.wait_for_selector('.fh-room-stage')
@@ -215,6 +218,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
                          localStorage.setItem('fisharium.adapter.v1','external.test')""")
         page.reload()
         page.locator('.fh-connect-open').click()
+        if page.locator('.access-other:not([open])').count(): page.locator('.access-other summary').click()
         page.locator('[data-connect-choice=legacy]').click()
         page.reload()
         page.locator('[data-resume]').click()
@@ -413,7 +417,7 @@ def brain_check(browser, url):
         page.route('**/client.js', lambda r: r.fulfill(path=ROOT / 'client.js'))
         page.route('**/api/fisharium/media/*', lambda r: r.fulfill(path=ROOT / 'assets/media' / r.request.url.split('/')[-1]))
         page.goto(url)
-        page.wait_for_selector('[data-connect-choice=legacy]')
+        page.wait_for_selector('.fh-connect-copy')
         fixture = json.loads((ROOT / ('fixtures/example.state.'+version+'.json')).read_text(encoding='utf8'))
         page.evaluate("""s => {
           window.snapshot = s
@@ -497,18 +501,18 @@ def theme_check(browser, url):
         assert frames > 0 and frames == page.evaluate('framesDrawn')
 
     page.goto(url)
-    loc('[data-connect-choice=legacy]').wait_for()
+    loc('.fh-connect-copy').wait_for()
     fixture = json.loads((ROOT / 'fixtures/example.state.v1.2.json').read_text(encoding='utf8'))
     for saved, expected in [(None, 'mobius'), ({'veil': 35}, 'mobius'), ({'lifeTheme': 'orbit'}, 'orbit')]:
         if saved:
             page.evaluate("s=>localStorage['fisharium.settings.v1']=JSON.stringify(s)", saved)
             page.reload()
-            loc('[data-connect-choice=legacy]').wait_for()
+            loc('.fh-connect-copy').wait_for()
         page.evaluate("s=>Fisharium.registerAdapter({id:'themes.test',capability:s.schema,read:()=>s})", fixture)
         loc('.fh-room-stage .life-bg[data-life=' + expected + ']').wait_for()
     page.evaluate("localStorage['fisharium.settings.v1']=JSON.stringify({lifeTheme:'invalid',veil:35})")
     page.reload()
-    loc('[data-connect-choice=legacy]').wait_for()
+    loc('.fh-connect-copy').wait_for()
     page.evaluate("s=>Fisharium.registerAdapter({id:'themes.test',capability:s.schema,read:()=>s})", fixture)
     page.wait_for_selector('.fh-room-stage .life-bg[data-life=mobius]')
     page.wait_for_function("document.querySelector('.fh-room-vid.is-on')?.readyState >= 2")
@@ -559,7 +563,8 @@ def theme_check(browser, url):
     page.evaluate("delete window.devicePixelRatio")
     page.set_viewport_size(dict(width=390, height=844))
     loc('.mob-hero .life-bg[data-life=mobius]').wait_for()
-    loc('.mob-rotate').wait_for()
+    loc('.mob-callbtn').wait_for()
+    assert not loc('.mob-rotate').count()
     shot('room-mobius-390')
     for width,height in [(844,390),(667,375)]:
         page.set_viewport_size(dict(width=width,height=height))
@@ -571,7 +576,8 @@ def theme_check(browser, url):
         assert hud_box['height'] >= height*.8
         shot('landscape-'+str(width))
     page.set_viewport_size(dict(width=390,height=844))
-    loc('.mob-rotate').wait_for()
+    loc('.mob-callbtn').wait_for()
+    assert not loc('.mob-rotate').count()
     box = loc('.mob-hero .life-bg').bounding_box()
     assert box['width'] == 390 and box['height'] == 844
     page.evaluate("Object.defineProperty(window,'devicePixelRatio',{value:3})")
@@ -583,6 +589,8 @@ def theme_check(browser, url):
     opaque_plate()
     page.set_viewport_size(dict(width=390, height=844))
     page.reload()
+    loc('.fh-connect-copy').wait_for()
+    loc('.access-other summary').click()
     loc('[data-connect-choice=legacy]').click()
     loc('.nb-room .life-bg[data-life=mobius]').wait_for()
     shot('newborn-mobius-390')

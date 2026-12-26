@@ -40,9 +40,16 @@ const unregister = window.Fisharium.registerCallProvider({
 
 - `state`：`{ state: 'connecting'|'connected'|'speaking'|'listening'|'thinking'|'ended'|'error', detail? }`
 - `caption`：`{ id?, role: 'user'|'peer'|'system', text, final, ts }` — 只进 Fisharium 内存；挂断/切换/失焦/卸载时清空；Fisharium 自己不写 localStorage/日志/记忆。真实 provider 可能把 sendText 的文字存进它自己的记录。
+- `action`（可选）可用 `session.emit('action', { id: 'wave' })` 提示本轮的主动作。只接受 `wave`、`happy`、`eat`、`sleep`、`uneasy`、`explore`、`seek`、`teary`，不接受素材路径。动作是表演意图，不代表真实情绪，不改变 state 或 caption。
 - `audio`：`{ turnId?, seq?, stream?: MediaStream, blob?: Blob, mimeType? }` — Fisharium 用 `<audio>` 播放；输出静音只改 `audio.muted`。
 - `video`：`{ stream: MediaStream }` — **P0 不渲染**，留给 P1。
 - `error`：`{ code, message }`
+
+## 句间动作（可选）
+
+每轮回复请在用户输入和思考阶段之后、音频自然结束之前发送一次动作提示，推荐随本轮对方字幕发送。首个有效提示优先。没有有效提示时，导演仅从短且含义明确的对方定稿字幕中选取一个动作。仅文字、静音结束、播放失败、打断、正在聆听或减弱动态时跳过动作。新语音可随时打断动作，冷却期错过的提示不补播。
+
+P0 以本地音频队列自然播空为句间边界。请给同轮音频使用相同的 `turnId`，按序连续发包。跨队列的迟到包、并发交错的回复和没有结束事件的长连接不保证动作时机。此功能不提供真流式编排或口型同步。
 
 ## 权限、静音、清理
 

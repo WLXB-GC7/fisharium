@@ -431,7 +431,6 @@ function MobileFisharium(props) {
   else body = h(MobileHome, { lifeTheme: props.lifeTheme, backdropActive: props.backdropActive, state, t, isZh, onDive: goSystems, onCall: goCall, onOpenConnect })
 
   return h('section', { className: 'mob-root', 'data-mob-screen': screen.name, 'aria-label': 'Fisharium 手机版' },
-    screen.name === 'home' && h('div', {className:'mob-rotate'}, isZh ? '旋转手机横屏，获得电脑端鱼境比例' : 'Rotate for the desktop Room layout'),
     h(MobileTop, {
       t, state: screen.name === 'home' ? state : null, onBack: back, showSource,
       adapterList: screen.name === 'home' ? adapterList : [],
