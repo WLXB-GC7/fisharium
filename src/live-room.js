@@ -1,0 +1,153 @@
+async function liveRequest(session, op, fields = {}) {
+  const response = await fetch('/api/fisharium/v1/newborn', {
+    method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store',
+    keepalive: op === 'shutdown', signal: AbortSignal.timeout(40000),
+    headers: { 'content-type': 'application/json', 'x-fisharium': '1', 'x-fish-session': session },
+    body: JSON.stringify({ op, ...fields })
+  })
+  const result = await response.json()
+  if (!response.ok) throw Error(result.error)
+  return result
+}
+
+function LiveRoom({ exit }) {
+  const session = useRef(''), mounted = useRef(false)
+  const password = useRef(null), base = useRef(null), model = useRef(null), input = useRef(null)
+  const [state, show] = useState(null)
+  const [connected, connect] = useState(false)
+  const [disconnecting, setDisconnecting] = useState(false)
+  const generation = useRef(0)
+  const [busy, working] = useState('')
+  const [error, warn] = useState('')
+  const [chat, update] = useState([])
+  const [offline, freeze] = useState(false)
+  const messages = {
+    INSTALL: '缺少大肥鱼运行时，请检查宿主的 Python 和项目根目录配置。',
+    SESSION: '会话已结束，请返回后重新开始。', DENIED: '请从本机同源宿主打开。',
+    BUSY: '内核正忙或已有窗口在养鱼，请稍后再试。', INPUT: '请输入含汉字、字母或数字的短句。',
+    CONFIG: '请检查 HTTPS 地址、模型名和 Key。', AUTH: '模型鉴权失败，请清除后重新填写。',
+    RATE: '模型请求受限，请稍后再试。', UNCERTAIN: '模型超时，可能已计费。不会自动重发。',
+    DISCONNECTED: '已停止等待模型回复。已发出的请求仍可能计费。',
+    PROVIDER: '未取得有效模型回复，请检查服务商。', TIMEOUT: '内核响应超时，已停止。',
+    KERNEL: '内核运行出错，已停止。', PROTOCOL: '运行时协议不兼容。',
+    EXIT: '内核进程已退出，请检查运行时和项目根目录配置。'
+  }
+  function accept(frame) {
+    show(prev => !prev || prev.ticks <= frame.ticks ? frame : prev)
+  }
+  function failed(e) {
+    warn(messages[e.message] || '无法连接本机宿主，请确认服务可用。请求不会自动重发。')
+    if (session.current && !['INPUT','CONFIG','BUSY'].includes(e.message)) {
+      freeze(true)
+      stop()
+    }
+  }
+  function stop() {
+    const id = session.current
+    session.current = ''
+    if (id) liveRequest(id, 'shutdown').catch(() => {})
+  }
+  useEffect(() => {
+    mounted.current = true
+    window.addEventListener('pagehide', stop)
+    return () => { mounted.current = false; window.removeEventListener('pagehide', stop); stop() }
+  }, [])
+  useEffect(() => {
+    if (!state || offline) return
+    let active = true, polling = false
+    const timer = setInterval(async () => {
+      if (polling || !session.current) return
+      polling = true
+      try {
+        const result = await liveRequest(session.current, 'snapshot')
+        if (active) accept(result.state)
+      } catch (e) { if (active && e.message !== 'BUSY') failed(e) }
+      finally { polling = false }
+    }, 1500)
+    return () => { active = false; clearInterval(timer) }
+  }, [!!state, offline])
+  async function run(op) {
+    const turn = generation.current
+    if (op === 'disconnect') {
+      generation.current++
+      setDisconnecting(true)
+    } else working(op)
+    warn('')
+    try {
+      let pending
+      if (op === 'configure') {
+        pending = liveRequest(session.current, op, {
+          baseUrl: base.current.value.trim(), model: model.current.value.trim(), key: password.current.value.trim()
+        })
+        password.current.value = ''
+      } else if (op === 'say') {
+        pending = liveRequest(session.current, op, { text: input.current.value })
+      } else pending = liveRequest(session.current, op)
+      const result = await pending
+      if (!mounted.current && !result.session) return
+      if (result.session) {
+        session.current = result.session
+        if (!mounted.current) return stop()
+      }
+      if (result.state) accept(result.state)
+      if (op === 'disconnect' && result.configured !== false) throw Error('PROTOCOL')
+      if ('configured' in result) connect(result.configured)
+      if (op === 'say') {
+        const text = input.current.value
+        input.current.value = ''
+        const entry = turn === generation.current
+          ? { text, reply: result.reply, error: result.modelError }
+          : { text, error: 'DISCONNECTED' }
+        update(prev => [...prev.slice(-19), entry])
+      }
+    } catch (e) {
+      if (op === 'disconnect') warn('未确认清除 Key，请重试或结束会话。')
+      else failed(e)
+    } finally {
+      if (op === 'disconnect') setDisconnecting(false)
+      else working('')
+    }
+  }
+  const button = (label, op) => h('button', { type: 'button', className: 'fh-btn',
+    disabled: offline || disconnecting || (!!busy && op !== 'disconnect'),
+    'data-live': op, onClick: () => run(op) }, busy === op || (op === 'disconnect' && disconnecting) ? '处理中…' : label)
+  return h('div', { className: 'fh-root nb-root' },
+    h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
+    h('section', { className: 'fh-live' },
+      h('button', { type:'button', className:'fh-btn', disabled: busy === 'create', onClick: () => { stop(); exit() } },
+        state ? '结束会话并清除 Key' : '返回'),
+      h('h1', null, '领养新生大肥鱼'),
+      h('p', null, '本机运行 · 本次养育不存档，离开后结束。无需 Key 即可开始。'),
+      h('strong', null, offline ? '连接中断 · 最后快照' : connected ? '模型已配置 · 发送时调用' : '等待连接模型'),
+      error && h('p', { role:'alert' }, error),
+      !state ? h('div', null, h('img', { src:MEDIA.newborn, alt:'' }), button('开始养育', 'create')) :
+      h('div', { className:'live-grid' },
+        h('div', null,
+          h('h2', null, '7 × 37 · 内核实时状态'),
+          h('dl', null, Object.entries({
+            '模拟秒':state.sim_time_s, ticks:state.ticks, tokens_heard:state.tokens_heard,
+            sleep:state.sleep_state, sleep_gate:state.sleep_gate, events_total:state.events_total,
+            registry:state.registry_implemented_count + '/' + state.registry_module_count, 'S1 直装':state.direct
+          }).map(([name,value]) => h('div', { key:name }, h('dt', null, name), h('dd', { 'data-field':name }, value ?? '—')))),
+          button('喂食', 'feed'),
+          h('details', null, h('summary', null, '查看七系统模块'),
+            Object.entries(state.systems).map(([id, list]) => h('p', {key:id}, id + ' · ' + list.join(' / '))))),
+        h('div', null,
+          h('p', null, '仅在可信本机页面填写。连接后，每次发送会把本句和公开状态摘要发给所填服务商，可能计费。Key 仅由宿主在本次会话保管。'),
+          connected ? button('断开并清除 Key', 'disconnect') :
+          h('div', null,
+            h('input', { ref:base, placeholder:'Base URL（HTTPS，含版本路径）', autoComplete:'off' }),
+            h('input', { ref:model, placeholder:'模型名称', autoComplete:'off' }),
+            h('input', { ref:password, type:'password', placeholder:'API Key', autoComplete:'off' }),
+            button('连接模型', 'configure')),
+          h('h2', null, '对话'),
+          h('p', null, '用户话语进入 S7，每句最多 8 个词元。外部模型表达只供查看，不代表内核已学会说话。'),
+          h('input', { ref:input, disabled:!!busy || disconnecting || offline, maxLength:2000, placeholder:'对它说句话', autoComplete:'off',
+            onKeyDown:e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && !busy && !disconnecting) run('say') } }),
+          button(connected ? '发送' : '只让内核听见', 'say'),
+          h('div', { 'aria-live':'polite' }, chat.slice().reverse().map((turn,i) =>
+            h('div', { key:i }, h('p', null, '我 · ' + turn.text),
+              turn.reply && h('p', null, h('strong', null, '外部模型表达 · '), turn.reply),
+              turn.error && h('p', {role:'alert'}, messages[turn.error]))))
+        ))))
+}

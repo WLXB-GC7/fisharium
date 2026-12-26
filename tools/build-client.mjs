@@ -13,7 +13,7 @@ const json = (p) => JSON.parse(read(p))
 
 const registry = json('src/registry.json')
 const dictionary = json('src/dictionary.json')
-const css = read('src/styles.css') + '\n' + read('src/newborn.css')
+const css = read('src/styles.css') + '\n' + read('src/newborn.css') + '\n' + read('src/dynamic-room.css') + '\n' + read('src/body-atlas.css')
 const template = read('src/client-template.js')
 const validator = read('src/validator.js').replace(/^export /gm, '')
 
@@ -51,9 +51,11 @@ if (demo) {
 }
 
 const replacements = {
+  __DISCOVER__: read('src/discover.js').replace(/^import .*$/gm, '').replace(/^export /gm, '') + '\n' + read('src/dynamic-room.js'),
   __NEWBORN__: read('src/newborn.js').replace(/^export /gm, ''),
-  __NEWBORN_ROOM__: read('src/newborn-room.js'),
+  __NEWBORN_ROOM__: read('src/newborn-room.js') + '\n' + (demo ? 'const LiveRoom = null' : read('src/live-room.js')),
   __PELAGIC__: read('src/pelagic.js'),
+  __BODY_ATLAS__: 'const BODY_ATLAS = ' + JSON.stringify(json('src/body-atlas.json')) + '\n' + read('src/body-atlas.js').replace(/^export /gm, ''),
   __MOBILE__: read('src/mobile.js'),
   __REGISTRY__: JSON.stringify(registry),
   __DICT__: JSON.stringify(dictionary),

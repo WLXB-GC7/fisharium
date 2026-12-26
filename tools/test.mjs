@@ -36,7 +36,7 @@ const patch = read('cordis.patch.yml')
 check(/- insert:/.test(patch) && /id: fisharium\b/.test(patch) && /name: 'dsh-fisharium'/.test(patch), 'cordis.patch.yml inserts id fisharium')
 const hostSrc = read('index.js')
 check(/export const inject = \['webServer'\]/.test(hostSrc) && /export function apply\(ctx\)/.test(hostSrc), 'Host index.js injects webServer for the read-only media route')
-check(hostSrc.includes("MEDIA_ROUTE = '/api/fisharium/media'") && hostSrc.includes('createReadStream') && !/\bprocess\.|\bfetch\s*\(|child_process|\bnet\.|\bhttp\./.test(hostSrc.replace(/\/\*[\s\S]*?\*\//g, '')), 'Host half only serves package media (no state, network or child process)')
+check(hostSrc.includes("MEDIA_ROUTE = '/api/fisharium/media'") && hostSrc.includes('createReadStream') && !/\bprocess\.|\bfetch\s*\(|child_process|\bnet\.|\bhttp\./.test(hostSrc.replace(/\/\*[\s\S]*?\*\//g, '')), 'Media handler remains isolated from the newborn service')
 check(!/readFileSync|writeFileSync|\.state\b|registerAdapter/.test(hostSrc.replace(/\/\*[\s\S]*?\*\//g, '')), 'Host media route never reads live state or writes files')
 
 /* ── 2. locale metadata & detail docs ─────────────────────────────── */
@@ -46,10 +46,10 @@ for (const lang of ['en', 'zh']) {
   check(typeof loc.meta.description === 'string' && loc.meta.description.length > 60, `${lang} meta.description is substantive`)
   check(typeof loc.meta.detail === 'string' && file(loc.meta.detail), `${lang} meta.detail resolves to an existing document`)
   const detail = read(loc.meta.detail).trim().split(/\r?\n/)
-check(detail.length > 4 && /^!\[[^\]]+\]\(preview-hud-032\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current 0.32 HUD preview and explains optional bridges`)
+check(detail.length > 4 && /^!\[[^\]]+\]\(preview-hud-033\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current 0.33 HUD preview and explains optional bridges`)
 }
 const enDesc = json('locale/en.json').meta.description
-check(/read-only state adapter/i.test(enDesc) && /prefers-reduced-motion/.test(enDesc) && /no network requests/i.test(enDesc), 'description states adapter seam, motion behaviour and the zero-network promise')
+check(/read-only state adapter/i.test(enDesc) && /prefers-reduced-motion/.test(enDesc) && /external model/i.test(enDesc), 'description states adapter seam, motion behaviour and the external model boundary')
 const preview = read('docs/preview.svg')
 check(/width="640"/.test(preview) && /height="300"/.test(preview) && /viewBox="0 0 640 300"/.test(preview), 'preview.svg is 640x300')
 check(!/<(text|script|foreignObject|style|image|animate)|on[a-z]+\s*=|href\s*=\s*["']http/i.test(preview), 'preview.svg is text-free, static and self-contained')
@@ -150,7 +150,8 @@ check(!/__[A-Z]+__/.test(client.replace(/__ModuleLoader__/g, '')), 'no unreplace
 check(client.includes("ctx.slots.inject('sidebar.panellist'") && client.includes("name: 'sidebar.panellist'") && client.includes("id: 'fisharium'"), 'registers sidebar.panellist id fisharium')
 check(client.includes("ctx.slots.inject('main'") && client.includes("name: 'main', key: 'fisharium'"), 'registers main keyed slot fisharium')
 check(!/<iframe|createElement\(['"]iframe|document\.body\.appendChild|document\.body\.append\(/.test(client), 'no iframe and no body append')
-check(!/\bfetch\s*\(|XMLHttpRequest|new WebSocket|EventSource/.test(client), 'no network request API in the client')
+check((client.match(/\bfetch\s*\(/g) || []).length === 1 && client.includes("fetch('/api/fisharium/v1/newborn',") && !/XMLHttpRequest|new WebSocket|EventSource/.test(client), 'only the fixed newborn endpoint is called')
+check(!/\bfetch\s*\(|XMLHttpRequest|new WebSocket|EventSource/.test(read('demo/client.js')), 'static demo remains offline')
 check(!/https?:\/\/(?!www\.w3\.org)/.test(client.replace(/data:[^"']+/g, '')), 'no remote URL literals in client.js')
 check((client.match(/require\(/g) || []).length === 1 && client.includes("require('react')"), 'client requires only react')
 check(client.includes('window.Fisharium') && client.includes('FISHARIUM_ADAPTER_CAPABILITIES.includes(adapter.capability)'), 'adapter seam and capability guard are present')
@@ -204,7 +205,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.32.1', 'package version bumped to 0.32.1 for the title-fix release');
+check(pkg.version === '0.33.0', 'package version bumped to 0.33.0 for the whiteboard/external-first/body fixes');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))

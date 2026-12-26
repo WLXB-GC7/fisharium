@@ -1,17 +1,13 @@
-![dsh-fisharium 0.32.1：原版 Room HUD 配数字生命背景，以及 3D 脑镜](preview-hud-032.webp)
+![dsh-fisharium 0.33：原版 Room HUD、全身器官图、真内核白板鱼](preview-hud-033.webp)
 
-**dsh-fisharium · 鱼境** 是一个开源的、本地优先的 AI 伴侣内里观测室，以 DeepSeek Harness 插件的形式运行。
+**dsh-fisharium · 鱼境** 是一个给 AI 伴侣做内里观测的开源项目，以 DeepSeek Harness 插件运行。**原版 Room HUD 排版保留**；后面四款本地数字生命背景——深蓝轨道、绿色 01（Bio-01）、可爱（Soft Pulse）、未来赛博朋克（Neon Grid）——在设置里选并记在 localStorage。没有外域图片或 CDN。
 
-**连接后的默认主页仍是原版 Room HUD。** 顶部控件、左侧数据面板、右侧识别面板、大肥鱼与底部时钟的排版都不动，只换后面的背景：四款本地数字生命主题——深蓝轨道、绿色 01（Bio-01）、可爱（Soft Pulse）、未来赛博朋克（Neon Grid），在设置里选。新生鱼也使用同一背景家族。没有外域图片、字体或 CDN。
+**白板鱼（开发预览）。** **领养新生大肥鱼** 现在通过宿主管理的 Python bridge 启动真正的 大肥鱼内核：34 个注册模块 + 5 个 S1 直装模块，七个系统组（37 个展示位）。0.32 的 S1.3 规则鱼明确降为旧版离线模拟。无 key 也能创建，看到实时状态、时钟、喂食和语言输入；让它说话时，填你自己的 OpenAI 兼容 HTTPS provider（Base URL、模型、key）。用户消息进入真实 S7 语言输入；回复单独显示，标 **外部模型表达**，不写成用户语言。key 只在宿主进程内存里、本次会话有效，不进 localStorage、响应、日志、Python。这个垂直切片需要本机私有 `fish_runtime`/kernel（`FISHARIUM_ROOT`、`FISHARIUM_PYTHON` 或用户目录 `~/.dsh/fisharium-runtime.json`）；单用户、会话不持久化。还不是打包好的公开一键 runtime。
 
-**Newborn · 一条完整的本地小生命。** 没有 adapter 时点 **领养新鱼**——不写人设卡、不要 API key、不调模型。它从第一次自然醒开始。轻敲两下，停半秒，确认「是，来这里」——它写下记忆 #01：两下 → 靠近。再敲两下靠近，敲三下迟疑。按 DIVE 看同一次变化牵动的七系统 ABYSS。睡着时敲击只泛起涟漪：不耗精力，不学暗号；记忆与熟悉度会在醒来后保留。睡醒节律移植自大肥鱼内核的 S1.3 双过程模型（60 秒步长，18.2 小时 / 4.2 小时指数睡压，双正弦阈值，20 分钟最短持续，睡眠债）。只移植了这一层——精力与熟悉度是简单的本地规则。界面写明 `本地规则模拟 · 无模型 · 无联网`。
+**已有鱼——external-first。** 选 **打开外部鱼 JSON · 只读**，选本地 UTF-8 文件：Fisharium 发现它自己的分组和字段，显示隐私预览和隐藏选项，再按对方的结构生成 Room / ABYSS。这里没有七系统 ABYSS / 脑镜入口 / 领养，不补 locked 空槽，不联网、不写回。来源超过 12 组/48 部件会分页；每个叶子要么看得到，要么明确计为隐藏/拒绝。支持扁平、嵌套、数组形状。业务语义无法完全推断；它是本地快照，不是实时桥。标准只读 `registerAdapter` v1/v1.1/v1.2/v2 继续可用，任意鱼推荐 v2 `dynamic`。
 
-**ABYSS 与 3D 脑镜。** 二维星图仍在：七系统、37 个子系统视图、真实读数与覆盖率，只有 adapter 给 history 才画历史线。在 ABYSS 里打开 **脑镜**（或按 `B`）是一套原生 WebGL 的 3D 视图：两个点云半球、半透明壳、七色纤维，registry 的 7 区 37 节点，以及沿 `covers` 反查的 15 个器官。它只读投影 adapter 数值；零是有效值，缺报 / locked / design_only / unavailable 灰显并写 `未适配`。拖动 / 捏合 / 滚轮、方向键、`1–7`、`0` 复位；每个节点另有无障碍 DOM 列表。WebGL 不可用时回退二维星图。几何只是示意，不是生理测量或意识声称。
+**知识/观测。** ABYSS 仍是原来的只读星图（七系统、37 个展示位、15 个器官，只亮 live/partial 的有限值）。**脑镜** 是原生 WebGL：双半球点云、冰壳、七色纤维、拖动/捏合/键盘、2D 回退。ABYSS 里的 **全身 / 3D** 是 **28 类结构 / 35 个可单独选中条目** 的全身图（脑、眼、心、肺、胃、肝、胰、肠、肾、膀胱、肾上腺、甲状腺、肌群等）。1 类 direct（S4 工作空间→脑），4 类明确类比（睡眠→松果体；arousal→心；进食需求→胃；应激→肾上腺），23 类纯结构示意。它是简化的非临床定位示意，不是完整人体解剖或医学读数。
 
-**状态只读。** 数字来自另外安装的 `window.Fisharium.registerAdapter(...)`。没数据写 `未适配` / `？`，不编造；Fisharium 不写回你的伴侣。
+**隐私。** 普通 Room / ABYSS / 全身图 / 外部 JSON 路径不发外网请求。可选的白板鱼模型路径只向用户配置的 provider 发送这一句用户消息和一小段公开状态摘要。声音、麦克风、摄像头是分开的可选桥。`optional/fisharium-call-lanwei/` 是本地参考桥（不是通用包），作者本机默认路径已删。仓库没有 key；公共历史仍有旧提交作者邮箱。optional 里的支持二维码是自愿打赏的微信收款码，不是凭据。
 
-**声音、麦克风、摄像头是另外的可选桥。** CallProvider 可声明 `audioOut`、`audioIn` + `pushToTalk`，摄像头用 `provider.camera`。主包只做 UI 与字幕，不带 TTS / ASR，不接触 API key；没有配置桥时，相关控件明确显示未接入 / 阻塞 / 失败，不假拨号。
-
-**参考桥。** `optional/fisharium-call-lanwei/` 是作者本机的 AstrBot / SenseVoice / ffmpeg / Python+OpenCV / Breeze Blue 参考实现，不是通用一键包；主插件和新生鱼都不依赖它。
-
-**独立 demo** 在 `demo/`，用静态服务器即可试玩，不用装 DSH。**安装**：在 DSH 插件页选择本包目录，或从 GitHub 下载 ZIP，选含 `package.json` 的目录。重新构建：`node tools/build-client.mjs`；测试：`node tools/test.mjs`（975 / 0）、`node tools/test-pelagic.mjs`、`node tools/test-newborn.mjs`，以及 Python/Playwright 浏览器测试（`--themes`、`--brain`）。完整说明、隐私边界与限制见仓库 README。
+**试玩。** 静态 demo：`demo/index.html`（本地服务器）含全身图/脑镜、四款背景、外部 JSON 自动发现和旧版 S1.3 鱼，不含白板鱼（要 Python runtime）。开发启动：设好 runtime 环境变量后 `node tools/live-preview.mjs`。测试：`node tools/test.mjs`、`tools/test-live.mjs`、`tools/test-discover.mjs`、`tools/test-body.mjs`、`tools/test-newborn.mjs`、`tools/test-pelagic.mjs`；浏览器套件在 `tools/`（Playwright/Chromium）。完整边界见 README、CHANGELOG、SECURITY。

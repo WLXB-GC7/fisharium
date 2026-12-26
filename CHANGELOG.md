@@ -1,5 +1,15 @@
 # 更新记录 / Changelog
 
+## 0.33.0 — 2026-12-26 · 白板鱼真内核 · external-first · 全身器官图
+
+- **纠正 0.32 对白板鱼的错误做法。** 领养新生大肥鱼现在经 host 管理的 Python bridge 启动真实 大肥鱼内核：**34/34 个注册模块 + 5 个 S1 直装模块**（七系统组、37 个展示位；9 份配置）；不是无模型傻鱼。旧 S1.3 规则鱼明确降级为“旧版规则鱼/旧版体验（本地规则模拟·无模型·无联网）”。内核 543 tests 重跑通过（44 files, 377s）。
+- **白板鱼模型入口：** 用户自己填 OpenAI 兼容 HTTPS Base URL / 模型名 / Key；Key 只留 host 进程内存本次会话，不进 localStorage/响应/日志/Python，密码框提交后清空。用户消息经真实 `caregiver_speech` 入 S7 语言（实测 tokens_heard 0→2）；外部模型回复单独显示并标「外部模型表达」，不写回 S7。输入上限 8 个规则词元。无 key 可创建、看实时状态、喂食和入字，不伪造回复。**开发机垂直切片**：需本地私有 runtime（`FISHARIUM_ROOT`/`FISHARIUM_PYTHON` 或 `~/.dsh/fisharium-runtime.json`），单用户、单会话、固定 seed，不持久化；未打包公开一键 runtime。
+- **真实 DSH Desktop 验证：** DSH `dsh-app://app` 页面发出的相对 `/api` 请求不带 Origin、Host 为 127.0.0.1:52011（loopback）——host 同源检查兼容该桌面桥（并测试拒绝跨源/转发）；在真 DSH UI 中经「接入你的鱼 → 领养新生大肥鱼 → 开始养育」得到 `registry 34/34`、实时 ticks、`tokens_heard 0→2`。之前只在 HTTP 测试页跑通，不算 DSH 验收。
+- **External-first 自动适配外部鱼：** 新入口「打开外部鱼 JSON · 只读」读取单份 ≤2 MiB UTF-8 本地文件，自动发现任意 JSON 的 groups/fields → 隐私过滤/预览（可隐藏）→ 自己的 Room/ABYSS；不显示七系统、脑镜或领养。保留 0/布尔/枚举/文本，分页 12 组/48 部件/每页字段，不静默截断；不联网、不写回。当前是本地快照，不是实时 adapter bridge；外部鱼的业务语义不能完全推断。
+- **全身器官 3D（不是只有大脑）：** ABYSS → 「全身 / 3D」原生 WebGL，**28 类结构 / 35 个可独立选中条目**；旋转、正背、缩放、点选、剖层、系统隔离、键盘列表、2D 降级。只有 1 类 direct（大脑↔S4 workspace）+ 4 类明确类比（松果体↔睡眠、心↔arousal、胃↔进食需求、肾上腺↔应激），其余 23 类结构示意不显示数字。非临床示意，**不宣称完整人体或医学读数**；暂仍用旧状态投影，未接白板鱼实时流。
+- **隐私与可信：** 公开 optional 桥去掉作者本机默认路径（改用 PATH/env，BREEZE_PLUGIN 必须 env）；发布 clone 的未来提交身份改 GitHub noreply。全仓+历史文本扫描找到的仅为旧作者邮箱、二维码与占位路径（见报告）；`wechat-qr.png` 是公开的微信收款码（自愿支持），是否保留待用户确认。未取得 GitHub secret scanning API（401），未逐图 OCR/EXIF/音轨。保留 `YUNET_LICENSE.txt` 第三方邮箱。
+- **测试：** 主检查 **976 / 0**（白板 host 保护），加上白板真 Python IPC/mock HTTPS 测试、真内核 Chromium、外部自动发现、全身图、脑镜/主题/旧新生鱼及 10 项 fish_runtime Python 回归；AGY review 的三项 must-fix 已修并回归（disconnect 中 abort、provider DNS/重定向/128 KiB 专项测试、stderr 脱敏分类诊断），并保留 Lead 的 DSH Desktop 同源 / 用户配置兼容。
+
 ## 0.32.1 — 2026-12-26
 
 - 修正独立 demo 的 HTML 文档标题：从 0.30 遗留的 `dsh-fisharium · Seven-Bus Backplane` 改成 `dsh-fisharium · 鱼境`。0.32.0 的功能内容不变。

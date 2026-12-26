@@ -1,8 +1,8 @@
 {
   "name": "dsh-fisharium",
-  "version": "0.32.1",
+  "version": "0.33.0",
   "private": true,
-  "description": "dsh-fisharium — a local-first DeepSeek Harness observatory for the inner life of AI companions: original Room HUD with digital-life backdrops, one-click newborn with S1.3 sleep, seven-system ABYSS, 3D Brain lens and read-only state adapters.",
+  "description": "dsh-fisharium — local-first observatory for AI companions: original Room HUD with life backdrops, a real-kernel newborn 大肥鱼 with your own model key, external-first state visualization, and 3D brain + whole-body organ atlases.",
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -12,6 +12,9 @@
   },
   "files": [
     "index.js",
+    "runtime.js",
+    "provider.js",
+    "whiteboard.js",
     "client.js",
     "cordis.patch.yml",
     "locale",
@@ -30,7 +33,7 @@
   ],
   "scripts": {
     "build": "node tools/build-client.mjs",
-    "test": "node tools/test.mjs && node tools/test-newborn.mjs && node tools/test-pelagic.mjs",
+    "test": "node tools/test.mjs && node tools/test-newborn.mjs && node tools/test-pelagic.mjs && node tools/test-discover.mjs && node tools/test-body.mjs && node tools/test-live.mjs",
     "validate:state": "node tools/validate-state.mjs"
   },
   "engines": {

@@ -14,6 +14,7 @@ window.__ModuleLoader__.load({
     const ORIGIN_CSS = __ORIGIN_CSS__
 
     __VALIDATOR__
+    __DISCOVER__
     __NEWBORN__
 
     const SYSTEMS = REGISTRY.systems
@@ -982,9 +983,15 @@ D:\\path\\to\\fish-state.json
           h('div', { className: 'fh-connect-start' },
             h('h2', { tabIndex: -1, ref: headingRef }, t('nb.welcome')),
             h('p', { className: 'fh-connect-start-sub' }, t('nb.invite')),
+            h(SnapshotButton,{choose:props.choose}),
             h('div', { className: 'fh-connect-start-grid' },
-              h('button', { type: 'button', className: 'fh-connect-start-card', 'data-connect-choice': 'newborn', onClick: props.onNewborn },
-                h('span', { className: 'fh-connect-start-tag' }, 'NEWBORN'),
+              props.onNewborn && h('button', { type: 'button', className: 'fh-connect-start-card', 'data-connect-choice': 'newborn', onClick: props.onNewborn },
+                h('span', { className: 'fh-connect-start-tag' }, 'NEWBORN  /  7 × 37'),
+                h('b', null, props.isZh ? '领养新生大肥鱼' : 'Adopt a newborn Da Fei Yu'),
+                h('span', { className: 'fh-connect-start-desc' }, props.isZh ? '本机内核 · 可连接自己的模型' : 'Local kernel · Bring your own model')
+              ),
+              h('button', { type: 'button', className: 'fh-connect-start-card', 'data-connect-choice': 'legacy', onClick: props.onLegacy },
+                h('span', { className: 'fh-connect-start-tag' }, 'LEGACY  /  S1.3'),
                 h('b', null, t(props.resume ? 'nb.resume' : 'nb.adopt')),
                 h('span', { className: 'fh-connect-start-desc' }, t('nb.local'))
               ),
@@ -1001,7 +1008,7 @@ D:\\path\\to\\fish-state.json
         )
       }
       return h('section', { className: 'fh-detail fh-connect-view' },
-        header,
+        header, h(SnapshotButton,{choose:props.choose}),
         h('div', { className: 'fh-connect-havebar' },
           h('button', { type: 'button', className: 'fh-btn fh-connect-restart', onClick: () => setGuide('choose') }, t('connect.start.back')),
           h('span', { className: 'fh-connect-have-note' }, t('connect.start.haveNote'))
@@ -1994,6 +2001,7 @@ D:\\path\\to\\fish-state.json
     // 0.17 · reference-replica Room HUD. The background and the big fish are the
     // two free elements; the overlay is a 1080×563-equivalent scene.
     __PELAGIC__
+    __BODY_ATLAS__
     __NEWBORN_ROOM__
     __MOBILE__
     function LifeBackdrop({ theme = 'orbit', active = false, preview = false, nursery = false }) {
@@ -3352,7 +3360,12 @@ D:\\path\\to\\fish-state.json
 
       const storage = () => window.localStorage
       const demo = typeof window !== 'undefined' && window.__FISHARIUM_DEMO__ === true
-      return function FishariumPage() {
+      return function FishariumPage() { return h(SnapshotHost,{Classic,storage}) }
+      function Classic({choose}) {
+        const [live, setLive] = useState(false)
+        return live ? h(LiveRoom, { exit: () => setLive(false) }) : h(Observatory, { choose, openLive: () => setLive(true) })
+      }
+      function Observatory({choose, openLive}) {
         const [newborn, updateNewborn] = useState(() => {
           const now = Date.now()
           const saved = loadNewborn(storage, now)
@@ -3788,11 +3801,11 @@ D:\\path\\to\\fish-state.json
         if (newborn.active) return h('div', { className: 'fh-root nb-root' },
           h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
           h('style', { dangerouslySetInnerHTML: { __html: ORIGIN_CSS } }),
-          h(NewbornRoom, { t, isZh, lifeTheme: settings.lifeTheme, settingsOpen, openSettings: () => setSettingsOpen(true), session: newborn, update: updateNewborn, onExit: leave, adopt, demo, hidden, reduced: prefersReduced }), settingsPop)
+          h(NewbornRoom, { choose, t, isZh, lifeTheme: settings.lifeTheme, settingsOpen, openSettings: () => setSettingsOpen(true), session: newborn, update: updateNewborn, onExit: leave, adopt, demo, hidden, reduced: prefersReduced }), settingsPop)
 
         const connectProps = {
           t, isZh, adapters: adapterList, defaultMode, exampleOn: settings.example,
-          onBack: back, onHome: home, headingRef, onNewborn: adopt, resume: !newborn.fresh, have: route.have, firstRun: route.name === 'stage',
+          onBack: back, onHome: home, headingRef, choose, onNewborn: LiveRoom && openLive, onLegacy: adopt, resume: !newborn.fresh, have: route.have, firstRun: route.name === 'stage',
           sampleActive, onTrySample: startSample, onExitSample: exitSample,
         }
         let content = null

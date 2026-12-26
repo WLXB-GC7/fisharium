@@ -2,109 +2,139 @@
 
 # dsh-fisharium · 鱼境
 
-### 教它一个暗号，然后潜入七系统，看它记住了什么。
+### 教它一个暗号，然后潜入内里——看真实的状态，不编造缺掉的部分。
 
-**一座开源、本地优先的 AI 伴侣内里观测室——也是一条你真的可以从零养起的数字生命。**
+**一个给 AI 伴侣做内里观测的地方。没养过鱼的人，可以领一条真·大肥鱼新生儿；已经养过鱼的人，把自己的鱼接进来，看到的就是它自己的状态。**
 
-原版 Room HUD 排版保留，只让后方的数字生命背景换一种活法。没有鱼，一次点击领养一条会睡会醒的新生鱼；已经有一条鱼，就用**只读状态适配器**把它接进来。
+原版 **Room HUD** 排版保留，只换后面的数字生命背景。带上 **你已有的鱼**，选一个本地状态 JSON，Fisharium 会自己发现它的分组、字段、单位——不会把我们的七系统模板硬压上去。
 
 [![tests](https://github.com/WLXB-GC7/fisharium/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/WLXB-GC7/fisharium/actions/workflows/tests.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#在-deepseek-harness-里安装)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.32.1/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
+[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.33.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
 
 </div>
 
-![dsh-fisharium 0.32：原版 Room HUD 配数字生命背景，以及 3D 脑镜](docs/preview-hud-032.webp)
+![dsh-fisharium 0.33：原版 Room HUD、全身器官图，以及真内核的新生大肥鱼](docs/preview-hud-033.webp)
 
-> **大多数 AI 伴侣让你看它说了什么；Fisharium 让你看它里面正在发生什么——而且不编造缺掉的那部分。**
+> **大多数 AI 伴侣让你看它说了什么；Fisharium 让你看它真正报了什么——并且绝不编造缺掉的部分。**
 
-## 两条诚实的路
+## 两条路，两个真相
 
-- **还没有鱼——一键领养。** 点 **领养新鱼**：没有人设卡、没有 API key、不调模型。一条本地新生鱼从第一次自然醒开始，运行从我们大肥鱼内核移植来的 **S1.3 双过程睡眠模型**。教它两下暗号，看它在睡着时对敲击毫无反应；过一阵回来，它还记得 `#01`。
-- **已经有鱼——只读接入。** 用 `window.Fisharium.registerAdapter(...)` 注册适配器。你的鱼不被搬走、不被写回、不被替换。它的状态会成为 **Room HUD**、七系统 **ABYSS** 星图和可选的 **3D 脑镜**。缺数据就是 `？` / `未适配`，不拿演示数据填。
+### 还没有鱼——领养真正的新生大肥鱼，不是玩具
+
+**0.32 做错了。** 那一条“新生鱼”只是本地睡眠规则，没有模型。0.33 的 **领养新生大肥鱼** 启动的是真正的 大肥鱼内核：七个系统组，**34 个已注册模块 + 5 个 S1 直装模块**。它叫新生儿，是因为它没有旧聊天、旧记忆、旧关系——不是因为我们把它换成了简化版。
+
+- 不填 key 也能创建：实时状态、时钟、喂食回路和语言输入都是真内核输出。发一句 **“你好”**，`tokens_heard` 会变化。
+- 想让它说话，接 **你自己的 OpenAI 兼容模型服务**：HTTPS Base URL、模型名、你的 key。用户的话进入内核真实的 S7 语言输入；外部模型的回复单独显示并标 **外部模型表达**。模型回复不会伪装成用户语言写回去，也不冒充内核原生会说话。
+- key 只留在 DeepSeek Harness 宿主进程的内存里，本次会话有效；不会进 `localStorage`、响应、日志或 Python 进程。密码框提交后清空。没有预填的中转商或内置 relay。
+- 今天的实话：这是**开发机垂直切片**。它需要本地私有的 Python 内核 + runtime（还不在这个 GitHub 仓库里）、每个宿主一个不持久化会话、固定 seed；没有连续聊天历史。关掉会话就丢状态。公开的一键安装仍待完成。
+
+0.32 的 S1.3 规则鱼以 **旧版规则鱼** 保留，明确标注本地规则模拟、无模型、无联网。它不再被叫作白板鱼。
+
+### 已经有一条鱼——external-first
+
+选 **打开外部鱼 JSON · 只读**，挑一个本地 UTF-8 文件，预览发现的结构，勾掉不想露出的分支，然后进入**它自己的** Room。外部快照不会套七系统 ABYSS、不会出现脑镜，也没有领养按钮。
+
+- 对方的来源结构优先：顶层对象变分组，部件和字段保留原名、原顺序、原单位、原值。对方多出来的字段就显示；对方没有的字段在这张图里根本不存在。扁平 JSON 变概览；嵌套对象会变成 分组 → 部件 → 字段 的翻页。
+- 排版由实际结构生成。超过 12 组或 48 部件的来源会被**分页，不会静默截断**；每个叶子都能找到，或明确计数为已隐藏/已屏蔽。
+- 这是本地快照，不是实时桥。没有 URL 导入、目录扫描、写回、模型调用或内核启动。任意 JSON 的业务语义无法完全推断；预览里可以手动隐藏分支和单位。
+- 原有 `window.Fisharium.registerAdapter(...)` 的 v1 / v1.1 / v1.2 / v2 仍可用。v2 `dynamic` 本来就带自己的 groups/parts，不会补 locked 空槽；只有明确声明 v1 / v2 `legacy_15` 时才走七系统皮肤。
 
 ---
 
 ## 试玩
 
-不用装 DeepSeek Harness。静态 [`demo/`](demo/) 和插件是同一份 `client.js`、新生鱼引擎、3D 脑镜和 ABYSS 渲染器。
-
-**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.32.1/demo/index.html>（第三方只读镜像，钉在 v0.32.1）。网络慢就用下面同一批文件本地跑：
+**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.33.0/demo/index.html> —— 钉在 v0.33.0。网络慢就用同一份文件本地跑：
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
 cd fisharium
 python -m http.server 8000 --directory demo
-# http://localhost:8000  — 加 ?lang=en 是英文界面
+# http://localhost:8000 — 加 ?lang=en 是英文界面
 ```
 
-加载一次后就可断网运行。React 和少量演示媒体都在本地，不发外部请求。
-
-**领养后的前 15 秒：**
-
-1. 它从第一次自然醒开始。点 **轻敲** 两下。
-2. 停半秒。它问：“这是在叫我吗？”——这仍是候选，不是记忆。
-3. 点 **是，来这里**。它写下记忆 **`#01：两下 → 靠近`**。
-4. 再敲两下，它靠近；敲三下，它迟疑。删掉 `#01`，它重新提问。
-5. 睡眠门合上时，它闭眼并显示睡压和休息原因。睡着时敲击只泛起涟漪：不耗精力，不学暗号。醒来后 `#01` 和熟悉度还在。
-6. 按 **DIVE** 进 ABYSS 看七系统；在 ABYSS 里打开 **脑镜** 看 3D。
-
-界面始终写着真话：`本地规则模拟 · 无模型 · 无联网`。
+静态 demo 有全身图、脑镜、四款背景、外部 JSON 自动发现和离线 S1.3 旧版鱼。**真内核白板鱼需要本地 runtime，所以不在静态 demo 里**；请用下面这段开发机启动。
 
 ---
 
-## 新生鱼真的会睡
+## 白板鱼：真正的新生大肥鱼
 
-它不是人设卡，也不是大模型。新生鱼只从我们的大肥鱼内核里移植了 **S1.3 昼夜节律与睡眠门**（`kernel/systems/s1_circadian.py`，参数用 `default` + `w1-calib`）：
+不是把大脑拿 JS 重写一遍。`fish_runtime` 每步跑的都是原来的 `SimulationRunner`：
 
-| 部分 | 浏览器里的模拟 |
+| 层 | 跑的是什么 |
 |---|---|
-| 时钟 | 60 秒固定步长，与现实 1:1；不足一分钟的余量保留 |
-| 过程 S | 清醒时 18.2 小时指数上升；睡眠时 4.2 小时指数下降 |
-| 昼夜门 | 两条正弦阈值、20 分钟最短持续、睡眠债与睡眠门 |
-| 对照 | 与 Python 同起点跑两条 24 小时轨迹（2,880 步）：状态、睡压、相位、持续时间误差 0；阈值最大绝对误差 ≤ 1.12e−16 |
-| 边界 | **只移植了这一层**；精力、熟悉度仍是简单的本地规则。不宣称跑了 34 个模块，不接 LLM，不联网 |
+| 系统组 | S1 生命底盘 + S2 预测与感知、S3 调制与情感、S4 注意与意识舞台、S5 记忆与自我、S6 动机·价值·行动、S7 社会与成长 |
+| 注册插件 | **34 / 34 全部实现**，由九份内核配置装配（`default → w1-calib → w1-ledger → w1-sim → w1-nap → w2 → w3 → w4 → w5`） |
+| S1 直装 | 5 个：`s1_homeostasis`、`s1_allostasis`、`s1_circadian`、`s1_stress`、`s1_body_adapter` |
+| 产品用语 | 七大组、37 个展示位；运行器实际有 39 个机制入口，因为有些展示位把相关模块合在一起（如语义 + 程序记忆；遗忘 + 重放） |
+| 实时步进 | 1 个内核秒一个 tick。`NewbornRuntime.step(1)` 反复步进 180 个 tick，和一次跑 180 tick 的批量状态、非审计事件一致；桥不发明指标 |
+| 输入 | `say(text)` 排一条真正的 `CaregiverEvent(caregiver_speech, tokens)` 给 S7 语言输入；`feed()` 排内核自己的喂食事件。二者都不写结果数字 |
+| 模型 | 另装、可选、由用户配置。内核自己的 `llm_allowed=false` 原样保留；成功的外部模型回复标成外部模型表达 |
 
-午夜起点（`S = 0.55`，睡着）会在 **07:27** 醒，**23:22** 睡。领养后从第一次自然醒开始，**15 小时 55 分**后入睡，**23 小时 51 分**后再醒。关掉标签页再回来，按离线分钟补算；旧 `fisharium.newborn.v1` 档没有节律锚点也能迁移，同时保留原有记忆。
+这次重跑了原内核测试：**543 项通过**（44 个测试文件、377 秒）；新建的九补丁运行器报 34 个插件 + 5 个 S1 模块。这不代表每个机制都已校准成熟；它代表这些是真正在跑的程序，不是 37 个占位。
+
+### 开发机启动
+
+内核和 `fish_runtime` 没有放进这个仓库。用环境变量或当前用户的开发配置指向本机私有 checkout：
+
+```powershell
+# PowerShell
+$env:FISHARIUM_ROOT = "<你的 dfy-runtime 路径>"   # 含 kernel/ 和 fish_runtime/
+$env:FISHARIUM_PYTHON = "<你的 python 路径>"
+node tools/live-preview.mjs                          # 打印一个 localhost 地址
+```
+
+`%USERPROFILE%\.dsh\fisharium-runtime.json` 也可以放同样的两个键（`FISHARIUM_ROOT`、`FISHARIUM_PYTHON`）给 DSH 宿主用。这里只存路径，从不存模型 key，不在仓库里。没有 runtime 时界面会写 **缺少大肥鱼运行时**，不会假装回复。真 DSH 桌面已经实测：**接入你的鱼 → 领养新生大肥鱼 → 开始养育** 后看到 `registry 34/34`、实时 ticks，并通过 host 说一句“你好”让 `tokens_heard 0 → 2`。
+
+![真内核白板鱼在无 key 状态下的开发机预览](docs/preview-whiteboard-033.webp)
+
+这张预览图的聊天回复来自**本地模拟模型**——不暗示发生了付费请求；无 key 的内核状态和入字是真实的。
+
+---
+
+## 外部鱼，自动发现
+
+![按它自己的分组渲染的外部鱼快照——没有七系统排版](docs/preview-auto-033.webp)
+
+1. 选 **打开外部鱼 JSON · 只读**，挑一个本地 UTF-8 文件（≤2 MiB、深度 16、1 万叶子）。
+2. Fisharium 检查形状、**先过滤**像 Key、token、会话、消息、记忆、地址之类的键和分支；预览会显示分组、部件、可见字段、已隐藏、文本折叠计数。
+3. 再勾掉你不想露的东西，进入它自己的 Room / ABYSS。文件路径不持久化；刷新要重新选。
+4. 换文件或退出时旧场景立刻移除，旧的迟到结果不覆盖新来源。页面标注 **外部鱼快照 · 只读**。
+
+数字、`0`、`false`、空串、枚举都保留原标签；`null` 是“没给值”，不会点亮任何东西。不是数字的文本可折叠查看，不画成图。这是确定性的本地代码，不是让 LLM 猜你的鱼。隐私匹配可能误拦或漏拦，以本机预览为准。
+
+---
+
+## 全身器官图（28 类结构）
+
+在 **ABYSS → 全身 / 3D**：正背、旋转、缩放，点击或从键盘列表选器官、聚焦、按系统隔离、深度剖层滑块。它和脑镜同一套原生 WebGL 视觉语言；WebGL 失败时用同一份数据画分层二维剪影，键鼠列表仍在。
+
+- **28 类结构 / 35 个可独立选中条目**：大脑、小脑、脑干、脊髓、眼；甲状腺、松果体、肾上腺；心脏、主动脉、下腔静脉；肺、气管、膈肌；食管、肝、胃、胆囊、胰、小肠、大肠、直肠；脾；肾、输尿管、膀胱；上下肢肌群。
+- 数据绑定要诚实：**1 类直接读取**（大脑读 S4 工作空间字段）、**4 类机制类比**（松果体 ↔ S1.3 睡眠状态；心脏 ↔ S3.2 arousal；胃 ↔ S1.1 进食需求；肾上腺 ↔ S1.4 应激）、**23 类只有结构示意、不显示数字**。0 保留；缺数据就是缺。
+- 它是非临床定位示意，器官、血管与肌群都做了简化；**不是**完整人体解剖，不是医学读数，也不宣称覆盖“绝大多数器官”。群友提的八脑区只作灵感；我们没有硬凑第八区。
+
+![全身器官图](docs/preview-body-033.webp)
+
+这张 28 类全身图目前仍用脑镜的旧状态投影（v1 系列 / legacy_15），还没有接上白板鱼的实时内核流。ABYSS 里的 **脑镜 / Brain lens** 继续保留：七区、37 个子系统节点、15 个器官，拖动/捏合/滚轮、完整键盘导航和 2D 回退。
 
 ---
 
 ## 原版 Room HUD + 数字生命背景
 
-有 adapter 时的连接页，**排版保持原版 Room HUD 不动**：顶部身份与按钮、左侧数据面板、右侧识别面板、大肥鱼、底部时钟。**只换背景。** 四款本地主题，在 **设置 → 数字生命 · 房间与新生鱼** 中选择，选择记在 `localStorage`。
+连接后的 Room 原版排版不动：顶部身份与按钮、左侧数据面板、右侧识别面板、大肥鱼、底部时钟。**只换背景。** 四款本地主题在 **设置 → 数字生命 · 房间与新生鱼** 选，记在 `localStorage`。
 
 | 主题 | 后面是什么 |
 |---|---|
-| **Deep Orbit · 深蓝轨道** | 深蓝行星弧光、断续轨道、缓行光点——默认 |
+| **Deep Orbit · 深蓝轨道** | 深蓝行星弧光、断续轨道、缓行光点（默认） |
 | **Bio-01 · 绿色 01** | 暗绿电路底板与低速二进制光雨 |
 | **Soft Pulse · 可爱** | 梅粉光晕、半透明糖果泡泡、星芒与爱心 |
-| **Neon Grid · 未来赛博朋克** | 青紫光柱、透视网格与下行的光标 |
+| **Neon Grid · 未来赛博朋克** | 青紫光柱、透视网格与下行光标 |
 
 ![同一套 Room HUD 后面的四款数字生命背景](docs/preview-themes-032.webp)
 
-四款全是本地 Canvas/CSS，无需外部图片或 CDN；背景退在可读性暗纱之后，页面隐藏、暂停、下潜时停绘，DPR 上限 1.5，`prefers-reduced-motion` 下变成静态画。新生鱼也换用同一套背景——之前的背板框已经消失。
-
----
-
-## ABYSS 与 3D 脑镜
-
-规范词汇里有 **7 大系统、37 个子系统、15 个器官**。ABYSS 仍是二维星图：按 **DIVE**，用键鼠（`1–7`、方向键、`Tab`、`Enter`、`Esc`、`M`）导航。只显示 adapter 真正上报的读数；覆盖条和历史曲线也只在有数据时出现。
-
-ABYSS 里的 **脑镜**（按 `B`）是用原生 WebGL 写的实时 3D 视图——没有外部 3D 库：
-
-- 两个点云半球、一层冰透外壳与七色纤维束，按 registry 映射 **7 个系统区 / 37 个子系统节点**；
-- 选一个区展开子系统；沿器官的 `covers` 关系查看 **15 个器官**的原值、单位、来源与时间；
-- 只有 `live` / `partial` 且有限的读数点亮；零是有效值，缺报、locked、`design_only`、unavailable 都灰显并写 `未适配`；
-- 拖动 / 捏合 / 滚轮旋转缩放，方向键或 `1–7` 选择，`0` 复位；每个节点都有同样的键盘可读 DOM 列表；
-- WebGL 不可用或丢失上下文时回退二维 ABYSS 星图。v2 动态解剖 adapter 保持自己的分组视图。
-
-新生鱼可以点 **锁帧对比**：记住当前读数，退出脑镜、双敲后写完 `#01` 再回来，看哪些器官真的变了。它只是这次打开里的本地只读对比；外部 adapter 没有这个按钮。
-
-![3D 脑镜：七系统与上报覆盖率](docs/preview-brain-032.webp)
-
-> 点云、沟回和纤维路径只是状态 registry 的示意可视——**不是**生理测量，也不是对真实神经活动的声称。ABYSS 与脑镜都是只读投影。
+四款全是本地 Canvas/CSS：无外部图片、无 CDN；退在可读性暗纱后，页面隐藏或在 ABYSS 时停绘，DPR≤1.5，减动时静态。旧版新生鱼也共用这套背景，八边形背板已经去掉。
 
 ---
 
@@ -120,99 +150,80 @@ ABYSS 里的 **脑镜**（按 `B`）是用原生 WebGL 写的实时 3D 视图—
 | 6 | **动机·价值·行动** | 需求、奖赏预测、目标、价值权衡、行动 |
 | 7 | **社会与成长** | 依恋、共同调节、心智理论、可塑性、发展 |
 
-它们是**软件状态维度**，不是“AI 有人类感受或意识”的科学断言。状态契约覆盖 v1、v1.1、v1.2 和 v2（动态解剖）。
-
----
-
-## 为什么它不一样
-
-### 它不是又一个聊天窗
-没有无尽的提示词输入框，没有“我想你了”的自动通知。Fisharium 看的是一条伴侣的**内里**：精力、预测、情感、注意、记忆、动机、社会成长。
-
-### 一条真的能上手的新生鱼
-多数仪表盘在接入前都是空的。新生鱼是一个完整的、很小的本地系统，已经住在浏览器里：**暗号 → 记忆 → 认得出来的行为**，还有自己的真实睡眠节律。它靠几条诚实的规则长大，不靠随机曲线。
-
-### 一份开放的共享状态契约
-任何伴侣都能用同一座观测室。一个很小的只读适配器给出通过校验的快照，不用另写 UI。状态契约就是边界。
-
-### 本地优先，诚实写在结构里
-主插件没有网络请求、iframe、遥测或云账号，只从 `window.Fisharium.registerAdapter(...)` 读状态。缺的数值写 `？` / `未适配`，绝不编造。声音、麦克风、摄像头是可选的外部桥，不会被偷偷打开。**这份诚实就是底线**：一旦开始编数据，观测室就只剩装饰。
-
-### 你已经在养的伴侣还是你的
-状态可以来自文件、API、agent 会话或你自己的模拟。Fisharium 不写回你的鱼，也不要求把身份、记忆、模型搬进来。
+它们是**软件状态维度**，不是“AI 有人类感受或意识”的科学断言。状态契约覆盖 v1、v1.1、v1.2 和 v2（动态解剖 + 历史）。
 
 ---
 
 ## 在 DeepSeek Harness 里安装
 
-要求 DeepSeek Harness `0.3.0-rc.4` 或更新。`dsh-fisharium` 是 DSH 插件包（bundle）。
+要求 DeepSeek Harness `0.3.0-rc.4` 或更新；`dsh-fisharium` 是 DSH 插件包（bundle）。
 
-1. 下载本仓库 ZIP（或 clone）。
-2. 在 DSH 打开 **插件 → 添加插件 → 选这个目录**（或用插件管理器的 `install_bundle` 目标填目录路径）。
-3. 启用 **dsh-fisharium**，侧栏出现 **鱼境**。
-
-`client.js` 已构建好。改过源码后：
+1. 下载/clone 本仓库，或用 DSH 插件管理器安装。
+2. 启用 **dsh-fisharium**；侧栏会出现 **鱼境**。
+3. 白板鱼额外需要 `FISHARIUM_ROOT` / `FISHARIUM_PYTHON`（或上面的用户配置文件）指向本机 runtime；普通 Room、背景、ABYSS、脑镜/全身图和外部 JSON 模式不需要它。
 
 ```sh
 node tools/build-client.mjs
 node tools/build-client.mjs --demo
-node --check client.js
 node tools/test.mjs
-node tools/test-pelagic.mjs
+node tools/test-live.mjs
 node tools/test-newborn.mjs
+node tools/test-pelagic.mjs
+node tools/test-discover.mjs
+node tools/test-body.mjs
 ```
 
-独立浏览器 demo 支持 `?lang=en`；`tools/test-newborn-browser.py` 有 `--themes`、`--brain` 可选检查。更早的说明见 [docs/archive/README-0.27.zh.md](docs/archive/README-0.27.zh.md)。
+浏览器测试在 `tools/test-*-browser.py`（Playwright/Chromium）。`node tools/test-live.mjs` 用真 Python + 真内核 + 模拟 HTTPS provider；`test-live-browser.py` 覆盖无 key 和已配置的界面。DSH 桌面桥的同源处理已经在开发机上实测——边界见 [SECURITY.md](SECURITY.md)。
 
 ---
 
 ## 接自己的鱼
 
-Fisharium 认得任何能给出状态快照的伴侣。在 DSH 的 client 插件里注册一个只读适配器：
+快路：通过界面选一个本地 JSON 快照（不用写代码）。需要实时来源的，在 DSH 客户端插件里注册只读 adapter：
 
 ```js
 const unregister = window.Fisharium.registerAdapter({
   id: 'external.my-fish',
   label: '我的鱼 · 只读',
   capability: 'fisharium.state.v1.2',
-  read: async () => myState, // 一份通过校验的 FishariumState 快照
+  read: async () => myState, // 通过校验的 FishariumState 快照
 })
+
+// 或者你自己的 groups / parts 的 v2 dynamic 快照：
+// capability: 'fisharium.state.v2'
 ```
 
-- 契约与边界：[STATE_CONTRACT.md](STATE_CONTRACT.md) — v1 / v1.1 / v1.2，以及带 dynamic anatomy 与 history 的 v2。
-- 通话接口：[CALL_CONTRACT.md](CALL_CONTRACT.md) — 可选，和状态分开。
-- 已经过校验的样例：[`fixtures/`](fixtures/)。
-- 原则：**状态只读**；任意文本、HTML、URL、颜色、白名单之外的值都进不来。
-
-暂时还接不上你的伴侣？新生鱼就是入口。
+- 契约：[STATE_CONTRACT.md](STATE_CONTRACT.md) — v1 / v1.1 / v1.2 / v2。任意鱼推荐 v2 `dynamic`。
+- 可选通话接口：[CALL_CONTRACT.md](CALL_CONTRACT.md)。
+- 经过校验的样例：[`fixtures/`](fixtures/)。
+- 状态只读；任意 HTML、URL、颜色都进不来。
+- 外部鱼永不启动我们的内核、领养流程或模型调用。缺字段隐藏或“未给值”，不拿七系统词汇来补。
 
 ---
 
-## 0.32 更新
+## 0.33 更新
 
-- 原版 Room HUD 恢复为默认主页；只换背景，四款数字生命主题。
-- 一键领养新生鱼：移植真实 S1.3 睡眠模型，持久化、按离线时间补算。
-- ABYSS 内的 3D 脑镜：7 区 / 37 节点 / 15 器官，原生 WebGL 读取真实 adapter 快照。
-- 插件 id 与显示名：`dsh-fisharium`。
-- 测试：主套件 975 项，加上 Pelagic 导航/详情/入场、Newborn、三套 Chromium 浏览器场景。完整历史见 [CHANGELOG.md](CHANGELOG.md)。
+- **白板鱼垂直切片**：领养新生大肥鱼真的启动 34/34 + 5 模块的内核；host 管理的 Python bridge；用户自带模型 provider；真的 `say` / `feed`；旧 S1.3 鱼降为旧版。开发预览需要本地 runtime。
+- **External-first 自动快照**：任意本地 JSON → 隐私预览 → 自己的 groups/parts → 自己的 Room/ABYSS；没有七系统皮肤；分页、已隐藏字段、文本/拒绝计数都做了。
+- **全身图**：28 类 / 35 条目，1 直接 + 4 类比 + 23 结构示意；WebGL + 2D 回退；键盘列表。
+- **隐私处理**：optional 参考桥不再带作者默认本机路径；之后提交使用 GitHub noreply 身份。详见下。
+- **测试**：976 项主检查加上 `test-live`、`test-discover`、`test-body`、`test-newborn`、`test-pelagic`，以及白板鱼、自动快照、全身图、脑镜、四主题、旧版新生鱼的 Chromium 场景。完整历史：[CHANGELOG.md](CHANGELOG.md)。
 
 ---
 
 ## 隐私与边界
 
-- 主插件没有 `fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource`、iframe、外域 URL。
-- 状态只来自注册的 adapter；没有就直说。新生鱼是另外标注清楚的本地规则模拟。
-- 所有数字都是快照值；缺就是 `？` / `未适配`，不用 demo 数据补。
-- 新生鱼只在浏览器的 `fisharium.newborn.v1` 里保存学到的信号与规则状态，不存自由聊天文本。
-- 语音、麦克风、摄像头是**可选**的外部 provider / 桥；`optional/` 里的参考桥是作者自己的环境，不是通用包。
-- 截图使用作者自己的角色素材和已授权资产；许可证见 `assets/licenses/` 和素材旁说明。
+- 普通 Room / ABYSS / 脑镜 / 全身图 / 外部 JSON 路径不发外部网络请求。外部 JSON 只在本地页面内存里，不上传、不写回。
+- **白板鱼**是例外：你配置 provider 后，它把你的一句话和一小段公开状态摘要发给你选的 HTTPS 服务商。不向模型发送 key、记忆记录或文件路径。key 只在宿主进程内存中、本次会话有效；浏览器存储、响应、日志、Python 进程都拿不到。
+- 这需要可信的单用户桌面环境。它不防同源恶意代码、浏览器扩展或开发者工具；不要在共享的不信任机器上用。
+- 白板鱼会话**不持久化**。关闭页面或停用插件，Python 进程停止。旧 S1.3 规则鱼只在 `fisharium.newborn.v1` 里存它的规则状态。
+- 声音、麦克风、摄像头仍是可选的外部桥，不会被偷偷打开。`optional/` 的参考桥是本地示例，不是通用包。
+- 仓库没有 API key、token 或私钥。我们找到并删除了 optional 桥里的作者本机默认路径；公共历史里仍有旧提交作者邮箱。optional 里的支持二维码是**微信收款码（自愿支持）**，不是凭据。
 
 ---
 
 ## 致谢与许可
 
-原创代码、文案与图标：**MIT**，Copyright (c) 2026 WLXB-GC7。第三方素材保持各自许可（见 `assets/licenses/` 与 [LICENSE](LICENSE)）。3D 脑镜的概念受到开源社区“分区式仿生大脑可视化”的启发；没有打包任何第三方脑模型。
-
-Fisharium 想贡献的是：**开放可观察的七系统内里**、一条不写人设卡也能养起的本地新生鱼，以及让已有伴侣走进同一座观测室的状态契约。
+原创代码、文案与图标：**MIT**，Copyright (c) 2026 WLXB-GC7。第三方素材保留各自许可（见 `assets/licenses/` 与 [LICENSE](LICENSE)）。脑镜与全身图都是本地程序化几何，没有打包任何第三方人体模型。7×37 内核实现属于私有的大肥鱼项目，不在这个 MIT 包里。
 
 **教它一个暗号，然后潜入内里。**

@@ -124,8 +124,10 @@ function Pelagic({ result, blocked, reduced, newbornT, tidal, isZh, t }) {
           entry.click()
           return
         }
-        if (e.target === entry) {
+        const bodyEntry = e.target.matches?.('.ba-entry')
+        if (e.target === entry || bodyEntry) {
           if (['Enter', ' '].includes(e.key)) return
+          if (e.key === 'Tab' && (bodyEntry ? e.shiftKey : !e.shiftKey && entry.nextElementSibling?.matches('.ba-entry'))) return
           ref.current.focus()
         }
         else if (e.key === 'Tab' && e.shiftKey) {
@@ -134,7 +136,7 @@ function Pelagic({ result, blocked, reduced, newbornT, tidal, isZh, t }) {
           return
         }
       }
-      if (e.target !== entry && e.target.closest?.('button,summary') && e.key !== 'Escape') return
+      if (e.target !== entry && !e.target.matches?.('.ba-entry') && e.target.closest?.('button,summary') && e.key !== 'Escape') return
       engine.current.key(e)
     }
     window.addEventListener('keydown', key, true)
@@ -1384,12 +1386,15 @@ function BrainGate({ result, isZh, engine, reduced }) {
   const [failed, setFailed] = useState(false)
   const [baseline, lock] = useState(null)
   const state = brainSource(result)
+  const available = bodyAvailable(BODY_ATLAS.entries, state, result.newborn)
+  const active = !!state && !!open && (open !== 'body' || available)
+  useEffect(() => { if (!active && open) setOpen(false) }, [active, open])
   React.useLayoutEffect(() => {
-    if (!open || !engine) return
+    if (!active || !engine) return
     const ctl = engine.current
     ctl.pauseLens(true)
     return () => ctl.pauseLens(false)
-  }, [open, engine])
+  }, [active, engine])
   if (!state) return null
   return h(React.Fragment, null,
     h('button', { type: 'button', className: 'bl-entry', 'aria-haspopup': 'dialog',
@@ -1397,7 +1402,11 @@ function BrainGate({ result, isZh, engine, reduced }) {
       onClick: () => { setFailed(false); setOpen(true) } },
       failed ? (isZh ? 'WebGL 不可用 · 已回到二维星图' : 'WebGL unavailable · 2D map') :
         isZh ? '◎  脑镜   /   3D' : '◎  Brain lens   /   3D', engine && !failed && h('kbd', null, 'B')),
-    open && h(BrainLens, { state, isZh, newborn: result.newborn, baseline, lock,
+    available && h('button', { type: 'button', className: 'ba-entry', 'aria-haspopup': 'dialog',
+      onClick: () => setOpen('body') }, isZh ? '全身  /  3D' : 'Body  /  3D'),
+    open === 'body' && available && h(BodyAtlas, { state, isZh, close: () => setOpen(false),
+      brain: () => { setFailed(false); setOpen(true) } }),
+    open === true && h(BrainLens, { state, isZh, newborn: result.newborn, baseline, lock,
       reduced: reduced || engine?.current?.reduced(),
       close: () => setOpen(false), fallback: () => { setFailed(true); setOpen(false) } }))
 }

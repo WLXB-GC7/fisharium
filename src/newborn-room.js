@@ -13,7 +13,7 @@ function InputMeter({ signal, learned }) {
     h('b', { key: learned ? 'stamp' : 'mode' }, learned ? 'MEM   #01' : 'CALIBRATION'))
 }
 
-function NewbornRoom({ lifeTheme, openSettings, settingsOpen, t, isZh, session, update, adopt, onExit, demo, reduced, hidden }) {
+function NewbornRoom({ choose, lifeTheme, openSettings, settingsOpen, t, isZh, session, update, adopt, onExit, demo, reduced, hidden }) {
   const s = session.state
   const asleep = s.rhythm.asleep
   const [ripple, setRipple] = useState(0)
@@ -53,6 +53,7 @@ function NewbornRoom({ lifeTheme, openSettings, settingsOpen, t, isZh, session, 
       h('img', { src: MEDIA.newborn, alt: '' }),
       h('h1', null, t('nb.first')),
       h('p', null, t('nb.invite')),
+      h(SnapshotButton,{choose}),
       h('div', { className: 'nb-actions' }, button('adopt', adopt, { className: 'nb-adopt' })),
       h('p', null, t('nb.local')),
       button('sample', () => setSample(true))))
@@ -70,7 +71,7 @@ function NewbornRoom({ lifeTheme, openSettings, settingsOpen, t, isZh, session, 
     backdrop,
     h('div', { className: 'nb-main' },
       h('header', null,
-        h('strong', null, h(BrandMark, { size: 26 }), 'dsh-fisharium', h('small', null, 'NEWBORN / 新生鱼')),
+        h('strong', null, h(BrandMark, { size: 26 }), 'dsh-fisharium', h('small', null, 'LEGACY / 旧版规则鱼')),
         h('div', { className: 'nb-links' },
           h('button', { type: 'button', className: 'nb-settings', 'aria-haspopup': 'dialog', onClick: openSettings }, t('action.settings')),
           demo ? button('sample', () => setSample(true)) : button('exit', () => onExit(false)))),
@@ -94,6 +95,7 @@ function NewbornRoom({ lifeTheme, openSettings, settingsOpen, t, isZh, session, 
       h('footer', null,
         h('span', null, t('nb.local'), session.volatile ? h('b', { role: 'alert' }, ' · ' + t('nb.volatile')) : null),
         h(MotionSwitch, { t, reduced, motionOn, toggle: () => setMotion(v => !v) }),
+        demo && h(SnapshotButton,{choose}),
         button('connect', () => demo ? setInfo(v => !v) : onExit(true), demo ? { 'aria-expanded': info } : {}),
         info ? h('p', { role: 'status' }, t('nb.info')) : null)),
     h(Pelagic, { isZh, result: { phase: 'ready', state, newborn: true, trail, surface: t('nb.surface') }, reduced: reduced || !motionOn, blocked: false, newbornT: t }))

@@ -1,0 +1,53 @@
+.fh-root button.fx-open,.fx-shell button {
+  cursor:pointer; border:1px solid #78cfd066; border-radius:9px; padding:9px 16px;
+  color:#bdfaf3; background:#10333e; font-size:14px; line-height:1.5
+}
+.fh-root button.fx-open {margin:6px 0 14px}
+.fx-shell {flex:1; overflow:auto; background:radial-gradient(ellipse at 80% 0,#10323e,transparent 62%),#06121e; color:#def5fc; overflow-wrap:anywhere; font-size:15px}
+.fx-wrap {max-width:1140px; margin:auto; padding:22px clamp(14px,4vw,52px) 100px}
+.fx-shell header,.fx-shell nav,.fx-shell h3,.fx-shell h4,.fx-field {display:flex; align-items:center; gap:10px;flex-wrap:wrap}
+.fx-shell header {border-bottom:1px solid #aacedd30; padding-bottom:18px; letter-spacing:.12em}
+.fx-shell header strong,.fx-shell h1 {margin:0 auto 0 0}
+.fx-shell small {margin-left:12px; font:normal 13px var(--fh-sans); color:#94becb; letter-spacing:normal}
+.fx-shell nav {margin:24px 0}
+.fx-shell h1 {font-size:26px; font-weight:500}
+.fx-shell aside {border-left:3px solid #81d4c8; padding:14px 18px; background:#98dfff09;color:#a3c3d2;font-size:14px}
+.fx-shell aside strong {color:#def5fc;font-size:17px}
+.fx-shell p {margin:8px 0}
+.fx-shell button.fx-go,.fx-shell button[aria-pressed=true],.fx-shell button:hover,.fh-root button.fx-open:hover {background:#91efda;color:#082634}
+.fx-shell button:disabled {opacity:.45;cursor:default}
+.fx-shell input {accent-color:#7be0cf;margin:0 9px 0 0}
+.fx-shell label {cursor:pointer}
+.fx-shell section {margin-top:26px;--accent:hsl(var(--hue) 72% 77%)}
+.fx-shell h3,.fx-shell h4 {margin:0 0 12px;font-size:17px;font-weight:500;color:var(--accent,#91efda)}
+.fx-shell h4 {font-size:15px}
+.fx-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px}
+.fx-shell article {border:1px solid #8edcf22b; border-radius:14px; padding:18px; background:linear-gradient(130deg,#14334399,#0e1e30aa);min-width:0}
+.fx-field {justify-content:space-between; border-top:1px solid #8edcf21c; padding:9px 0;color:#a8bfce}
+.fx-field b {color:#edfcff;font:500 17px var(--fh-mono)}
+.fx-field b[data-type=null] {color:#899bad;font-size:13px}
+.fx-field button {font-size:13px;padding:4px 10px}
+.fx-field p {white-space:pre-wrap}
+.fx-depth {display:grid;grid-template-columns:2fr 1fr;gap:24px;align-items:start}
+.fx-orbits section {border-top:1px solid #9dc7da33;padding:20px 0}
+.fx-track {display:flex;flex-wrap:wrap;gap:12px;padding:20px 12px;border-block:1px solid var(--accent);border-radius:50% / 18px}
+.fx-track button {border-radius:30px;background:#0a202e;border-color:var(--accent);color:var(--accent)}
+.fx-track i {display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid currentColor;margin-right:9px}
+.fx-track i[data-lit=true] {background:currentColor;box-shadow:0 0 12px currentColor}
+.fx-focus {position:sticky;top:20px;margin-top:26px}
+@media(max-width:680px){
+  .fx-depth {display:flex;flex-direction:column}
+  .fx-focus {position:static;order:-1;width:100%}
+  .fx-shell header strong {width:100%}
+  .fx-shell button {padding:8px 12px}
+}
+.fx-shell small.fx-path {display:block;margin:0 0 10px; font:12px var(--fh-mono)}
+.fx-track {justify-content:space-evenly;gap:16px;padding:26px 14px;position:relative;isolation:isolate}
+.fx-track::before {content:"";position:absolute;inset:0;z-index:-1;opacity:.12;background:radial-gradient(ellipse,var(--accent),transparent 70%)}
+.fx-track small {color:inherit;opacity:.82}
+.fx-shell h4:only-child {margin:0}
+.fx-shell .fx-depth {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.fx-orbits,.fx-focus,.fx-track button {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.fx-shell button:disabled:hover {background:#10333e;color:#bdfaf3}
+@media(max-width:680px){.fx-orbits{width:100%}}
+.fx-shell select {background:#10333e;color:#bdfaf3;padding:9px;border:1px solid #78cfd066;border-radius:9px}

@@ -81,13 +81,13 @@ def check(browser, url, plugin=False, denied=False, english=False):
         print('Canvas:', page.evaluate('[...drawn].join(" | ")'))
 
     if plugin:
-        page.wait_for_selector('[data-connect-choice=newborn]')
+        page.wait_for_selector('[data-connect-choice=legacy]')
         if not denied:
             shot('connect')
             page.locator('[data-connect-choice=have]').click()
             page.wait_for_selector('.fh-connect-method')
             page.locator('.fh-connect-restart').click()
-        page.locator('[data-connect-choice=newborn]').click()
+        page.locator('[data-connect-choice=legacy]').click()
     else:
         page.wait_for_selector('.nb-adopt')
         if not english:
@@ -107,7 +107,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
             shot('start')
     assert not page.locator('.bp-board').count()
     assert page.locator('.nb-room canvas.life-bg').count() == 1
-    assert page.locator('.nb-main header small').text_content() == 'NEWBORN / 新生鱼'
+    assert page.locator('.nb-main header small').text_content() == 'LEGACY / 旧版规则鱼'
     assert page.locator('.bp-meter i[data-lit=true]').count() == 0
     assert page.locator('.nb-room canvas.life-bg').first.evaluate('(c) => c.width <= Math.ceil(c.clientWidth * 1.5)')
     page.keyboard.press('Space')
@@ -133,6 +133,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
         shot('english' if english else 'volatile')
     elif plugin:
         page.reload()
+        page.locator('[data-resume]').click()
         page.wait_for_selector('.nb-memory button')
         page.emulate_media(reduced_motion='reduce')
         dive(names + metrics + ['敲击  2', '靠近', '敲击 2  →  #01  →  靠近'])
@@ -153,7 +154,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
             read: () => { window.reads++; return s }})
         }""", fixture)
         page.locator('.fh-connect-restart').click()
-        page.locator('[data-connect-choice=newborn]').click()
+        page.locator('[data-connect-choice=legacy]').click()
         page.locator('.nb-main header button:not(.nb-settings)').click()
         page.wait_for_selector('.fh-room-stage')
         assert page.evaluate('reads') >= 2
@@ -207,8 +208,9 @@ def check(browser, url, plugin=False, denied=False, english=False):
                          localStorage.setItem('fisharium.adapter.v1','external.test')""")
         page.reload()
         page.locator('.fh-connect-open').click()
-        page.locator('[data-connect-choice=newborn]').click()
+        page.locator('[data-connect-choice=legacy]').click()
         page.reload()
+        page.locator('[data-resume]').click()
         page.locator('.nb-main header button:not(.nb-settings)').click()
         assert page.evaluate("localStorage.getItem('fh_default_mode')") == '1'
         assert page.evaluate("localStorage.getItem('fisharium.adapter.v1')") == 'external.test'
@@ -228,6 +230,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
         page.locator('.nb-sample button').click()
         page.context.set_offline(False)
         page.reload()
+        page.locator('[data-resume]').click()
         page.emulate_media(reduced_motion='reduce')
         page.set_viewport_size({'width': 375, 'height': 740})
         burst(2, 'hit')
@@ -241,6 +244,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
         page.wait_for_selector('[data-response=forgot]')
         assert page.locator('.bp-meter i[data-lit=true]').count() == 0
         page.reload()
+        page.locator('[data-resume]').click()
         page.locator('.nb-socket').click(click_count=2, delay=45)
         page.wait_for_selector('[data-response=ask]')
         page.locator('.nb-confirm').click()
@@ -251,6 +255,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
         page.evaluate('sessionStorage.elapsed = 16 * 3600000')
         page.emulate_media(reduced_motion='no-preference')
         page.reload()
+        page.locator('[data-resume]').click()
         page.wait_for_selector('[data-response=sleep]')
         def stored():
             return page.evaluate("JSON.parse(localStorage.getItem('fisharium.newborn.v1')).state")
@@ -267,6 +272,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
                 assert before[key] == stored()[key], key
         page.evaluate('sessionStorage.elapsed = 24 * 3600000')
         page.reload()
+        page.locator('[data-resume]').click()
         page.wait_for_selector('[data-response=remember]')
         assert '#01' in page.locator('.nb-dialog h1').inner_text()
         shot('wake')
@@ -400,7 +406,7 @@ def brain_check(browser, url):
         page.route('**/client.js', lambda r: r.fulfill(path=ROOT / 'client.js'))
         page.route('**/api/fisharium/media/*', lambda r: r.fulfill(path=ROOT / 'assets/media' / r.request.url.split('/')[-1]))
         page.goto(url)
-        page.wait_for_selector('[data-connect-choice=newborn]')
+        page.wait_for_selector('[data-connect-choice=legacy]')
         fixture = json.loads((ROOT / ('fixtures/example.state.'+version+'.json')).read_text(encoding='utf8'))
         page.evaluate("""s => {
           window.snapshot = s
@@ -484,10 +490,10 @@ def theme_check(browser, url):
         assert frames > 0 and frames == page.evaluate('framesDrawn')
 
     page.goto(url)
-    loc('[data-connect-choice=newborn]').wait_for()
+    loc('[data-connect-choice=legacy]').wait_for()
     page.evaluate("localStorage['fisharium.settings.v1']=JSON.stringify({lifeTheme:'invalid',veil:35})")
     page.reload()
-    loc('[data-connect-choice=newborn]').wait_for()
+    loc('[data-connect-choice=legacy]').wait_for()
     fixture = json.loads((ROOT / 'fixtures/example.state.v1.2.json').read_text(encoding='utf8'))
     page.evaluate("s=>Fisharium.registerAdapter({id:'themes.test',capability:s.schema,read:()=>s})", fixture)
     page.wait_for_selector('.fh-room-stage .life-bg[data-life=orbit]')
@@ -519,13 +525,14 @@ def theme_check(browser, url):
     }''')
     page.set_viewport_size(dict(width=390, height=844))
     page.reload()
-    loc('[data-connect-choice=newborn]').click()
+    loc('[data-connect-choice=legacy]').click()
     loc('.nb-room .life-bg[data-life=neon]').wait_for()
     shot('newborn-neon-390')
     loc('.nb-settings').click()
     shot('settings-390')
     choose('bio')
     page.reload()
+    page.locator('[data-resume]').click()
     loc('.nb-room .life-bg[data-life=bio]').wait_for()
     page.set_viewport_size(dict(width=1440, height=900))
     for theme in themes:
@@ -541,6 +548,7 @@ def theme_check(browser, url):
     page.wait_for_function('n=>framesDrawn>n+2', arg=page.evaluate('framesDrawn'))
     page.add_init_script('const now = Date.now; Date.now = () => now() + 16*3600000')
     page.reload()
+    page.locator('[data-resume]').click()
     loc('[data-response=sleep]').wait_for()
     still()
     shot('newborn-sleep-1440')

@@ -1,0 +1,63 @@
+.fh-root .ba-entry {
+  display:none; position:absolute; z-index:37; top:6.2%; right:calc(25% + 194px); transform:translateY(-50%);
+  color:#cbf7ff; background:#11374b; border:1px solid #80d9f6a1; border-radius:24px; cursor:pointer;
+  font:600 14px var(--fh-sans); padding:9px 20px; white-space:nowrap
+}
+.fh-pelagic[data-layer=overview] ~ .ba-entry,.fh-root .mob-page .ba-entry { display:block }
+.fh-root .mob-page .ba-entry { position:static; transform:none; margin:10px 0 }
+.fh-root .ba-entry:hover { background:#206183 }
+.fh-root .ba-stage { position:relative; min-height:0; overflow:hidden; background:
+  radial-gradient(ellipse at center,#16466947,transparent 67%),
+  repeating-linear-gradient(0deg,#87daf608 0 1px,transparent 1px 40px),
+  repeating-linear-gradient(90deg,#87daf608 0 1px,transparent 1px 40px) }
+.fh-root .ba-stage::before { content:''; position:absolute; width:64%; aspect-ratio:1; top:47%; left:50%;
+  transform:translate(-50%,-50%); border:1px solid #94dfff22; outline:1px dashed #94dfff20; outline-offset:13px; border-radius:50% }
+.fh-root .ba-view { position:absolute; inset:0 0 62px; cursor:grab; touch-action:none; user-select:none }
+.fh-root .ba-view:active { cursor:grabbing }
+.fh-root .ba-view canvas { position:absolute; inset:0; width:100%; height:100% }
+.fh-root .ba-meta { position:absolute; top:4%; left:4%; color:#adefff; font:14px var(--fh-mono); letter-spacing:.09em }
+.fh-root .ba small { display:block; font:12px/1.65 var(--fh-mono),var(--fh-sans); color:var(--faint); letter-spacing:.04em }
+.fh-root .ba-meta small { margin-top:6px }
+.fh-root .ba-labels button { position:absolute; transform:translateY(-50%); padding:6px 10px; min-height:30px;
+  font-size:14px; border:0; color:#dfedfb; background:#071a2bd9; border-radius:4px }
+.fh-root .ba-labels [data-align=left] { right:71%; border-left:2px solid var(--tone) }
+.fh-root .ba-labels [data-align=right] { left:71%; border-right:2px solid var(--tone) }
+.fh-root .ba-labels i { position:absolute; top:50%; left:100%; height:1px; background:linear-gradient(90deg,var(--tone),#acd7ff38); transform-origin:0 50%; pointer-events:none }
+.fh-root .ba-labels [data-align=right] i { left:0 }
+.fh-root .ba-labels i::after { content:''; position:absolute; right:-2px; top:-2px; width:5px; height:5px; border-radius:50%; background:white; box-shadow:0 0 6px var(--tone) }
+.fh-root .ba-tools { display:flex; position:absolute; bottom:16px; left:50%; transform:translateX(-50%); gap:5px; white-space:nowrap }
+.fh-root .ba-tools button { background:#041423c9; min-width:40px }
+.fh-root .ba-pane { min-height:0; overflow:auto; border-left:1px solid var(--edge); background:#051321ba; padding:clamp(15px,2vw,32px); scrollbar-color:#356077 #06172a }
+.fh-root .ba-info { padding:0 0 20px; border-bottom:1px solid var(--edge); overflow-wrap:anywhere }
+.fh-root .ba-info>small:first-child { color:#8bddf9; letter-spacing:.12em }
+.fh-root .ba-info h2 { margin:10px 0; font-size:27px; color:white; line-height:1.25 }
+.fh-root .ba-info p { margin:8px 0; color:#c2d8ea; font-size:14px; line-height:1.7 }
+.fh-root .ba-reading { margin:14px 0; border-left:2px solid #74d7fa; background:#133049; padding:10px 15px }
+.fh-root .ba-reading b { display:block; font-size:19px; margin-bottom:5px; color:#bbf7ff }
+.fh-root .ba-info button { margin:10px 8px 0 0; font-size:14px }
+.fh-root .ba-filters,.fh-root .ba-filters label { display:flex; align-items:center; justify-content:space-between; gap:8px; white-space:nowrap; color:#c9eaff; font-size:14px }
+.fh-root .ba-filters { margin:18px 0 }
+.fh-root .ba-filters select { background:#102941; border:1px solid var(--edge); border-radius:4px; padding:8px; font:inherit; color:inherit; max-width:55% }
+.fh-root .ba-filters input { width:clamp(64px,6vw,106px); accent-color:#8be0fb }
+.fh-root .ba-list button { display:flex; align-items:center; gap:12px; width:100%; border:none; border-bottom:1px solid #8ed3ff19; border-radius:0; padding:12px 6px; text-align:left }
+.fh-root .ba-list i { width:7px; height:7px; border-radius:50%; flex:none }
+.fh-root .ba-list small { margin-left:auto; flex:none }
+@media(max-width:1000px) {
+  .fh-root .ba-meta small,.fh-root .ba-labels { display:none }
+  .fh-root .ba-tools button { padding:6px 9px; font-size:13px; min-width:32px }
+}
+@media(max-width:780px) {
+  .fh-root .ba-entry { top:12%; right:calc(4% + 148px); font-size:12px; padding:7px 14px }
+  .fh-root .nb-room .ba-entry { left:50%; right:auto; top:calc(54cqw + 82px); transform:translate(-50%,-50%) }
+  .fh-root .ba-view { bottom:50px }
+  .fh-root .ba-tools { bottom:7px }
+}
+@media(max-width:740px) and (orientation:portrait) {
+  .fh-root .ba[open] { grid-template-columns:100%; grid-template-rows:52px minmax(195px,48%) minmax(0,1fr) }
+  .fh-root .ba .bl-top span { display:none }
+  .fh-root .ba .bl-top strong { font-size:16px }
+  .fh-root .ba-pane { border-top:1px solid var(--edge); padding:14px 20px }
+  .fh-root .ba-info h2 { font-size:21px; margin:5px 0 }
+  .fh-root .ba-info { padding-bottom:10px }
+  .fh-root .ba-filters { margin:10px 0 }
+}
