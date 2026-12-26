@@ -52,6 +52,11 @@ for(const m of geo.meshes) {
   const mean=k=>[0,1,2].reduce((n,j)=>n+front[geo.indices[i+j]*3+k]/3,0)
   assert.equal(bodyHit(geo,[m],front,mean(0),mean(1)),m,m.meshId)
 }
+// Landmarks on the unfiltered chibi, including the tapered apex and gastric notch.
+for(const [x,y,id] of [[-16,110,'lungR'],[16,110,'lungL'],[2,117,'heart'],
+  [-13,126,'liver'],[14,127,'stomach'],[6,125,undefined],[0,141,'small']]) {
+  assert.equal(bodyHit(geo,geo.meshes,front,x,y)?.meshId,id)
+}
 assert.equal(bodyHit(geo,geo.meshes,front,0,110).kind,'heart')
 assert.equal(bodyHit(geo,geo.meshes,back,0,110).kind,'cord')
 assert.equal(bodyHit(geo,geo.meshes,front,80,120),null)

@@ -33,7 +33,7 @@ export function bodyGeometry(entries) {
       const v=-cos(t*pi), u=sin(t*pi)*cos(a), b=sin(t*pi)*sin(a)
       const [X,Y,Z]=warp?warp(u,v,b,a):[u,v,b]
       return [x+w*X*cos(tilt)-h*Y*sin(tilt),y+w*X*sin(tilt)+h*Y*cos(tilt),z+r*Z]
-    },warp?32:w<1.5?7:12,warp?44:w<1.5?10:16)
+    },warp?20:w<3?6:12,warp?26:w<3?8:16)
   }
   // Catmull-Rom sections. Loft controls are [height, width, depth, x, z].
   function spline(p,t) {
@@ -56,10 +56,10 @@ export function bodyGeometry(entries) {
       const q=spline(p,t), v=norm(sub(spline(p,t+.001),spline(p,t-.001)))
       const u=norm(cross(v,axis)), w=cross(v,u)
       return q.map((x,i)=>x+r*(u[i]*cos(a)+w[i]*sin(a)))
-    },p.length*5,12)
+    },p.length*4,10)
     for (const q of [p[0],p.at(-1)]) oval(...q,r,r,r)
   }
-  // Chibi shell. Front is +Z. Tail and hair sit behind the module plane.
+  // Chibi shell. Front is +Z. Tail and hair sit behind the organs.
   function envelope() {
     oval(0,55,0,51,44,39)
     tube(1.35,[[0,14,1],[-5,6,1],[-14,4,1],[-21,8,1],[-23,13,1]])
@@ -82,34 +82,82 @@ export function bodyGeometry(entries) {
     for(const s of [-1,1]) loft([[112,0,0,76+s*22,-30],[124,7,4,76+s*13,-29],
       [133,8,5,76+s*8,-28],[141,0,0,76,-28]])
   }
-  // [lateral offset, height, depth, half width, half height]. Paired modules mirror X.
-  const sockets={
-    brain:[0,42,12,21,16],cerebellum:[0,66,-19,14,9],stem:[0,82,-10,6,6],
-    cord:[0,117,-15,2,27],eye:[21,70,28,7,7],pineal:[0,61,0,3,3],
-    thyroid:[0,95,12,6,3],adrenal:[15,122,-11,4,3],heart:[1,110,15,7,7],
-    aorta:[-4,115,-6,1.5,15],cava:[4,116,-6,1.5,14],lung:[15,109,5,7,9],
-    trachea:[0,100,6,2,5],diaphragm:[0,120,10,19,1.4],esophagus:[-5,108,-1,1.6,13],
-    liver:[-12,127,14,10,5],stomach:[11,128,16,8,5],gall:[-15,135,12,3,2],
-    pancreas:[0,134,7,10,2],small:[0,141,12,10,4],colon:[0,141,6,20,6],
-    rectum:[0,150,-7,3,5],spleen:[24,128,2,3,5],kidney:[15,131,-12,5,6],
-    ureter:[10,142,-10,1.4,7],bladder:[0,152,8,6,4],arm:[36,119,6,5,11],leg:[14,168,4,6,9]
-  }
-  function modulePod(kind,side) {
-    const [offset,y,z,w,h]=sockets[kind],x=offset*(side==='R'?-1:1)
-    const d=Math.min(w,h)*.53
-    // Bevelled octagonal housing, inset front and rear contacts.
-    for(const sign of [-1,1]) {
-      const profile=[[1,0],[1,.68],[.84,1],[.7,1],[.69,.78],[.44,.78],[.42,1.14],[0,1.14]]
-      surface((t,a)=>{
-        const [r,depth]=t===1?profile.at(-1):spline(profile,t)
-        return [x+r*w*cos(a+pi/8),y+r*h*sin(a+pi/8),z+sign*d*depth]
-      },14,8)
+  // Keep the thorax open around the heart. Kidneys and cord face the tail.
+  function organ(kind,s) {
+    switch(kind) {
+      case 'brain':
+        for(const d of [-1,1]) oval(12*d,42,7,13,16,16,d*.08,(u,v,b,a)=>{
+          const f=1+.055*sin(a*7+3*sin(5*v))*cos(v*11)+.033*sin(18*v+4*b)
+          return [u*f,v*f,b*f]
+        })
+        break
+      case 'cerebellum':
+        for(const d of [-1,1]) oval(6*d,66,-18,7,5,6,0,(u,v,b)=>[u*(1+.06*cos(16*v)),v,b])
+        break
+      case 'pineal': oval(0,61,1,2.1,2.6,2); break
+      case 'stem': tube(3,[[0,69,-9],[0,76,-12],[0,84,-13]]); break
+      case 'cord': tube(1.55,[[0,84,-13],[0,103,-16],[0,128,-18],[0,147,-13]]); break
+      case 'eye':
+        oval(s*21,70,26,6,7,6)
+        oval(s*21,70,31,3.5,4.4,2)
+        break
+      case 'thyroid':
+        for(const d of [-1,1]) oval(3*d,92,12,2.1,4,2,d*.35)
+        oval(0,93,12,3,1,1); break
+      case 'lung':
+        loft([[97,0,0,11,3],[99,4,4,12,3],[106,7,8,14,3],[115,7,7,16,3],
+          [118,5,4,18,2],[119,0,0,20,2]],s)
+        break
+      case 'trachea':
+        tube(1.6,[[0,90,5],[0,97,5],[0,101,6]])
+        for(const d of [-1,1]) tube(1,[[0,101,6],[d*5,103,9],[d*11,107,11]])
+        break
+      case 'heart':
+        oval(1,111,15,6.6,8,5,-.4,(u,v,b)=>[u*(1-.42*v),v,b*(1-.24*v)])
+        oval(-3.6,106,14,3.6,3.4,3)
+        oval(4,106,14,3.7,3.5,3)
+        tube(1.5,[[-2,106,16],[-2,101,15],[1,100,13],[3,103,10]])
+        tube(1.1,[[0,106,18],[2,103,17],[7,103,14]])
+        tube(.35,[[-4,108,18],[-.5,110,20],[1,114,19],[3,117,17]])
+        tube(.24,[[-.5,110,20],[3,109,20],[6,108,18]])
+        break
+      case 'aorta': tube(1.4,[[3,103,10],[3,109,-5],[3,128,-6],[2,143,-7]]); break
+      case 'cava': tube(1.25,[[-3,106,9],[-3,114,-6],[-3,140,-7]]); break
+      case 'diaphragm': oval(0,120,4,23,.8,9,0,(u,v,b)=>[u,v+3*u*u,b]); break
+      case 'esophagus': tube(1.1,[[0,89,-3],[-2,107,-3],[2,118,0],[9,124,13]]); break
+      case 'liver': oval(-10,126,14,14,5.6,6,-.16,(u,v,b)=>[u,v*(1-.54*u),b]); break
+      case 'stomach':
+        loft([[120,0,0,13,14],[122,4,3,13,14],[127,5,5,14,14],[132,6,4,11,14],
+          [134,4,3,8,14],[135,0,0,7,14]])
+        tube(1.6,[[8,133,14],[3,131,14],[1,133,14]])
+        break
+      case 'gall': oval(-12,131,17,1.8,3,2,.62); break
+      case 'pancreas': oval(0,134,5,11,2,3,-.13,(u,v,b)=>[u,v*(1-.5*u+.13*cos(19*u)),b]); break
+      case 'spleen': oval(22,128,3,3,6,3,-.35); break
+      case 'kidney':
+        oval(s*15,s>0?130:131,-12,6,8,5,-s*.22,(u,v,b)=>[u+s*.62*Math.exp(-10*v*v)*Math.max(0,-s*u),v,b])
+        break
+      case 'adrenal': oval(s*15,121,-11,4,2,2,.25*s,(u,v,b)=>[u,v+.6*u*u,b]); break
+      case 'ureter': tube(.8,[[s*13,131,-12],[s*9,134,-12],[s*8,146,-10],[s*3,153,6]]); break
+      case 'bladder': oval(0,154,8,5.5,4,4,0,(u,v,b)=>[u*(1-.3*v),v,b]); break
+      case 'small':
+        tube(1.45,[[-10,140,12],[6,140,12],[10,142,12],[7,144,12],[-7,143,12],[-10,146,12],[-5,147,12],[9,147,12]])
+        break
+      case 'colon':
+        tube(2.1,[[-15,148,9],[-16,137,9],[-9,136,9],[3,137,9],[16,136,9],[15,148,9],[6,150,7],[0,150,1]])
+        break
+      case 'rectum': tube(1.6,[[0,150,1],[-1,154,-6],[0,158,-7]]); break
+      case 'arm': case 'leg': {
+        const arm=kind==='arm'
+        for(const d of [-1,1]) oval(s*(arm?36:14)+d*2,arm?118:168,5,2.2,arm?12:8,3,arm?-s*.45:d*.11)
+        break
+      }
     }
   }
   for(const entry of [...entries,{meshId:'shell'}]) {
     const start=indices.length, min=[Infinity,Infinity,Infinity], max=min.map(x=>-x)
     const first=vertices.length
-    if(entry.kind) modulePod(entry.kind,entry.side)
+    if(entry.kind) organ(entry.kind,entry.side==='L'?1:-1)
     else envelope()
     for(let i=first;i<vertices.length;i+=6) for(let j=0;j<3;j++) {
       min[j]=Math.min(min[j],vertices[i+j]); max[j]=Math.max(max[j],vertices[i+j])
@@ -121,10 +169,10 @@ export function bodyGeometry(entries) {
 }
 
 const bodyGroups = [
-  ['神经与感觉','Neural & sensory','#81faff'],['内分泌','Endocrine','#ffcc76'],
-  ['循环','Circulatory','#ffac3e'],['呼吸','Respiratory','#58baff'],
-  ['消化','Digestive','#65f0be'],['淋巴','Lymphatic','#e49bff'],
-  ['泌尿','Urinary','#afa2ff'],['肌群','Muscles','#71acd3']
+  ['神经与感觉','Neural & sensory','#9beaf1'],['内分泌','Endocrine','#efce94'],
+  ['循环','Circulatory','#ffac3e'],['呼吸','Respiratory','#82d7ff'],
+  ['消化','Digestive','#78d5c8'],['淋巴','Lymphatic','#bcd6e2'],
+  ['泌尿','Urinary','#a6c5ff'],['肌群','Muscles','#557c98']
 ]
 
 // Projected triangle intersection with an orthographic ray. z grows towards the viewer.
@@ -180,7 +228,7 @@ function bodyGL(gl,geo) {
       precision mediump float;
       varying vec3 n,local;
       uniform vec3 tint;
-      uniform vec4 socket;
+      uniform vec4 bounds;
       uniform float shell, focus;
       void main(){
         vec3 N=normalize(n);
@@ -192,14 +240,11 @@ function bodyGL(gl,geo) {
           float grid=pow(.5+.5*cos(local.x*.94),32.)+pow(.5+.5*cos(local.y*.94),32.);
           gl_FragColor=vec4(vec3(.25,.7,1.)+rim*.42,.026+.79*rim+.08*line+.09*grid);
         }else{
-          // Etched traces and a square contact pad in each pod's local frame.
-          vec2 uv=abs((local.xy-socket.xy)/socket.zw);
-          float u=max(uv.x,uv.y), v=min(uv.x,uv.y);
-          float tracks=step(.82,cos(v*40.))*step(.25,u)*step(u,.68)*step(v,.35);
-          float edge=step(.67,u)+step(.53,uv.x+uv.y)*step(.85,uv.x+uv.y);
-          float pad=step(u,.24)*(.24+.76*step(.18,u));
-          vec3 color=tint*(.11+.21*light+.38*rim+.08*line+.58*tracks+pad+.33*edge);
-          gl_FragColor=vec4(color+focus*.04,1.);
+          vec2 uv=(local.xy-bounds.xy)/bounds.zw;
+          vec2 lines=pow(.5+.5*cos(uv*25.),vec2(36.));
+          float grid=max(lines.x,lines.y);
+          vec3 color=tint*(.24+.46*light+.8*rim+.14*grid+.06*line);
+          gl_FragColor=vec4(color+vec3(.19*rim+.14*focus),1.);
         }
       }`)
     gl.linkProgram(program)
@@ -217,7 +262,7 @@ function bodyGL(gl,geo) {
       gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,offset)
     }
     const loc=name=>gl.getUniformLocation(program,name)
-    const socket=loc('socket'),center=loc('center'),scale=loc('scale'),rot=loc('rot'),shell=loc('shell'),focus=loc('focus'),tint=loc('tint')
+    const bounds=loc('bounds'),center=loc('center'),scale=loc('scale'),rot=loc('rot'),shell=loc('shell'),focus=loc('focus'),tint=loc('tint')
     gl.enable(gl.DEPTH_TEST)
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
     return {dispose,draw(list,v) {
@@ -229,9 +274,9 @@ function bodyGL(gl,geo) {
       for(const m of list) {
         if(!m.kind && v.selected) continue
         if(!m.kind) gl.enable(gl.BLEND)
-        gl.uniform4f(socket,m.center[0],m.center[1],...m.radii)
+        gl.uniform4f(bounds,m.center[0],m.center[1],...m.radii)
         gl.uniform1f(shell,m.kind?0:1)
-        gl.uniform1f(focus,m===v.selected?1:0)
+        gl.uniform1f(focus,m===v.selected||(!v.selected&&m===v.hover)?1:0)
         const rgb=m.kind?parseInt(bodyGroups[m.group][2].slice(1),16):0
         gl.uniform3f(tint,(rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255)
         gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,m.start*2)
@@ -242,7 +287,7 @@ function bodyGL(gl,geo) {
   } catch(e) { dispose(); throw e }
 }
 
-function mountBody(root,geo,pick,flat,labels) {
+function mountBody(root,geo,pick,flat,labels,highlight) {
   let canvas,renderer,ctx,view,frame=0,drag,disposed=false
   let flatOrder=[]
   const points=new Float32Array(geo.vertices.length/2)
@@ -281,7 +326,7 @@ function mountBody(root,geo,pick,flat,labels) {
       canvas.width=Math.round(width*ratio)
       canvas.height=Math.round(height*ratio)
     }
-    const {angle,zoom,selected,list}=view
+    const {angle,zoom,selected,list,hover}=view
     const c=Math.cos(angle),s=Math.sin(angle), k=Math.min(height/194,width/218)*zoom
     const center=selected?.center||[0,92,0]
     function project(x,y,z) {
@@ -294,7 +339,7 @@ function mountBody(root,geo,pick,flat,labels) {
       points[j+2]=z*c-x*s
     }
     if(renderer) {
-      try { renderer.draw(list,{width,height,k,c,s,center,selected}) }
+      try { renderer.draw(list,{width,height,k,c,s,center,selected,hover}) }
       catch { fallback(); return }
     } else if(ctx) {
       ctx.setTransform(ratio,0,0,ratio,0,0)
@@ -303,7 +348,7 @@ function mountBody(root,geo,pick,flat,labels) {
       flatOrder=[...list].sort((a,b)=>!a.kind?-1:!b.kind?1:depth(a)-depth(b))
       for(const m of flatOrder) {
         if(!m.kind && selected) continue
-        ctx.fillStyle=m.kind?bodyGroups[m.group][2]+'99':'#539ec839'
+        ctx.fillStyle=m.kind?'#0b2235':'#539ec839'
         ctx.beginPath()
         for(let i=m.start;i<m.start+m.count;i+=3) {
           const a=geo.indices[i]*3,b=geo.indices[i+1]*3,d=geo.indices[i+2]*3
@@ -314,12 +359,16 @@ function mountBody(root,geo,pick,flat,labels) {
         ctx.fill()
         if(m.kind) {
           const [cx,cy]=project(...m.center)
-          const size=Math.min(...m.radii)*k*.58
-          ctx.fillStyle='#081420'
-          ctx.fillRect(cx-size/2,cy-size/2,size,size)
-          ctx.strokeStyle=bodyGroups[m.group][2]
-          ctx.lineWidth=1
-          ctx.strokeRect(cx-size/2,cy-size/2,size,size)
+          const gradient=ctx.createRadialGradient(cx,cy,0,cx,cy,m.span*k*.52)
+          const tone=bodyGroups[m.group][2]
+          gradient.addColorStop(0,m===selected||(!selected&&m===hover)?'#f1ffff':tone)
+          gradient.addColorStop(.8,tone+'77')
+          gradient.addColorStop(1,tone)
+          ctx.fillStyle=gradient
+          ctx.fill()
+          ctx.strokeStyle=tone+'42'
+          ctx.lineWidth=.45
+          ctx.stroke()
         } else {
           ctx.lineWidth=.42
           ctx.strokeStyle='#7bdfff42'
@@ -330,12 +379,22 @@ function mountBody(root,geo,pick,flat,labels) {
     for(const el of labels.current.children) {
       const m=list.find(m=>m.meshId===el.dataset.pin)
       if(!m) continue
-      const [x,y]=project(...m.center), left=el.dataset.align==='left'
-      const end=left?el.offsetLeft+el.offsetWidth:el.offsetLeft, top=el.offsetTop+el.offsetHeight/2
+      const [x,y]=project(...m.center)
+      el.hidden=x<0||x>width||y<0||y>height
+      if(el.hidden) continue
+      el.style.top=Math.max(24,Math.min(height-24,y))+'px'
+      const end=el.offsetLeft, top=el.offsetTop+el.offsetHeight/2
       const line=el.firstChild
       line.style.width=Math.hypot(x-end,y-top)+'px'
       line.style.transform='rotate('+Math.atan2(y-top,x-end)+'rad)'
     }
+  }
+  function hit(e) {
+    const rect=root.getBoundingClientRect()
+    const x=(e.clientX-rect.left)*root.clientWidth/rect.width
+    const y=(e.clientY-rect.top)*root.clientHeight/rect.height
+    // Canvas uses painter order, so take the last painted silhouette.
+    return ctx?flatOrder.findLast(item=>bodyHit(geo,[item],points,x,y)):bodyHit(geo,view.list,points,x,y)
   }
   ro.observe(root)
   document.addEventListener('visibilitychange',schedule)
@@ -343,10 +402,15 @@ function mountBody(root,geo,pick,flat,labels) {
     update(v){view=v; schedule()},
     down(e){
       if(e.target!==canvas||e.button!==0) return
+      highlight(null)
       root.setPointerCapture(e.pointerId)
       drag={x:e.clientX,y:e.clientY,angle:view.angle,id:e.pointerId}
     },
     move(e,rotate){
+      if(!drag && !view.selected && e.pointerType==='mouse') {
+        highlight(e.target===canvas?hit(e):null)
+        return
+      }
       if(drag?.id!==e.pointerId) return
       if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4) drag.moved=true
       if(drag.moved) rotate(drag.angle+(e.clientX-drag.x)*.013)
@@ -354,11 +418,7 @@ function mountBody(root,geo,pick,flat,labels) {
     up(e){
       if(drag?.id!==e.pointerId) return
       if(!drag.moved&&e.type==='pointerup') {
-        const rect=root.getBoundingClientRect()
-        const x=(e.clientX-rect.left)*root.clientWidth/rect.width
-        const y=(e.clientY-rect.top)*root.clientHeight/rect.height
-        // Canvas uses painter order, so take the last painted silhouette.
-        const m=ctx?flatOrder.findLast(item=>bodyHit(geo,[item],points,x,y)):bodyHit(geo,view.list,points,x,y)
+        const m=hit(e)
         if(m) pick(m)
       }
       drag=null
@@ -383,6 +443,7 @@ function BodyAtlas({state,isZh,close,brain}) {
   const tr=(zh,en)=>isZh?zh:en
   const dialog=useRef(null), root=useRef(null), scene=useRef(null), labels=useRef(null), pane=useRef(null)
   const geo=useMemo(()=>bodyGeometry(BODY_ATLAS.entries),[])
+  const [hover,highlight]=useState(null)
   const [selected,select]=useState(null), [angle,rotate]=useState(0), [zoom,setZoom]=useState(1)
   const [group,filter]=useState(-1), [layer,slice]=useState(1), [solo,isolate]=useState(false), [flat,setFlat]=useState(false)
   const name=m=>(m.side==='single'?'':m.side==='L'?tr('左','Left '):tr('右','Right '))+(isZh?m.zh:m.en)
@@ -392,17 +453,17 @@ function BodyAtlas({state,isZh,close,brain}) {
     (group<0||m.group===group)&&m.layer>=layer)),[geo,solo,selected,group,layer])
   const adjust=f=>setZoom(z=>Math.max(.75,Math.min(12,z*f)))
   function pick(m) {
-    select(m); isolate(true)
+    highlight(null); select(m); isolate(true)
     setZoom(Math.min(10,118/m.span))
     pane.current.scrollTop=0
   }
   function reset() {
-    select(null); isolate(false); setZoom(1)
+    highlight(null); select(null); isolate(false); setZoom(1)
   }
   React.useLayoutEffect(()=>{
     const el=dialog.current, host=root.current
     el.showModal()
-    const view=mountBody(host,geo,pick,setFlat,labels)
+    const view=mountBody(host,geo,pick,setFlat,labels,highlight)
     scene.current=view
     function wheel(e) { e.preventDefault(); adjust(e.deltaY>0 ? .88 : 1.14) }
     host.addEventListener('wheel',wheel,{passive:false})
@@ -412,7 +473,7 @@ function BodyAtlas({state,isZh,close,brain}) {
       el.close()
     }
   },[])
-  React.useLayoutEffect(()=>scene.current.update({angle,zoom,list,selected}),[angle,zoom,list,selected,isZh])
+  React.useLayoutEffect(()=>scene.current.update({angle,zoom,list,selected,hover}),[angle,zoom,list,selected,hover,isZh])
   const btn=(text,action,props={})=>h('button',{type:'button',onClick:action,...props},text)
   const reasons={
     brain:tr('S4 工作空间记录鱼的注意状态，不代表脑电活动。','S4 reports attention in the workspace, not neural activity.'),
@@ -425,11 +486,6 @@ function BodyAtlas({state,isZh,close,brain}) {
   const relation=m=>({direct:tr('直接读取','Direct'),analogy:tr('机制类比','Analogy'),structure:tr('结构示意','Structure')})[m.relation]
   const kinds=new Set(items.map(m=>m.kind)).size
   const bound=new Set(items.filter(m=>bodyRead(m,state)).map(m=>m.kind)).size
-  const pins=Math.cos(angle)<0?
-    [['cerebellum',26],['lungL',48],['adrenalL',60],['kidneyL',72],['legL',88],
-     ['cord',39],['lungR',51],['armR',62],['kidneyR',74],['ureterR',86]]:
-    [['brain',21],['eyeR',35],['lungR',52],['liver',67],['legR',88],
-     ['pineal',28],['thyroid',43],['heart',56],['stomach',68],['bladder',81]]
   const orientation=Math.round(angle*180/Math.PI%360+360)%360
   return h('dialog',{ref:dialog,className:'bl ba','aria-modal':true,'aria-label':tr('大肥鱼数字身体','Digital body'),
     onKeyDown:e=>{
@@ -443,13 +499,11 @@ function BodyAtlas({state,isZh,close,brain}) {
     h('div',{className:'ba-stage'},
       h('div',{className:'ba-meta'},flat?tr('二维降级 · 分层图','2D fallback'): '3D  /  '+String(orientation).padStart(3,'0')+'°',
         h('small',null,tr('数字生命映射 · 科技示意，非临床医学解剖','Digital mapping · Non-clinical schematic'))),
-      h('div',{className:'ba-view',ref:root,onPointerDown:e=>scene.current.down(e),onPointerMove:e=>scene.current.move(e,rotate),
+      h('div',{className:'ba-view',ref:root,onPointerLeave:()=>highlight(null),onPointerDown:e=>scene.current.down(e),onPointerMove:e=>scene.current.move(e,rotate),
         onPointerUp:e=>scene.current.up(e),onPointerCancel:e=>scene.current.up(e)},
-        h('div',{ref:labels,className:'ba-labels'},!selected&&zoom===1&&pins.map(([id,y],i)=>{
-          const m=list.find(m=>m.meshId===id)
-          return m&&btn([h('i',{key:'line'}),name(m)],()=>pick(m),{key:id,'data-pin':id,'data-align':i<5?'left':'right',
-            style:{top:y+'%','--tone':bodyGroups[m.group][2]}})
-        }))),
+        h('div',{ref:labels,className:'ba-labels'},!selected&&hover&&list.includes(hover)&&
+          h('span',{'data-pin':hover.meshId,style:{'--tone':bodyGroups[hover.group][2]}},
+            h('i'),name(hover)+' · '+title(hover.group)))),
       h('div',{className:'ba-tools'},
         btn(tr('正面','Front'),()=>rotate(0),{'aria-pressed':orientation===0}),
         btn(tr('背面','Back'),()=>rotate(Math.PI),{'aria-pressed':orientation===180}),
@@ -484,6 +538,8 @@ function BodyAtlas({state,isZh,close,brain}) {
         h('label',null,[tr('全部','All'),tr('中深层','Mid+'),tr('深层','Deep')][layer-1],
           h('input',{type:'range',min:1,max:3,value:layer,'aria-label':tr('剖层','Depth'),onChange:e=>{reset();slice(+e.target.value)}}))),
       h('div',{className:'ba-list'},items.map(m=>btn([h('i',{key:'dot',style:{background:bodyGroups[m.group][2]}}),name(m),
-        h('small',{key:'tag'},relation(m))],()=>pick(m),{key:m.meshId,'data-mesh':m.meshId,'aria-pressed':m===selected}))),
+        h('small',{key:'tag'},relation(m))],()=>pick(m),{key:m.meshId,'data-mesh':m.meshId,
+          onMouseEnter:()=>highlight(m),onMouseLeave:()=>highlight(null),
+          onFocus:()=>highlight(m),onBlur:()=>highlight(null),'aria-pressed':m===selected}))),
       !items.length&&h('p',null,tr('本系统在此层无结构，请调回全部。','No structures at this depth. Choose All.'))))
 }

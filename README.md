@@ -12,11 +12,11 @@ The original **Room HUD** stays. Choose a digital-life backdrop behind it. Or br
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#install-in-deepseek-harness)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.36.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.37.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
 
 </div>
 
-![dsh-fisharium 0.36: the original Room HUD over the full-screen Crimson Möbius band, and its fragmented vortex phase](docs/preview-hud-035.webp)
+![dsh-fisharium 0.37: the original Room HUD over the full-screen Crimson Möbius band, and its fragmented vortex phase](docs/preview-hud-035.webp)
 
 > **Most AI companions show you what they say. Fisharium shows what is actually reported — and never invents the missing parts.**
 
@@ -47,7 +47,7 @@ Choose **打开外部鱼 JSON · 只读**, pick one UTF-8 local file, preview th
 
 ## Try the demo
 
-**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.36.0/demo/index.html> — fixed to the v0.36.0 release. If it is slow, run the same files locally:
+**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.37.0/demo/index.html> — fixed to the v0.37.0 release. If it is slow, run the same files locally:
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -114,13 +114,15 @@ Numbers, `0`, `false`, empty strings and enums stay visible with their original 
 
 ## The 大肥鱼 digital body (28 structures)
 
-From **ABYSS → 全身 / 3D** you can rotate front/back, zoom, click an organ (or pick it from a keyboard-readable list), focus it, isolate a system, and move a depth-layer slider. **This is no longer a realistic naked-human anatomical picture.** The silhouette is a **大肥鱼-shaped digital body** — chubby chibi proportions, big head, short limbs, whale tail — and its organ regions are **holographic tech modules**: wireframe membranes, glowing circuitry, scanlines and cold-white/cyan/amber nodes, not flesh-coloured organ images. It is a native WebGL scene in the same design language as the Brain lens; when WebGL fails, the same structure is shown as a schematic 2D silhouette with a keyboard list.
+From **ABYSS → 全身 / 3D** you can rotate front/back, zoom, click an organ (or pick it from a keyboard-readable list), focus it, isolate a system, and move a depth-layer slider. **This is no longer a realistic naked-human anatomical picture.** The silhouette is a **大肥鱼-shaped digital body** — chubby chibi proportions, big head, short limbs, whale tail — with **recognizable lungs, heart, liver, stomach, intestine, kidneys and other organs drawn as glowing holographic line-art** (low-saturation wireframe surfaces and contour light, no flesh colour, no realistic medical atlas). It is a native WebGL scene in the same design language as the Brain lens; when WebGL fails, the same structure is shown as a schematic 2D silhouette with a keyboard list. Default labels are hidden to keep it calm; hover or focus shows one, and selection opens its detail.
 
 - **28 structure categories / 35 independently selectable entries**: brain, cerebellum, brain stem, spinal cord, eyes; thyroid, pineal, adrenals; heart, aorta, vena cava; lungs, trachea, diaphragm; esophagus, liver, stomach, gallbladder, pancreas, small and large intestine, rectum; spleen; kidneys, ureters, bladder; upper/lower limb muscle groups.
 - The atlas is honest about what is measured: **1 direct** data rule (the brain reads the S4 workspace fields), **4 analogy** rules (pineal ↔ S1.3 sleep state; heart ↔ S3.2 arousal; stomach ↔ S1.1 feeding need; adrenals ↔ S1.4 stress), and **23 structure-only** categories with no number. Zero is retained; absent data is absent.
 - It is a **non-clinical digital-life schematic** (“数字生命映射 · 科技示意，非临床医学解剖”). The body is not a human anatomy claim; the 28 categories are functional/structural labels on a tech avatar, not surgical anatomy or a medical measurement. The eight-brain-region reference was design inspiration only — we did not invent an eighth state region.
 
-![The 大肥鱼 digital body: holographic organ modules in a chubby whale-tail body silhouette](docs/preview-body-036.webp)
+![The 大肥鱼 digital body: recognizable glowing organ outlines inside a chubby whale-tail body](docs/preview-body-037.webp)
+
+![Focused heart: wireframe hologram, not a flesh-coloured organ picture](docs/preview-body-heart-037.webp)
 
 The 28-category atlas currently uses the Brain lens' existing state projections (v1 family / legacy_15) and does not yet consume the live whiteboard kernel stream. A separate `Brain lens / 脑镜` remains in ABYSS: seven regions, 37 subsystem nodes, 15 organs, drag/pinch/wheel and full keyboard navigation, with a 2D fallback.
 
@@ -226,6 +228,14 @@ const unregister = window.Fisharium.registerAdapter({
 - An external fish never launches our kernel, Adopt flow or model call. Missing fields are hidden or “not provided”, not filled from our seven-system vocabulary.
 
 ---
+
+## What is new in 0.37
+
+- **Desktop CALL is back on the right.** The 0.36 centred call console was wrong for the user-expected layout: on desktop (≥1024×521) CALL now expands as a compact **right-side frosted-glass window** with its captions inside, leaving the rabbit-eared character, the left HUD and the clock clear. Collapsed, it takes no central space. The 1440/1920/1280/1024 layouts are checked; mobile landscape stays bottom-centre and portrait stays as-is. Call P0 behaviour, audio queue and hands-free VAD are unchanged.
+- **The 大肥鱼 tech body's organs are visible again.** The over-abstract 0.36 hex chips were replaced with recognizable wireframe organ shapes (lungs, heart, liver, stomach, intestine, kidneys…) inside the same chubby whale-tail silhouette. It keeps the dark holographic tech look without flesh, blood or realistic textures, hides label clutter until hover/focus/selection, and retains 28 categories / 35 selectable entries and all 1 direct + 4 analogy + 23 structure-only bindings. Body list/keyboard, front/back, zoom, isolate, layer slider and 2D fallback still work.
+- Verified: main **960/0**, full `npm test`, call browser + AudioWorklet synthetic tests, body browser (WebGL + 2D), newborn regression; `CODEX_CALL_ORGAN_037.md` records the assertions and 24 screenshots. Real-device call checks remain untested.
+
+![Desktop CALL as a right-side frosted-glass window, with the character and HUD still visible](docs/preview-call-037.webp)
 
 ## What is new in 0.36
 

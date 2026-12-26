@@ -18,12 +18,11 @@
 .fh-root .ba-meta { position:absolute; top:4%; left:4%; color:#adefff; font:14px var(--fh-mono); letter-spacing:.09em }
 .fh-root .ba small { display:block; font:12px/1.65 var(--fh-mono),var(--fh-sans); color:var(--faint); letter-spacing:.04em }
 .fh-root .ba-meta small { margin-top:6px }
-.fh-root .ba-labels button { position:absolute; transform:translateY(-50%); padding:6px 10px; min-height:30px;
-  font-size:14px; border:0; color:#dfedfb; background:#071a2bd9; border-radius:4px }
-.fh-root .ba-labels [data-align=left] { right:82%; border-left:2px solid var(--tone) }
-.fh-root .ba-labels [data-align=right] { left:82%; border-right:2px solid var(--tone) }
-.fh-root .ba-labels i { position:absolute; top:50%; left:100%; height:1px; background:linear-gradient(90deg,var(--tone),#acd7ff38); transform-origin:0 50%; pointer-events:none }
-.fh-root .ba-labels [data-align=right] i { left:0 }
+.fh-root .ba-labels span { position:absolute; right:3%; max-width:21%; pointer-events:none;
+  transform:translateY(-50%); padding:6px 10px; border-right:2px solid var(--tone);
+  font-size:14px; color:#dfedfb; background:#071a2bd9; border-radius:4px }
+.fh-root .ba-labels i { position:absolute; top:50%; left:0; height:1px;
+  background:linear-gradient(90deg,var(--tone),#acd7ff38); transform-origin:0 50%; pointer-events:none }
 .fh-root .ba-labels i::after { content:''; position:absolute; right:-2px; top:-2px; width:5px; height:5px; border-radius:50%; background:white; box-shadow:0 0 6px var(--tone) }
 .fh-root .ba-tools { display:flex; position:absolute; bottom:16px; left:50%; transform:translateX(-50%); gap:5px; white-space:nowrap }
 .fh-root .ba-tools button { background:#041423c9; min-width:40px }

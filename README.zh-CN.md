@@ -12,11 +12,11 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#在-deepseek-harness-里安装)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.36.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
+[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.37.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
 
 </div>
 
-![dsh-fisharium 0.36：原版 Room HUD 上的满屏赤环莫比乌斯带，以及碎片旋转的拆解阶段](docs/preview-hud-035.webp)
+![dsh-fisharium 0.37：原版 Room HUD 上的满屏赤环莫比乌斯带，以及碎片旋转的拆解阶段](docs/preview-hud-035.webp)
 
 > **大多数 AI 伴侣让你看它说了什么；Fisharium 让你看它真正报了什么——并且绝不编造缺掉的部分。**
 
@@ -47,7 +47,7 @@
 
 ## 试玩
 
-**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.36.0/demo/index.html> —— 钉在 v0.36.0。网络慢就用同一份文件本地跑：
+**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.37.0/demo/index.html> —— 钉在 v0.37.0。网络慢就用同一份文件本地跑：
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -114,13 +114,15 @@ node tools/live-preview.mjs                          # 打印一个 localhost �
 
 ## 大肥鱼数字身体（28 类结构）
 
-在 **ABYSS → 全身 / 3D**：正背、旋转、缩放，点击或从键盘列表选器官、聚焦、按系统隔离、深度剖层滑块。**它不再是写实裸体人体解剖图。** 轮廓是 **大肥鱼体型** 的数字身体——圆胖的 chibi 比例、大头、小短四肢、鲸尾——里面的器官区是 **全息科技模块**：线框膜、发光电路、扫描线、冷白/青/琥珀节点，不是肉色器官图片。它是和脑镜同一套原生 WebGL 设计语言；WebGL 失败时用同一份结构画科技示意二维剪影 + 键鼠列表。
+在 **ABYSS → 全身 / 3D**：正背、旋转、缩放，点击或从键盘列表选器官、聚焦、按系统隔离、深度剖层滑块。**它不再是写实裸体人体解剖图。** 轮廓是 **大肥鱼体型** 的数字身体——圆胖的 chibi 比例、大头、小短四肢、鲸尾——里面的**肺、心、肝、胃、肠、肾等器官是可以认出来的全息发光线框**（低饱和网格曲面 + 轮廓光，不铺肉色、不放写实医学图谱）。它是和脑镜同一套原生 WebGL 设计语言；WebGL 失败时用同一份结构画科技示意二维剪影 + 键鼠列表。默认收起引线/文字保持干净，悬停或键盘聚焦只标一个，点选用详情区说明。
 
 - **28 类结构 / 35 个可独立选中条目**：大脑、小脑、脑干、脊髓、眼；甲状腺、松果体、肾上腺；心脏、主动脉、下腔静脉；肺、气管、膈肌；食管、肝、胃、胆囊、胰、小肠、大肠、直肠；脾；肾、输尿管、膀胱；上下肢肌群。
 - 数据绑定要诚实：**1 类直接读取**（大脑读 S4 工作空间字段）、**4 类机制类比**（松果体 ↔ S1.3 睡眠状态；心脏 ↔ S3.2 arousal；胃 ↔ S1.1 进食需求；肾上腺 ↔ S1.4 应激）、**23 类只有结构示意、不显示数字**。0 保留；缺数据就是缺。
 - 它是 **数字生命科技示意**（“数字生命映射 · 科技示意，非临床医学解剖”）。身体不是人体解剖的声称；28 类是科技化身的功能/结构标签，不是手术级解剖，不是医学读数。群友提的八脑区只作灵感；我们没有硬凑第八区。
 
-![大肥鱼数字身体：圆胖鲸尾体型里的全息器官模块](docs/preview-body-036.webp)
+![大肥鱼数字身体：圆胖鲸尾体型里可辨认的发光器官线框](docs/preview-body-037.webp)
+
+![聚焦心脏：全息线框，不是肉色器官图片](docs/preview-body-heart-037.webp)
 
 这张 28 类全身图目前仍用脑镜的旧状态投影（v1 系列 / legacy_15），还没有接上白板鱼的实时内核流。ABYSS 里的 **脑镜 / Brain lens** 继续保留：七区、37 个子系统节点、15 个器官，拖动/捏合/滚轮、完整键盘导航和 2D 回退。
 
@@ -226,6 +228,14 @@ const unregister = window.Fisharium.registerAdapter({
 - 外部鱼永不启动我们的内核、领养流程或模型调用。缺字段隐藏或“未给值”，不拿七系统词汇来补。
 
 ---
+
+## 0.37 更新
+
+- **桌面 CALL 回右侧毛玻璃窗**：0.36 居中通话条不符合你要的右空位。现在桌面（≥1024×521）CALL 展开为一扇紧凑的**右侧毛玻璃通话窗**，字幕也在窗内，不挡大肥鱼、左 HUD 和时钟；收起不占中轴。1440 / 1920 / 1280 / 1024 四档已量边界；手机横屏仍底部居中、竖屏照旧。通话 P0 的行为、音频队列和连续语音 VAD 没动。
+- **大肥鱼科技身体的器官重新看得见了**：0.36 那批过度抽象的六边形/电路块，换回**可辨认的线框器官**（肺、心、肝、胃、肠、肾……），仍在圆胖鲸尾轮廓里；保留深色全息科技调性，但没有肉色、血、写实纹理。默认隐藏引线免得乱，悬停/键盘聚焦只标一个，点选看详情。28 类 / 35 条、1 direct + 4 analogy + 23 structure-only 绑定不变；正背、缩放、系统隔离、剖层和 2D 回退都在。
+- 验证：主检查 **960/0**，完整 `npm test`、call 浏览器 + AudioWorklet 合成、body 浏览器（WebGL＋2D）、newborn 回归通过；`CODEX_CALL_ORGAN_037.md` 记录了断言与 24 张截图。真机通话仍未测。
+
+![桌面 CALL 回到右侧毛玻璃窗，人物和 HUD 留有空位](docs/preview-call-037.webp)
 
 ## 0.36 更新
 

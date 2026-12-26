@@ -205,7 +205,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.36.0', 'package version bumped to 0.36.0 for persistence and the tech UI/body pass');
+check(pkg.version === '0.37.0', 'package version bumped to 0.37.0 for the right-side CALL and recognizable tech-organ fixes');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))
@@ -344,7 +344,9 @@ check(roomSrc.includes('ROOM_ONESHOT.has(pet.slotClips.a)') && template.includes
 check(template.includes('connected: callConnected, phase, text:') && template.includes('const roomConnected = !!(liveOn && liveSubtitle.connected)'), 'CallView reports real connected phase to the Room Director')
 check(roomSrc.includes("liveSubtitle.role === 'peer'") && roomSrc.includes('const liveText = livePeer ?') && roomSrc.includes('const liveEn = livePeer && liveSubtitle.textEn ?'), 'Room center subtitle renders only what the peer actually said (no system/user text)')
 check(template.includes('compact: true, embedded: true') && template.includes('const compactCall = !!compact') && template.includes("isZh ? '说点什么…'") && template.includes("isZh ? '收起' : 'Hide'"), 'Room CallView uses compact copy, placeholder and short text-toggle labels')
-check(read('src/styles.css').includes('.fh-call-dock .fh-room-calltray') && read('src/styles.css').includes('.fh-call-dock .fh-room-livecaption') && roomSrc.includes('fh-call-dock') && !roomSrc.includes('bust_teary_01'), 'Room call tray and caption share the lower dock, without affect guesses')
+const desktopCall = read('src/styles.css').match(/@media\s*\(min-width:1024px\) and \(min-height:521px\)\s*\{\s*\.fh-root \.fh-call-dock\s*\{([^}]+)\}/)?.[1] || ''
+check(['left:auto','right:2%','transform:none','width:clamp(384px,30%,440px)'].every(rule=>desktopCall.includes(rule)), 'Desktop Room keeps the call in the right column')
+check(read('src/styles.css').includes('.fh-call-dock .fh-room-calltray') && read('src/styles.css').includes('.fh-call-dock .fh-room-livecaption') && roomSrc.includes('fh-call-dock') && !roomSrc.includes('bust_teary_01'), 'Room call tray and caption share the responsive dock, without affect guesses')
 check(!roomSrc.includes('SSGA RESOURCE USAGE') && !roomSrc.includes('20.67%') && !roomSrc.includes('TuyoYa OPTIMAL LOSS'), 'Room reference-only sticker numbers/labels are gone')
 check(roomSrc.includes('topText(topOne)') && roomSrc.includes('recognitionRows') && roomSrc.includes('lifeParts') && roomSrc.includes('gaugeItem'), 'Room reference layout is wired to live adapter fields')
 check(!roomSrc.includes('爸爸抱抱') && !roomSrc.includes('Daddy, hold me!'), 'Room speech caption is gone before there is a real caption')

@@ -38,6 +38,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Static) as server, sync_pla
     shot('entry')
     loc('.ba-entry').click()
     loc('.ba-view canvas').wait_for()
+    assert loc('.ba-labels [data-pin]').count()==0
     shot('front')
     print(loc('.ba-meta').inner_text(),errors,flush=True)
     assert loc('.ba-list button').count()==35
@@ -54,10 +55,16 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Static) as server, sync_pla
     click('向右转')
     assert '203' in loc('.ba-meta').inner_text()
     click('放大')
-    assert not loc('.ba-labels button').count()
+    assert not loc('.ba-labels [data-pin]').count()
     click('全身')
     click('正面')
-    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']*(.5+18/194))
+    heart=(box['x']+box['width']/2,box['y']+box['height']*(.5+18/194))
+    page.mouse.move(*heart)
+    pin=loc('.ba-labels [data-pin]')
+    assert pin.inner_text()=='心脏 · 循环'
+    shot('heart-hover')
+    page.mouse.click(*heart)
+    assert pin.count()==0
     assert loc('.ba-info h2').inner_text()=='心脏'
     assert not loc('.ba-reading').count()
     shot('heart')
@@ -91,6 +98,11 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Static) as server, sync_pla
     loc('.ba-view canvas').evaluate("c=>c.getContext('webgl').getExtension('WEBGL_lose_context').loseContext()")
     page.get_by_text('二维降级',exact=False).first.wait_for()
     shot('fallback')
+    page.mouse.move(*heart)
+    assert pin.inner_text()=='心脏 · 循环'
+    page.mouse.click(*heart)
+    assert loc('.ba-info h2').inner_text()=='心脏'
+    page.keyboard.press('Escape')
     click('脑镜 ↗')
     loc('.bl-scope').wait_for()
     page.keyboard.press('Escape')

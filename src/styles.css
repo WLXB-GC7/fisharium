@@ -1966,3 +1966,32 @@ html.fisharium-mob-active .dshwv-root { display: none !important; }
   .fh-root .fh-call-dock:has(.fh-stage-call-form) .fh-stage-call {margin-bottom:46px}
   .fh-root .fh-call-dock:has(.fh-stage-call-form) .fh-room-livecaption {display:none}
 }
+
+/* Keep the call beneath the camera column and above the Room clock. */
+@media (min-width:1024px) and (min-height:521px) {
+  .fh-root .fh-call-dock {
+    left:auto; right:2%; transform:none; width:clamp(384px,30%,440px); bottom:13%;
+    max-height:30%; overflow:auto; scrollbar-width:thin
+  }
+  .fh-root .fh-call-dock:has(.fh-room-calltray:not([hidden])) {
+    pointer-events:auto; box-sizing:border-box; background:rgba(27,20,19,.58);
+    backdrop-filter:blur(12px); border:1px solid #f5cba54d; border-radius:16px;
+    box-shadow:0 6px 22px #09030240; padding:12px 10px
+  }
+  .fh-root .fh-call-dock .fh-stage-call {
+    padding:0; gap:9px; border:0; background:none; backdrop-filter:none; box-shadow:none
+  }
+  .fh-root .fh-call-dock .fh-stage-call-top {gap:7px; flex-wrap:wrap}
+  .fh-root .fh-call-dock .fh-stage-call-controls {gap:4px}
+  .fh-root .fh-call-dock .fh-stage-call button {padding:0 6px; font-size:13px}
+  .fh-root .fh-call-dock .fh-room-livezh {font-size:16px}
+  .fh-root .fh-call-dock:has(.fh-room-calltray[hidden]) .fh-room-livecaption {
+    -webkit-line-clamp:1; margin:0
+  }
+}
+
+@media (min-width:1024px) and (max-width:1319px) and (min-height:521px) {
+  .fh-root .fh-call-dock .fh-stage-call-controls {gap:2px}
+  .fh-root .fh-call-dock .fh-stage-call button {padding:0 2px}
+  .fh-root .fh-call-dock:has(.fh-room-calltray:not([hidden])) {padding:8px 7px}
+}
