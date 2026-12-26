@@ -1,5 +1,9 @@
 # 更新记录 / Changelog
 
+## 0.38.2 — 2026-12-26 · 仅 CI 修正：0.38.1 回归断言兼容 CRLF
+
+- 无功能变动（外观/行为同 0.38.1）。0.38.1 新增的 `roomKeepNear = roomSeen` 断言里写了字面 `\n`；GitHub Actions Windows 干净 checkout 转 CRLF 后变异失败，本地 LF 工作区没暴露。改成 `\r?\n` 正则；Node 22 干净 CRLF checkout **962/0**，本地 Node 24 同样通过。0.38.1 的全身 CALL、24px 圆润面板和所有修复保留。
+
 ## 0.38.1 — 2026-12-26 · 回归修复：CALL 时大肥鱼保持全身；CALL 面板恢复 25 号圆润玻璃
 
 - **修用户截图里的“下面空了”**：0.36 起 `roomKeepNear` 把 `roomConnected` 也算入，CALL 一连上就 approach→bust，只剩胸像悬空。0.38.1 桌面只有 `roomSeen`（摄像头真的看到人）才靠近/退远；CALL 接通、收起、展开都保持完整身形在 Room 里。听说反馈改用 fullbody 状态，动作导演筛全身素材；`teary` 等仅近景动作在全身模式跳过，真实音频自然播完才触发、冷却、叠化不变。手机竖屏仍是原来的近景。

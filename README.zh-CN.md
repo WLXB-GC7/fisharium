@@ -12,7 +12,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#在-deepseek-harness-里安装)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.1/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
+[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.2/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
 
 </div>
 
@@ -47,7 +47,7 @@
 
 ## 试玩
 
-**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.38.1/demo/index.html> —— 钉在 v0.38.1。网络慢就用同一份文件本地跑：
+**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.38.2/demo/index.html> —— 钉在 v0.38.2。网络慢就用同一份文件本地跑：
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -230,6 +230,8 @@ const unregister = window.Fisharium.registerAdapter({
 ---
 
 ## 0.38.1 的新东西
+
+_0.38.2 只修 CI 断言，没有外观或行为变化，功能同 0.38.1。_
 
 - **桌面 CALL 不再把角色裁成半身。** 0.36 起把“通话已接通”也算作靠近，画面就切成胸像、下面空掉。0.38.1 只有摄像头真的看到人时才靠近；接通、收起、展开都保持全身。听/说反馈和动作导演改用全身素材（`teary` 等仅近景动作跳过），冷却、叠化和真实播完才触发的规则不变。
 - **25 号的圆润 CALL 玻璃回来了。** 保留 0.38 的右栏尺寸和全部控件，换成 24px 面板圆角、乳白透明玻璃渐变、白边内高光、胶囊状态/输入/按钮（≥44px 触控）和 9px 圆角选择框。手机竖屏通话不受影响。

@@ -207,7 +207,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.38.1', 'package version bumped to 0.38.1 for the full-body CALL and rounded-panel regression fix');
+check(pkg.version === '0.38.2', 'package version bumped to 0.38.2 for the full-body CALL and rounded-panel regression fix');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))
@@ -406,7 +406,7 @@ check(client.includes('/api/fisharium/media/room-yaya.webp') && !client.includes
 
 const roomSrc = template.slice(template.indexOf('function RoomStage(props)'), template.indexOf('function projectV2LegacySkin(result)'))
 check(['approach_01', 'withdraw_01', 'bust_idle_01', 'bust_listen_01', 'bust_speak_01', 'bust_teary_01'].every(clip => file('assets/media/pet-' + clip + '.webm') && statSync(join(root, 'assets/media/pet-' + clip + '.webm')).size > 800 * 1024), 'six normalized Room Director clips are bundled as VP9-alpha WebMs')
-check(roomSrc.includes('const roomKeepNear = roomSeen\n') && roomSrc.includes('wideMedia(liveSubtitle') && roomSrc.includes("setRoomDirector('approach')") && roomSrc.includes("setRoomDirector('withdraw')") && roomSrc.includes('nearMedia(liveSubtitle') && template.includes('audible:playing && !outputMuted'), 'Room Director reacts to real connected/listening/actual playback signals with approach, listen, speak and withdraw')
+check(/const roomKeepNear = roomSeen\r?\n/.test(roomSrc) && roomSrc.includes('wideMedia(liveSubtitle') && roomSrc.includes("setRoomDirector('approach')") && roomSrc.includes("setRoomDirector('withdraw')") && roomSrc.includes('nearMedia(liveSubtitle') && template.includes('audible:playing && !outputMuted'), 'Room Director reacts to real connected/listening/actual playback signals with approach, listen, speak and withdraw')
 check(roomSrc.includes('ROOM_ONESHOT.has(pet.slotClips.a)') && template.includes('ROOM_ONESHOT = new Set(CALL_CLIPS.filter(c => !c.loop)') && template.includes('ROOM_ONESHOT.has(ended)'), 'approach/withdraw play once and hand state back through onEnded while bust clips loop')
 check(template.includes('connected: callConnected, phase, text:') && template.includes('const roomConnected = !!(liveOn && liveSubtitle.connected)'), 'CallView reports real connected phase to the Room Director')
 check(roomSrc.includes("liveSubtitle.role === 'peer'") && roomSrc.includes('const liveText = livePeer ?') && roomSrc.includes('const liveEn = livePeer && liveSubtitle.textEn ?'), 'Room center subtitle renders only what the peer actually said (no system/user text)')
