@@ -38,10 +38,10 @@ def check(browser, url, plugin=False, denied=False, english=False):
     page.on('requestfailed', lambda r: errors.append(r.url[:120]))
     page.on('response', lambda r: responses.append((r.status, r.url[:120])))
     page.add_init_script("""
-      window.orbitFrames = 0
+      window.backdropFrames = 0
       const draw = CanvasRenderingContext2D.prototype.drawImage
       CanvasRenderingContext2D.prototype.drawImage = function(...args) {
-        if (this.canvas.classList.contains('fh-room-bg')) window.orbitFrames++
+        if (this.canvas.classList.contains('fh-room-bg')) window.backdropFrames++
         return draw.apply(this, args)
       }
       window.drawn = new Set()
@@ -170,9 +170,9 @@ def check(browser, url, plugin=False, denied=False, english=False):
         assert page.locator('.fh-ref-pause').is_disabled()
         page.wait_for_timeout(650)
         def still():
-            frames = page.evaluate('orbitFrames')
+            frames = page.evaluate('backdropFrames')
             page.wait_for_timeout(220)
-            assert frames > 0 and page.evaluate('orbitFrames') == frames
+            assert frames > 0 and page.evaluate('backdropFrames') == frames
 
         still()
         shot('connected-reduced')
@@ -187,7 +187,7 @@ def check(browser, url, plugin=False, denied=False, english=False):
             shot('connected-' + str(width))
         page.set_viewport_size(dict(width=1360, height=800))
         page.wait_for_selector('.fh-ref-left')
-        page.wait_for_function('n => orbitFrames > n + 2', arg=page.evaluate('orbitFrames'))
+        page.wait_for_function('n => backdropFrames > n + 2', arg=page.evaluate('backdropFrames'))
         assert all(v in hud.inner_text() for v in ['3\u6761', '5\u4e2a', '72%'])
         page.locator('.fh-ref-calltoggle').click()
         page.wait_for_selector('.fh-room-calltray:not([hidden])')
@@ -352,7 +352,7 @@ def brain_check(browser, url):
     page.wait_for_selector('.bl[data-quiet=true]')
     press('ArrowLeft')
     press('+')
-    shot('orbit')
+    shot('mobius')
     press('0')
     page.emulate_media(reduced_motion='no-preference')
     page.wait_for_selector('.bl[data-quiet=false]')
@@ -476,7 +476,7 @@ def theme_check(browser, url):
             page.screenshot(path=OUT / (name + '.png'))
 
     def choose(theme):
-        assert loc('.life-preview').count() == 4
+        assert loc('.life-preview').count() == 5
         loc('.life-options label:has([value=' + theme + '])').click()
         assert loc('input[value=' + theme + ']').is_checked()
         loc('.fh-settings .fh-pop-close').click()
@@ -491,18 +491,25 @@ def theme_check(browser, url):
 
     page.goto(url)
     loc('[data-connect-choice=legacy]').wait_for()
+    fixture = json.loads((ROOT / 'fixtures/example.state.v1.2.json').read_text(encoding='utf8'))
+    for saved, expected in [(None, 'mobius'), ({'veil': 35}, 'mobius'), ({'lifeTheme': 'orbit'}, 'orbit')]:
+        if saved:
+            page.evaluate("s=>localStorage['fisharium.settings.v1']=JSON.stringify(s)", saved)
+            page.reload()
+            loc('[data-connect-choice=legacy]').wait_for()
+        page.evaluate("s=>Fisharium.registerAdapter({id:'themes.test',capability:s.schema,read:()=>s})", fixture)
+        loc('.fh-room-stage .life-bg[data-life=' + expected + ']').wait_for()
     page.evaluate("localStorage['fisharium.settings.v1']=JSON.stringify({lifeTheme:'invalid',veil:35})")
     page.reload()
     loc('[data-connect-choice=legacy]').wait_for()
-    fixture = json.loads((ROOT / 'fixtures/example.state.v1.2.json').read_text(encoding='utf8'))
     page.evaluate("s=>Fisharium.registerAdapter({id:'themes.test',capability:s.schema,read:()=>s})", fixture)
-    page.wait_for_selector('.fh-room-stage .life-bg[data-life=orbit]')
+    page.wait_for_selector('.fh-room-stage .life-bg[data-life=mobius]')
     page.wait_for_function("document.querySelector('.fh-room-vid.is-on')?.readyState >= 2")
-    hud = loc('.fh-ref-top,.fh-ref-left,.fh-ref-right,.fh-ref-bottomcanvas')
+    hud = loc('.fh-ref-top,.fh-ref-left,.fh-ref-right,.fh-ref-bottomcanvas,.fh-room-vid.is-on')
     bounds = lambda: hud.evaluate_all('els=>els.map(e=>e.getBoundingClientRect().toJSON())')
     original = bounds()
-    assert len(original) >= 3
-    themes = ['bio', 'orbit', 'soft', 'neon']
+    assert len(original) >= 5
+    themes = ['bio', 'orbit', 'soft', 'neon', 'mobius']
     for theme in themes:
         loc('.fh-topbtn[aria-haspopup=dialog]').last.click()
         if theme == 'bio':
@@ -513,10 +520,17 @@ def theme_check(browser, url):
         shot('room-' + theme + '-1440')
     assert page.evaluate("JSON.parse(localStorage['fisharium.settings.v1']).veil") == 35
     page.set_viewport_size(dict(width=1920, height=1032))
-    shot('room-neon-1920')
+    shot('room-mobius-1920')
+    page.evaluate("Object.defineProperty(window,'devicePixelRatio',{value:3,configurable:true})")
+    page.set_viewport_size(dict(width=2560, height=1440))
+    page.wait_for_function('''() => {
+        const c = document.querySelector('.life-bg')
+        return c.clientWidth === 2560 && c.width < c.clientWidth && c.width*c.height <= 3204000
+    }''')
+    page.evaluate("delete window.devicePixelRatio")
     page.set_viewport_size(dict(width=390, height=844))
-    loc('.mob-hero .life-bg[data-life=neon]').wait_for()
-    shot('room-neon-390')
+    loc('.mob-hero .life-bg[data-life=mobius]').wait_for()
+    shot('room-mobius-390')
     page.evaluate("Object.defineProperty(window,'devicePixelRatio',{value:3})")
     page.set_viewport_size(dict(width=400, height=844))
     page.wait_for_function('''() => {
@@ -526,8 +540,8 @@ def theme_check(browser, url):
     page.set_viewport_size(dict(width=390, height=844))
     page.reload()
     loc('[data-connect-choice=legacy]').click()
-    loc('.nb-room .life-bg[data-life=neon]').wait_for()
-    shot('newborn-neon-390')
+    loc('.nb-room .life-bg[data-life=mobius]').wait_for()
+    shot('newborn-mobius-390')
     loc('.nb-settings').click()
     shot('settings-390')
     choose('bio')
@@ -554,7 +568,7 @@ def theme_check(browser, url):
     shot('newborn-sleep-1440')
     assert not errors, errors
     page.context.close()
-    print('Four themes, frozen HUD, persistence, mobile, motion and sleep passed')
+    print('Five themes, frozen HUD, persistence, mobile, motion and sleep passed')
 
 
 if __name__ == '__main__':

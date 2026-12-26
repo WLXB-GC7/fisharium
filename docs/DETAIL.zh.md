@@ -1,6 +1,6 @@
-![dsh-fisharium 0.33：原版 Room HUD、全身器官图、真内核白板鱼](preview-hud-033.webp)
+![dsh-fisharium 0.34：原版 Room HUD 上的赤环莫比乌斯，以及莫比乌斯环本体](preview-hud-034.webp)
 
-**dsh-fisharium · 鱼境** 是一个给 AI 伴侣做内里观测的开源项目，以 DeepSeek Harness 插件运行。**原版 Room HUD 排版保留**；后面四款本地数字生命背景——深蓝轨道、绿色 01（Bio-01）、可爱（Soft Pulse）、未来赛博朋克（Neon Grid）——在设置里选并记在 localStorage。没有外域图片或 CDN。
+**dsh-fisharium · 鱼境** 是一个给 AI 伴侣做内里观测的开源项目，以 DeepSeek Harness 插件运行。**原版 Room HUD 排版保留**；后面五款本地数字生命背景——**赤环莫比乌斯**（红色科技风单侧扭转带，新安装默认）、深蓝轨道、绿色 01（Bio-01）、可爱（Soft Pulse）、未来赛博朋克（Neon Grid）——在设置里选并记在 localStorage。没有外域图片或 CDN。赤环莫比乌斯由三维中心线投影、按深度排序的细丝几何与短光迹组成，重绘至少间隔 80ms；桌面投影带宽约 59%（1440×900 时 848×398 px），390 宽手机约 90%（352×170 px），始终在 HUD 和角色后面。
 
 **白板鱼（开发预览）。** **领养新生大肥鱼** 现在通过宿主管理的 Python bridge 启动真正的 大肥鱼内核：34 个注册模块 + 5 个 S1 直装模块，七个系统组（37 个展示位）。0.32 的 S1.3 规则鱼明确降为旧版离线模拟。无 key 也能创建，看到实时状态、时钟、喂食和语言输入；让它说话时，填你自己的 OpenAI 兼容 HTTPS provider（Base URL、模型、key）。用户消息进入真实 S7 语言输入；回复单独显示，标 **外部模型表达**，不写成用户语言。key 只在宿主进程内存里、本次会话有效，不进 localStorage、响应、日志、Python。这个垂直切片需要本机私有 `fish_runtime`/kernel（`FISHARIUM_ROOT`、`FISHARIUM_PYTHON` 或用户目录 `~/.dsh/fisharium-runtime.json`）；单用户、会话不持久化。还不是打包好的公开一键 runtime。
 
@@ -10,4 +10,4 @@
 
 **隐私。** 普通 Room / ABYSS / 全身图 / 外部 JSON 路径不发外网请求。可选的白板鱼模型路径只向用户配置的 provider 发送这一句用户消息和一小段公开状态摘要。声音、麦克风、摄像头是分开的可选桥。`optional/fisharium-call-lanwei/` 是本地参考桥（不是通用包），作者本机默认路径已删。仓库没有 key；公共历史仍有旧提交作者邮箱。optional 里的支持二维码是自愿打赏的微信收款码，不是凭据。
 
-**试玩。** 静态 demo：`demo/index.html`（本地服务器）含全身图/脑镜、四款背景、外部 JSON 自动发现和旧版 S1.3 鱼，不含白板鱼（要 Python runtime）。开发启动：设好 runtime 环境变量后 `node tools/live-preview.mjs`。测试：`node tools/test.mjs`、`tools/test-live.mjs`、`tools/test-discover.mjs`、`tools/test-body.mjs`、`tools/test-newborn.mjs`、`tools/test-pelagic.mjs`；浏览器套件在 `tools/`（Playwright/Chromium）。完整边界见 README、CHANGELOG、SECURITY。
+**试玩。** 静态 demo：`demo/index.html`（本地服务器）含全身图/脑镜、五款背景、外部 JSON 自动发现和旧版 S1.3 鱼，不含白板鱼（要 Python runtime）。开发启动：设好 runtime 环境变量后 `node tools/live-preview.mjs`。测试：`node tools/test.mjs`、`tools/test-live.mjs`、`tools/test-discover.mjs`、`tools/test-body.mjs`、`tools/test-newborn.mjs`、`tools/test-pelagic.mjs`；浏览器套件在 `tools/`（Playwright/Chromium）。完整边界见 README、CHANGELOG、SECURITY。

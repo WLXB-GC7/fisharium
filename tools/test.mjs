@@ -46,7 +46,7 @@ for (const lang of ['en', 'zh']) {
   check(typeof loc.meta.description === 'string' && loc.meta.description.length > 60, `${lang} meta.description is substantive`)
   check(typeof loc.meta.detail === 'string' && file(loc.meta.detail), `${lang} meta.detail resolves to an existing document`)
   const detail = read(loc.meta.detail).trim().split(/\r?\n/)
-check(detail.length > 4 && /^!\[[^\]]+\]\(preview-hud-033\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current 0.33 HUD preview and explains optional bridges`)
+check(detail.length > 4 && /^!\[[^\]]+\]\(preview-hud-034\.webp\)$/.test(detail[0]) && /optional\/fisharium-call-lanwei/.test(detail.join('\n')) && (/bridge/i.test(detail.join('\n')) || /桥/.test(detail.join('\n'))), `${lang} detail uses the current 0.34 HUD preview and explains optional bridges`)
 }
 const enDesc = json('locale/en.json').meta.description
 check(/read-only state adapter/i.test(enDesc) && /prefers-reduced-motion/.test(enDesc) && /external model/i.test(enDesc), 'description states adapter seam, motion behaviour and the external model boundary')
@@ -205,7 +205,7 @@ check(/\.fh-petvid\s*\{[^}]*opacity:\s*0/.test(css) && /\.fh-petvid\.is-on/.test
 check(!/saturate\(1\.05\)/.test(css), 'old pet saturate filter removed')
 check(/data-bg="theme"/.test(css) && /--fh-veil-extra/.test(css), 'theme background and veil CSS present')
 check(!/\.fh-card\s*\{[^}]*box-shadow/.test(css), 'cards do not add heavy glow shadows')
-check(pkg.version === '0.33.0', 'package version bumped to 0.33.0 for the whiteboard/external-first/body fixes');
+check(pkg.version === '0.34.0', 'package version bumped to 0.34.0 for the Crimson Möbius background');
 
 /* ── 9. v0.2: original-site visual layer port ─────────────────────── */
 const v02StageSrc = template.slice(template.indexOf('function V02Stage'), template.indexOf('function subPrimaryMetric'))
@@ -324,6 +324,9 @@ check(template.includes("className: 'fh-room-calltray'") && template.includes('o
 check(template.includes("className: 'fh-room-livecaption'") && template.includes("liveEn ? h('p', { className: 'fh-room-liveen' }"), 'Room live caption appears only from real CallView captions')
 check(template.includes('const isRoomHome = route.name === ') && template.includes('h(RoomStage, {'), 'ready home state renders RoomStage instead of the organ dashboard')
 check(template.includes('const reference = true') && !/tw-switch|tw-return|setReference/.test(template), 'Room HUD is the only connected desktop home')
+const lifeSettings = template.slice(template.indexOf('const LIFE_THEMES'), template.indexOf('function loadStoredSettings'))
+check(['orbit', 'bio', 'soft', 'neon', 'mobius'].every(id => lifeSettings.includes("['" + id + "',")) &&
+  lifeSettings.includes("lifeTheme: 'mobius'"), 'Crimson Mobius is the default alongside all four saved theme IDs')
 check(template.includes('h(LifeBackdrop,') && !template.includes('MEDIA.roomScene'), 'Room uses the shared life canvas')
 check(client.includes('/api/fisharium/media/room-yaya.webp') && !client.includes('data:image/webp;base64,'), 'generated room plate is served by the same-origin media route')
 const roomSrc = template.slice(template.indexOf('function RoomStage(props)'), template.indexOf('function projectV2LegacySkin(result)'))

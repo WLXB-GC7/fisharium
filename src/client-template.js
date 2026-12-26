@@ -136,8 +136,9 @@ window.__ModuleLoader__.load({
       ['bio', '绿色 01', 'Bio-01'],
       ['soft', '可爱', 'Soft Pulse'],
       ['neon', '未来赛博朋克', 'Neon Grid'],
+      ['mobius', '赤环莫比乌斯', 'Crimson Möbius'],
     ]
-    const DEFAULT_SETTINGS = { lifeTheme: 'orbit', bgMode: 'space', veil: 20, showSupport: true, example: false }
+    const DEFAULT_SETTINGS = { lifeTheme: 'mobius', bgMode: 'space', veil: 20, showSupport: true, example: false }
     function loadStoredSettings() {
       try {
         const raw = window.localStorage.getItem(SETTINGS_KEY)
@@ -2004,7 +2005,7 @@ D:\\path\\to\\fish-state.json
     __BODY_ATLAS__
     __NEWBORN_ROOM__
     __MOBILE__
-    function LifeBackdrop({ theme = 'orbit', active = false, preview = false, nursery = false }) {
+    function LifeBackdrop({ theme = DEFAULT_SETTINGS.lifeTheme, active = false, preview = false, nursery = false }) {
       const ref = useRef(null)
       const phase = useRef(0)
       const setPlaying = useRef(null)
@@ -2031,9 +2032,117 @@ D:\\path\\to\\fish-state.json
           c.strokeStyle = color
           c.stroke()
         }
+        // A lifted circle seen almost edge-on. Its two projected branches cross at
+        // different depths. The transverse vector reverses once per revolution.
+        function crimsonBand(random) {
+          const compact = !preview && w < 760
+          const radius = Math.min(w*(preview ? .39 : compact ? .385 : .252), h*(preview ? .68 : nursery ? .43 : .53))
+          const roll = compact ? -.24 : -.17
+          const cos = Math.cos, sin = Math.sin
+          function surface(u, v) {
+            const c = cos(u), s = sin(u), slope = .70*cos(2*u)
+            const a = u*.5 + .53, r = .205*v*cos(a), b = .205*v*sin(a)/Math.hypot(1,slope)
+            // Radial and binormal axes of (cos u, .35 sin 2u, sin u).
+            const x = (1+r)*c + b*s*slope
+            const y = .35*sin(2*u) + b
+            const z = (1+r)*s - b*c*slope
+            const k = radius/(1-.085*z)
+            const dy = y + .13*z
+            return [k*(x*cos(roll)-dy*sin(roll)), k*(dy*cos(roll)+x*sin(roll)), z]
+          }
+          glow(sky,0,0,radius*1.45,'#56081688')
+          for (let i=0; i<160; i++) {
+            const u = i*tau/160
+            const [x,y] = surface(u,0)
+            if (!(i%4)) glow(sky,x,y,radius*.37,'#eb00131c')
+            if (!preview) {
+              const [px,py] = surface(u,(1.2+random()*1.8)*(i%2?1:-1))
+              sky.fillStyle = i%7 ? '#ff483954' : '#ff856bcb'
+              sky.fillRect(px,py,i%7 ? 1 : 2,1.3)
+            }
+          }
+          const count = preview ? 128 : 480
+          const rows = Array.from({length:count+1},(_,i)=>{
+            const u = i*tau/count
+            return [surface(u,-1),surface(u,1)]
+          })
+          const mix = (p,q,f) => [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]
+          // Painter's order. Shade both faces with the unsigned normal so the
+          // specular lobe and the brushed filaments meet across the flipped seam.
+          const order = Array.from({length:count},(_,i)=>i)
+          const depth = i => sin((i+.5)*tau/count)
+          order.sort((i,j)=>depth(i)-depth(j))
+          sky.save()
+          sky.lineJoin = sky.lineCap = 'round'
+          for (const i of order) {
+            const [p,q] = rows[i], [r,s] = rows[i+1]
+            const u = (i+.5)*tau/count, z = depth(i)
+            const a = u*.5+.53, slope = .70*cos(2*u)
+            const ny = cos(a)/Math.hypot(1,slope)
+            const nx = ny*sin(u)*slope - sin(a)*cos(u)
+            const nz = -ny*cos(u)*slope - sin(a)*sin(u)
+            const spec = Math.abs(.50*nx-.80*ny+.33*nz)**16
+            const light = (.88+.12*z)*(.52+.52*Math.abs(ny)+.54*spec)
+            const g = sky.createLinearGradient(p[0],p[1],q[0],q[1])
+            for (const [f,value] of [[0,1],[.045,.43],[.09,.82],[.32,.27],[.5,.16],[.68,.27],[.91,.82],[.955,.43],[1,1]]) {
+              const red = 17+257*value*light+55*spec
+              g.addColorStop(f,'rgb('+red+','+(3+red*.045+28*spec)+','+(11+red*.075+14*spec)+')')
+            }
+            sky.fillStyle = sky.strokeStyle = g
+            sky.lineWidth = 1
+            sky.beginPath()
+            sky.moveTo(p[0],p[1])
+            for (const point of [q,s,r]) sky.lineTo(point[0],point[1])
+            sky.closePath()
+            sky.fill()
+            sky.stroke()
+            sky.globalAlpha = Math.min(1,light+.16)
+            const n = preview ? 4 : 24
+            for (let j=0;j<=n;j++) {
+              const edge = !j || j===n
+              const f = j/n
+              if (edge) {
+                sky.lineWidth = Math.max(2,radius*.018)
+                line(sky,'#ff211550',...mix(p,q,f),...mix(r,s,f))
+              }
+              sky.lineWidth = edge ? Math.max(1,radius*.005) : .8
+              line(sky,edge ? '#ffab91' : j%6 ? '#ff392e99' : '#ff7058',...mix(p,q,f),...mix(r,s,f))
+            }
+            if (!preview && i%3===0) line(sky,'#ff665544',p[0],p[1],q[0],q[1])
+            sky.globalAlpha = 1
+          }
+          sky.restore()
+          // Follow the single boundary for two turns. Fade the distant branch
+          // where it passes behind the foreground fold.
+          return t => {
+            for (let i=0;i<6;i++) {
+              const u = t*(i%2 ? .23 : .31)+i*2.13+.37
+              const v = i%2 ? .5 : 1
+              const [x,y,z] = surface(u,v)
+              ctx.globalAlpha = Math.min(1,Math.max(0,.72+.35*z)) *
+                (z<0 ? Math.min(1,Math.max(0,Math.abs(x)/radius*5-.9)) : 1)
+              const trail = ctx.createLinearGradient(...surface(u-.36,v).slice(0,2),x,y)
+              trail.addColorStop(0,'transparent')
+              trail.addColorStop(.76,'#ff3828')
+              trail.addColorStop(1,'#fff1d6')
+              ctx.beginPath()
+              for (let j=24;j>=0;j--) {
+                const [px,py] = surface(u-j*.015,v)
+                ctx.lineTo(px,py)
+              }
+              ctx.lineWidth = Math.max(1,radius*.005)
+              ctx.strokeStyle = trail
+              ctx.stroke()
+              glow(ctx,x,y,radius*.069,'#ff1404ea')
+              glow(ctx,x,y,Math.max(2,radius*.018),'#fff2de')
+            }
+            ctx.globalAlpha = 1
+          }
+        }
         // The cached plate and the animated accents use the same seeded composition at every size.
         function resize() {
-          const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5,
+            theme === 'mobius' ? Math.sqrt(3200000/(canvas.clientWidth*canvas.clientHeight)) : Infinity)
           if (w === canvas.clientWidth && h === canvas.clientHeight && scale === dpr) return
           w = canvas.clientWidth
           h = canvas.clientHeight
@@ -2042,11 +2151,12 @@ D:\\path\\to\\fish-state.json
           canvas.width = plate.width = Math.ceil(w * scale)
           canvas.height = plate.height = Math.ceil(h * scale)
           unit = Math.min(w, h*1.75)
-          centerY = h * (nursery ? .355 : .446)
+          centerY = h * (theme === 'mobius' ? (preview ? .5 : nursery ? .33 : .44) : nursery ? .355 : .446)
           details = []
           let seed = 713
           const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
           const [base, halo, light] = {
+            mobius: ['#07060c','#320610','#ff6351'],
             orbit: ['#020817','#194e80','#9edaff'],
             bio: ['#02100e','#0b513f','#67ffd0'],
             soft: ['#180f23','#803758','#ffb6d9'],
@@ -2056,13 +2166,15 @@ D:\\path\\to\\fish-state.json
           sky.fillStyle = base
           sky.fillRect(-w/2,-centerY,w,h)
           glow(sky,0,0,unit*.52,halo)
-          for (let i=0; i<w*h/1050; i++) {
+          for (let i=0; i<w*h/(theme === 'mobius' ? 5200 : 1050); i++) {
             const x = (random()-.5)*w, y = random()*h-centerY, r = random()**6
             sky.fillStyle = light + (r>.72 ? 'd0' : '55')
             sky.fillRect(x,y,.8+r,.8+r)
             if (r>.86) glow(sky,x,y,5,light+'77')
           }
-          if (theme === 'orbit') {
+          if (theme === 'mobius') {
+            details.push(crimsonBand(random))
+          } else if (theme === 'orbit') {
             glow(sky,unit*.23,-unit*.16,unit*.32,'#555fb577')
             // Atmospheric limb beneath the inclined, interrupted orbital tracks.
             const radius = w*1.28, horizon = h*(nursery ? .155 : .31)
@@ -2158,7 +2270,8 @@ D:\\path\\to\\fish-state.json
           ctx.setTransform(scale,0,0,scale,w/2,centerY)
           const t = phase.current
           details.forEach((d,i) => {
-            if (theme === 'orbit') {
+            if (theme === 'mobius') d(t)
+            else if (theme === 'orbit') {
               if (i===1) return
               const p = t*(i%2 ? -.036 : .046)+i*2.83+.36
               ctx.save()

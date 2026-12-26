@@ -12,11 +12,11 @@ The original **Room HUD** stays. Choose a digital-life backdrop behind it. Or br
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#install-in-deepseek-harness)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.33.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.34.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
 
 </div>
 
-![dsh-fisharium 0.33: the original Room HUD, the whole-body organ atlas, and the real-kernel newborn fish](docs/preview-hud-033.webp)
+![dsh-fisharium 0.34: the original Room HUD over the red-tech Crimson Möbius background, and the strip alone](docs/preview-hud-034.webp)
 
 > **Most AI companions show you what they say. Fisharium shows what is actually reported — and never invents the missing parts.**
 
@@ -46,7 +46,7 @@ Choose **打开外部鱼 JSON · 只读**, pick one UTF-8 local file, preview th
 
 ## Try the demo
 
-**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.33.0/demo/index.html> — fixed to the v0.33.0 release. If it is slow, run the same files locally:
+**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.34.0/demo/index.html> — fixed to the v0.34.0 release. If it is slow, run the same files locally:
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -55,7 +55,7 @@ python -m http.server 8000 --directory demo
 # http://localhost:8000  — add ?lang=en for English UI
 ```
 
-The static demo includes the whole-body atlas, Brain lens, the four backdrops, external JSON discovery and the offline S1.3 legacy fish. **The real-kernel whiteboard fish needs a local runtime and is therefore not in the static demo**; use the developer launch described below.
+The static demo includes the whole-body atlas, Brain lens, the five backdrops, external JSON discovery and the offline S1.3 legacy fish. **The real-kernel whiteboard fish needs a local runtime and is therefore not in the static demo**; use the developer launch described below.
 
 ---
 
@@ -123,18 +123,21 @@ The 28-category atlas currently uses the Brain lens' existing state projections 
 
 ## The original Room HUD, with digital-life backdrops
 
-The original Room HUD layout stays frozen: top identity and controls, left data panels, right recognition panel, the large character, the bottom clock. **Only the background changes.** Four local themes are selectable in **Settings → Digital life · Room & Newborn** and remembered in `localStorage`.
+The original Room HUD layout stays frozen: top identity and controls, left data panels, right recognition panel, the large character, the bottom clock. **Only the background changes.** Five local themes are selectable in **Settings → Digital life · Room & Newborn** and remembered in `localStorage`.
 
 | Theme | What lives behind the HUD |
 |---|---|
-| **Deep Orbit · 深蓝轨道** | Deep-blue orbital arc, broken orbits, slow light points — the default |
+| **Crimson Möbius · 赤环莫比乌斯** | A red-tech, single-sided closed ribbon with a 180° twist, dark-red bloom, fine filament mesh and short scan traces — the default for new installs |
+| **Deep Orbit · 深蓝轨道** | Deep-blue orbital arc, broken orbits, slow light points |
 | **Bio-01 · 绿色 01** | Dark-green circuit plate with a low-speed binary light rain |
 | **Soft Pulse · 可爱** | Mauve-pink glow, translucent bubbles, stars and hearts |
 | **Neon Grid · 未来赛博朋克** | Cyan-violet light columns over a perspective grid, falling cursor marks |
 
-![The four digital-life backdrops behind the same Room HUD](docs/preview-themes-032.webp)
+![Five digital-life backdrops behind the same Room HUD](docs/preview-themes-034.webp)
 
-All four are local Canvas/CSS — no external images or CDN. They sit behind a readability scrim, pause when hidden or in ABYSS, cap DPR at 1.5 and become static under `prefers-reduced-motion`. The legacy newborn shares the backdrop family; its old octagon board is gone.
+The Möbius theme is deliberate about scale: on a 1440×900 view the band is about **848×398 px (≈59% of width)**, on 1920×1032 about **1131×530 px (≈59% of width)**, and on 390×844 about **352×170 px (≈90% of width)**. Its centre sits at 50% width / 44% height in the Room (33% in the newborn stage), slightly tilted; the left panel stays clear and the twist crossing is behind the character. A single ribbon is projected from a 3D centre line `(cos u, 0.35 sin 2u, sin u)` with a `u/2` cross-section rotation (the Möbius property `P(u+2π,v)=P(u,−v)`), depth-sorted into 480 slices and 24 filament strips. Six short light traces travel along the band.
+
+All five are local Canvas/CSS — no external images or CDN. They sit behind a readability scrim, pause when hidden or in ABYSS, throttle redraws to ≥80 ms, cap DPR at 1.5 and become static under `prefers-reduced-motion`. The legacy newborn shares the backdrop family; its old octagon board is gone. Existing saved theme choices are preserved; `mobius` is the fallback/default only for a new or invalid setting.
 
 ---
 
@@ -201,7 +204,12 @@ const unregister = window.Fisharium.registerAdapter({
 
 ---
 
-## What is new in 0.33
+## What is new in 0.34
+
+- **Crimson Möbius — 赤环莫比乌斯**: a new red-tech homepage backdrop, now the fallback/default background for new installs. It is a true single-sided twisted ribbon built from projected geometry with dark-red glow, filament shading and moving light traces. Sized for desktop and mobile, behind the unchanged Room HUD and character; a fifth Settings theme, shared with the legacy newborn. Hidden/ABYSS/paused/reduced-motion behaviour and DPR cap are unchanged; old persisted theme choices stay untouched. See `docs/preview-hud-034.webp`, `preview-mobius-034.webp`, `preview-themes-034.webp`.
+- Test suite now **977** main checks; five-theme Chromium regression (HUD boundary equality, persistence, mobile, motion, sleep) passes, plus the prior discover/body/live/brain suites.
+
+## What was new in 0.33
 
 - **Whiteboard fish vertical:** 领养新生大肥鱼 now really starts the 34/34+5-module 大肥鱼 kernel; host-managed Python bridge; user-provided model provider; real `say`/`feed`; old S1.3 fish demoted to legacy. Development preview requires the local runtime.
 - **External-first auto snapshot:** arbitrary local JSON → privacy preview → own groups/parts → own Room/ABYSS; no seven-system skin; pagination, hidden fields and text/reject counts implemented.

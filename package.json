@@ -1,6 +1,6 @@
 {
   "name": "dsh-fisharium",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "private": true,
   "description": "dsh-fisharium — local-first observatory for AI companions: original Room HUD with life backdrops, a real-kernel newborn 大肥鱼 with your own model key, external-first state visualization, and 3D brain + whole-body organ atlases.",
   "type": "module",
