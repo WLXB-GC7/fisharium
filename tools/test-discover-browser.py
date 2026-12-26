@@ -61,6 +61,11 @@ def verify(browser,url,plugin):
     assert '已屏蔽 2' in content and 'HIDDEN' not in loc('body').text_content()
     assert '这是一段' not in content and '外部鱼快照 · 只读' in content
     shot('02-preview')
+    for width,height in [(390,844),(844,390)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        assert loc('.fx-shell').evaluate('n=>n.scrollWidth<=n.clientWidth')
+        shot('preview-'+str(width))
+    page.set_viewport_size(dict(width=1440,height=980))
     loc('.fx-field label').filter(has_text='模式').click()
     loc('.fx-field label').filter(has_text='unit').first.click()
     loc('.fx-field label').filter(has_text='name').first.click()
@@ -107,6 +112,7 @@ def verify(browser,url,plugin):
         picker.set_input_files(dict(name='HIDDEN.json',mimeType='application/json',buffer=data))
         loc('[role=alert]').filter(has_text=expected).wait_for()
         assert 'HIDDEN' not in loc('body').text_content()
+    shot('json-error')
     page.evaluate("""() => {
       const read = File.prototype.arrayBuffer
       File.prototype.arrayBuffer = async function(){

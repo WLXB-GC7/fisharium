@@ -982,19 +982,16 @@ D:\\path\\to\\fish-state.json
         return h('section', { className: 'fh-detail fh-connect-view' },
           !props.firstRun ? h('button', { className: 'fh-btn', onClick: onBack }, t('action.back')) : null,
           h('div', { className: 'fh-connect-start' },
-            h('h2', { tabIndex: -1, ref: headingRef }, t('nb.welcome')),
+            h(OrbitalCore),
+            h('small', null, 'FISHARIUM   /   ACCESS'),
+            h('h2', { tabIndex: -1, ref: headingRef }, t('connect.open')),
             h('p', { className: 'fh-connect-start-sub' }, t('nb.invite')),
-            h(SnapshotButton,{choose:props.choose}),
+
             h('div', { className: 'fh-connect-start-grid' },
               props.onNewborn && h('button', { type: 'button', className: 'fh-connect-start-card', 'data-connect-choice': 'newborn', onClick: props.onNewborn },
                 h('span', { className: 'fh-connect-start-tag' }, 'NEWBORN  /  7 × 37'),
                 h('b', null, props.isZh ? '领养新生大肥鱼' : 'Adopt a newborn Da Fei Yu'),
                 h('span', { className: 'fh-connect-start-desc' }, props.isZh ? '本机内核 · 可连接自己的模型' : 'Local kernel · Bring your own model')
-              ),
-              h('button', { type: 'button', className: 'fh-connect-start-card', 'data-connect-choice': 'legacy', onClick: props.onLegacy },
-                h('span', { className: 'fh-connect-start-tag' }, 'LEGACY  /  S1.3'),
-                h('b', null, t(props.resume ? 'nb.resume' : 'nb.adopt')),
-                h('span', { className: 'fh-connect-start-desc' }, t('nb.local'))
               ),
               h('button', { type: 'button', className: 'fh-connect-start-card', 'data-connect-choice': 'have', onClick: () => setGuide('have') },
                 h('span', { className: 'fh-connect-start-tag' }, t('connect.start.haveTag')),
@@ -1002,6 +999,12 @@ D:\\path\\to\\fish-state.json
                 h('span', { className: 'fh-connect-start-desc' }, t('connect.start.haveDesc'))
               )
             ),
+            h(SnapshotButton,{choose:props.choose}),
+            h('button', { type: 'button', className: 'fh-connect-legacy', 'data-connect-choice': 'legacy', onClick: props.onLegacy },
+                h('span', { className: 'fh-connect-start-tag' }, 'LEGACY  /  S1.3'),
+                h('b', null, t(props.resume ? 'nb.resume' : 'nb.adopt')),
+                h('span', { className: 'fh-connect-start-desc' }, t('nb.local'))
+              ),
             h('button', { type: 'button', className: 'fh-btn fh-connect-start-note', 'data-connect-choice': 'sample',
               onClick: onTrySample, title: t('connect.start.sampleDesc') }, t('connect.start.sampleTag'))
           ),
@@ -1021,7 +1024,17 @@ D:\\path\\to\\fish-state.json
         ),
         h('div', { className: 'fh-connect-section-head' }, h('h2', null, t('connect.ways.title')), h('p', null, t('connect.ways.nativeNote'))),
         h('div', { className: 'fh-connect-methods', role: 'tablist' },
-          CONNECT_METHODS.map(m => h('button', {
+          CONNECT_METHODS.map((m,i) => h('button', {
+            tabIndex: m.key === method ? 0 : -1,
+            onKeyDown: e => {
+              const n = CONNECT_METHODS.length
+              const index = {ArrowRight:(i+1)%n, ArrowLeft:(i+n-1)%n, Home:0, End:n-1}[e.key]
+              if (!Number.isInteger(index)) return
+              e.preventDefault()
+              const tab = e.currentTarget.parentElement.children[index]
+              tab.focus()
+              tab.click()
+            },
             key: m.key, type: 'button', role: 'tab', 'aria-selected': m.key === method,
             className: 'fh-connect-method' + (m.key === method ? ' on' : ''), onClick: () => { setMethod(m.key); setCopyState('') },
           },
@@ -1294,7 +1307,11 @@ D:\\path\\to\\fish-state.json
         // otherwise the first frame of the new shot can be the previous shot's
         // far/near image (a one-frame flash at approach/withdraw handoff).
         loadedClipsRef.current[slot] = slot === 'a' ? slotClips.a : slotClips.b
-        if (!motionActive) return
+        if (pendingSlot === slot && slotClips[slot] !== desiredClip) return
+        if (!motionActive) {
+          if (pendingSlot === slot) { setActiveSlot(slot); setPendingSlot(null) }
+          return
+        }
         if (pendingSlot === slot) {
           const previous = activeSlot === 'a' ? videoARef.current : videoBRef.current
           if (previous && previous !== el) previous.pause()
@@ -1349,7 +1366,7 @@ D:\\path\\to\\fish-state.json
         id: 'fisharium.call.mock',
         label: 'LOCAL MOCK · 非真实通话/未接大模型',
         contract: 'fisharium.call.v1',
-        capabilities: { audioIn: true, audioOut: false, videoIn: false, videoOut: false, text: true, captions: true },
+        capabilities: { audioIn: false, audioOut: false, videoIn: false, videoOut: false, text: true, captions: true },
         start(nextSession) {
           if (active) return
           active = true
@@ -1374,7 +1391,7 @@ D:\\path\\to\\fish-state.json
     }
 
     function CallView(props) {
-      const { t, isZh, callProviders, motionActive, headingRef, onOpenConnect, onBack, onHome, embedded, onLiveSubtitle, compact } = props
+      const { t, isZh, callProviders, onOpenConnect, embedded, onLiveSubtitle, compact } = props
       const [selectedId, setSelectedId] = useState(null)
       const [mockOn, setMockOn] = useState(false)
       const mock = useMemo(() => createCallMockProvider(), [])
@@ -1394,7 +1411,6 @@ D:\\path\\to\\fish-state.json
       const [micIssue, setMicIssue] = useState(null)
       const [callError, setCallError] = useState(null)
       const [audioError, setAudioError] = useState(null)
-      const [stateDetail, setStateDetail] = useState('')
       const [now, setNow] = useState(0)
 
       const localStreamRef = useRef(null)
@@ -1403,18 +1419,138 @@ D:\\path\\to\\fish-state.json
       const connectedAtRef = useRef(null)
       const audioCtxRef = useRef(null)
       const remoteAudioRef = useRef(null)
-      const remoteUrlRef = useRef(null)
+      const [handsFree,setHandsFree] = useState(false)
+      const [playing,setPlaying] = useState(false)
+      const [queued,setQueued] = useState(false)
+      const inputBar = useRef(null), outputBar = useRef(null)
+      const inputFrame = useRef(0)
+      const [offline,setOffline] = useState(()=>navigator.onLine===false)
+      useEffect(()=>{
+        const update = ()=>setOffline(navigator.onLine===false)
+        window.addEventListener('online',update)
+        window.addEventListener('offline',update)
+        return ()=>{
+          window.removeEventListener('online',update)
+          window.removeEventListener('offline',update)
+        }
+      },[])
+      const meter = (ref,rms) => {
+        if (ref.current) ref.current.style.transform = 'scaleX(' + Math.min(1,Math.max(0,rms*5)) + ')'
+      }
       const outputMutedRef = useRef(false)
       const startingRef = useRef(false)
 
-      const inCall = phase === 'requesting' || phase === 'connecting' || phase === 'connected' || phase === 'speaking' || phase === 'listening'
-      const callConnected = phase === 'connected' || phase === 'speaking' || phase === 'listening'
+      const inCall = phase === 'requesting' || phase === 'connecting' || phase === 'connected' || phase === 'speaking' || phase === 'listening' || phase === 'thinking'
+      const callConnected = phase === 'connected' || phase === 'speaking' || phase === 'listening' || phase === 'thinking'
       const canUseText = !!(activeProvider && caps.text === true)
       const canUseAudioIn = !!(activeProvider && caps.audioIn === true)
       const canPushToTalk = !!(activeProvider && caps.audioIn === true && activeProvider.pushToTalk === true && typeof activeProvider.beginTalk === 'function' && typeof activeProvider.endTalk === 'function')
       const isMock = !!(activeProvider && activeProvider.id === 'fisharium.call.mock')
 
+      const releaseStream = stream => stream?.getTracks?.().forEach(track => track.stop())
+      const clearAudio = useCallback(active => {
+        if (!active) return
+        active.dispose?.()
+        for (const item of active.queue) {
+          if (item.turnId != null) active.cancelled.add(item.turnId)
+          releaseStream(item.stream)
+        }
+        clearTimeout(active.reorder)
+        active.queue.length = 0
+        setQueued(false)
+        setPlaying(false)
+        meter(outputBar,0)
+      }, [])
+
+      const enqueue = useCallback((active,item) => {
+        const {queue,provider} = active
+        if (!item.blob && !item.stream) return
+        const ordered = Number.isInteger(item.seq)
+        const key = JSON.stringify([item.turnId,item.seq])
+        if (active.cancelled.has(item.turnId) || (ordered && item.turnId != null && active.seen.has(key))) {
+          if (!queue.some(q=>q.stream === item.stream)) releaseStream(item.stream)
+          return
+        }
+        if (ordered && item.turnId != null) active.seen.add(key)
+        const index = queue.findIndex((q,i) => (i>0 || !active.dispose) && q.turnId === item.turnId && q.seq > item.seq)
+        queue.splice(index<0 ? queue.length : index,0,item)
+        if (queue.length !== 1) return
+        setQueued(true)
+        provider.onPlayback?.('started')
+        function playNext() {
+          if (sessionRef.current !== active) return
+          const part = queue[0]
+          if (!part) {
+            setQueued(false)
+            provider.onPlayback?.('ended')
+            return
+          }
+          const el = remoteAudioRef.current = new Audio()
+          let url, raf, source, analyser
+          const dispose = active.dispose = () => {
+            active.dispose = null
+            el.onplaying = el.onended = el.onerror = el.onwaiting = el.onpause = null
+            el.pause()
+            cancelAnimationFrame(raf)
+            source?.disconnect()
+            analyser?.disconnect()
+            el.srcObject = null
+            el.removeAttribute('src')
+            el.load()
+            if (url) URL.revokeObjectURL(url)
+            remoteAudioRef.current = null
+            setPlaying(false)
+            meter(outputBar,0)
+          }
+          const finish = error => {
+            if (active.dispose !== dispose) return
+            dispose()
+            queue.shift()
+            releaseStream(part.stream)
+            if (error) setAudioError(String(error.message || '音频播放失败'))
+            playNext()
+          }
+          el.onplaying = () => { setPlaying(true); provider.onPlayback?.('playing') }
+          el.onwaiting = el.onpause = () => { setPlaying(false); meter(outputBar,0) }
+          el.onended = () => finish()
+          el.onerror = () => finish(el.error || true)
+          try {
+            el.muted = outputMutedRef.current
+            if (part.stream) el.srcObject = part.stream
+            else el.src = url = URL.createObjectURL(part.blob)
+            const ctx = audioCtxRef.current
+            if (ctx?.state === 'running' && ctx.createMediaElementSource) {
+              analyser = ctx.createAnalyser()
+              source = ctx.createMediaElementSource(el)
+              source.connect(analyser).connect(ctx.destination)
+              const buf = new Float32Array(analyser.fftSize)
+              function read() {
+                analyser.getFloatTimeDomainData(buf)
+                let sum = 0
+                for (const v of buf) sum += v*v
+                meter(outputBar,el.muted || el.paused ? 0 : Math.sqrt(sum/buf.length))
+                raf = requestAnimationFrame(read)
+              }
+              read()
+            }
+            el.play()?.catch(finish)
+          } catch (error) { finish(error) }
+        }
+        // Allow a short reorder window when a nonzero segment arrives first.
+        if (ordered && item.seq > 0) active.reorder = setTimeout(playNext,60)
+        else playNext()
+      }, [])
+
+      const interrupt = () => {
+        const active = sessionRef.current
+        if (!active) return
+        clearAudio(active)
+        if (active.provider.interrupt) active.provider.interrupt()
+        else active.provider.onPlayback?.('interrupted')
+      }
+
       const cleanupMedia = useCallback(() => {
+        cancelAnimationFrame(inputFrame.current)
         const ls = localStreamRef.current
         localStreamRef.current = null
         if (ls && typeof ls.getTracks === 'function') {
@@ -1425,15 +1561,7 @@ D:\\path\\to\\fish-state.json
         if (ac && typeof ac.close === 'function' && ac.state !== 'closed') {
           try { const closing = ac.close(); if (closing && typeof closing.catch === 'function') closing.catch(() => {}) } catch (e) {}
         }
-        const el = remoteAudioRef.current
-        if (el) {
-          const remote = el.srcObject
-          try { el.pause() } catch (e) {}
-          el.srcObject = null
-          if (remote && typeof remote.getTracks === 'function') for (const track of remote.getTracks()) { try { track.stop() } catch (e) {} }
-          try { if (el.hasAttribute('src')) el.removeAttribute('src'); el.load() } catch (e) {}
-        }
-        if (remoteUrlRef.current) { try { URL.revokeObjectURL(remoteUrlRef.current) } catch (e) {}; remoteUrlRef.current = null }
+        meter(inputBar,0)
       }, [])
 
       const endCall = useCallback(async (reason, nextPhase, opts) => {
@@ -1441,6 +1569,10 @@ D:\\path\\to\\fish-state.json
         const active = sessionRef.current
         sessionRef.current = null
         generationRef.current += 1
+        startingRef.current = false
+        active?.abort?.abort()
+        clearAudio(active)
+        setHandsFree(false)
         cleanupMedia()
         connectedAtRef.current = null
         outputMutedRef.current = false
@@ -1452,9 +1584,10 @@ D:\\path\\to\\fish-state.json
         setTalking(false)
         setDraft('')
         setMicIssue(null)
+        setAudioError(null)
         if (!options.keepError) setCallError(null)
         setPhase(nextPhase || 'idle')
-        if (active && typeof active.provider.stop === 'function' && !options.skipStop) {
+        if (active && typeof active.provider.stop === 'function') {
           try { const r = active.provider.stop(reason); if (r && typeof r.then === 'function') await r } catch (e) {}
         }
       }, [cleanupMedia])
@@ -1468,47 +1601,38 @@ D:\\path\\to\\fish-state.json
         if (!raw) return
         const ts = typeof payload.ts === 'number' && Number.isFinite(payload.ts) ? payload.ts : Date.now()
         setCaptions(prev => {
-          const last = prev[prev.length - 1]
-          if (last && last.role === role && last.text === raw) return prev
-          return prev.concat([{ id: 'cap-' + ts + '-' + prev.length, role, text: raw, textEn: rawEn, final: !!payload.final, ts }]).slice(-24)
+          const id = payload.id == null ? null : role + ':' + payload.id
+          const i = id ? prev.findIndex(c=>c.id===id) : -1
+          if (i>=0 && prev[i].final) return prev
+          const cap = {id:id || 'cap-'+ts+'-'+prev.length, role, text:raw, textEn:rawEn, final:payload.final!==false, ts}
+          return i<0 ? prev.concat(cap).slice(-24) : prev.map((c,j)=>j===i ? cap : c)
         })
       }, [])
 
       const handleProviderEvent = useCallback((gen, kind, payload) => {
         const current = sessionRef.current
-        if (!current || current.gen !== gen) return
+        if (!current || current.gen !== gen) { releaseStream(payload?.stream); return }
         const data = payload && typeof payload === 'object' ? payload : {}
         if (kind === 'state') {
           const next = data.state
-          if (next === 'ended') { void endCall('hangup', 'ended', { skipStop: true }); return }
-          if (next === 'error') { setCallError(String(data.detail || '通话提供方报告错误')); void endCall('error', 'error', { skipStop: true, keepError: true }); return }
-          if (next === 'connecting' || next === 'connected' || next === 'speaking' || next === 'listening') {
+          if (next === 'ended') { void endCall('hangup', 'ended'); return }
+          if (next === 'error') { setCallError(String(data.detail || '通话提供方报告错误')); void endCall('error', 'error', { keepError: true }); return }
+          if (next === 'connecting' || next === 'connected' || next === 'speaking' || next === 'listening' || next === 'thinking') {
             if (next !== 'connecting' && connectedAtRef.current == null) connectedAtRef.current = Date.now()
             setPhase(next)
-            if (next === 'connected' || next === 'speaking') setTalking(false)
+            if (next !== 'listening') setTalking(false)
           }
-          if (data.detail) setStateDetail(String(data.detail).slice(0, 180))
         } else if (kind === 'caption') {
           addCaption(data)
         } else if (kind === 'audio') {
-          const el = remoteAudioRef.current
-          if (!el) return
-          try {
-            if (data.stream && typeof data.stream === 'object') {
-              if (remoteUrlRef.current) { try { URL.revokeObjectURL(remoteUrlRef.current) } catch (e) {}; remoteUrlRef.current = null }
-              el.srcObject = data.stream
-            } else if (data.blob && typeof data.blob === 'object') {
-              if (remoteUrlRef.current) { try { URL.revokeObjectURL(remoteUrlRef.current) } catch (e) {} }
-              remoteUrlRef.current = URL.createObjectURL(data.blob)
-              el.srcObject = null
-              el.src = remoteUrlRef.current
-            }
-            el.muted = outputMutedRef.current
-            const p = el.play && el.play(); if (p && typeof p.catch === 'function') p.catch(err => setAudioError(String(err && err.message || err)))
-          } catch (err) { setAudioError(String(err && err.message || err)) }
+          enqueue(current,data)
+        } else if (kind === 'level') {
+          meter(inputBar,Number(data.rms)||0)
+        } else if (kind === 'handsFree') {
+          setHandsFree(!!data.on)
         } else if (kind === 'error') {
           setCallError(String(data.message || data.code || '通话提供方错误'))
-          void endCall('error', 'error', { skipStop: true, keepError: true })
+          void endCall('error', 'error', { keepError: true })
         } else if (kind === 'notice') {
           setCallError(String(data.message || data.text || '通话提示').slice(0, 240))
         }
@@ -1529,14 +1653,16 @@ D:\\path\\to\\fish-state.json
       }, [callConnected, phase])
 
       useEffect(() => {
-        const onVisibility = () => { if (document.visibilityState === 'hidden' && sessionRef.current) void endCall('blur', 'idle') }
-        const onWindowBlur = () => { if (sessionRef.current) void endCall('blur', 'idle') }
+        const onVisibility = () => { if ((document.hidden || document.visibilityState === 'hidden') && (sessionRef.current || startingRef.current)) void endCall('blur', 'idle') }
+        const onWindowBlur = () => { if (sessionRef.current || startingRef.current) void endCall('blur', 'idle') }
         document.addEventListener('visibilitychange', onVisibility)
         window.addEventListener('blur', onWindowBlur)
+        window.addEventListener('pagehide', onWindowBlur)
         return () => {
           document.removeEventListener('visibilitychange', onVisibility)
           window.removeEventListener('blur', onWindowBlur)
-          if (sessionRef.current) void endCall('unmount', 'idle')
+          window.removeEventListener('pagehide', onWindowBlur)
+          if (sessionRef.current || startingRef.current) void endCall('unmount', 'idle')
         }
       }, [endCall])
 
@@ -1548,9 +1674,9 @@ D:\\path\\to\\fish-state.json
       useEffect(() => {
         if (!embedded || typeof onLiveSubtitle !== 'function') return
         if (!inCall) { onLiveSubtitle(null); return }
-        const last = captions.length ? captions[captions.length - 1] : null
-        onLiveSubtitle({ active: true, connected: callConnected, phase, text: last ? last.text : '', textEn: last ? (last.textEn || '') : '', role: last ? last.role : '', ts: last ? last.ts : 0 })
-      }, [embedded, inCall, captions, onLiveSubtitle, phase])
+        const last = captions.slice().reverse().find(c=>c.role==='peer')
+        onLiveSubtitle({ active: true, talking, handsFree, audible:playing && !outputMuted, connected: callConnected, phase, text: last ? last.text : '', textEn: last ? (last.textEn || '') : '', role: last ? last.role : '', ts: last ? last.ts : 0 })
+      }, [embedded, inCall, captions, onLiveSubtitle, phase, talking, handsFree, playing, outputMuted])
 
       const startCall = useCallback(async () => {
         const provider = activeProvider
@@ -1560,7 +1686,6 @@ D:\\path\\to\\fish-state.json
         setCaptions([])
         setCallError(null)
         setAudioError(null)
-        setStateDetail('')
         setMicIssue(null)
         setMuted(false)
         setTalking(false)
@@ -1578,16 +1703,16 @@ D:\\path\\to\\fish-state.json
             if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
               const err = new Error('getUserMedia unavailable'); err.name = 'NotSupportedError'; throw err
             }
-            stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+            stream = await navigator.mediaDevices.getUserMedia({ audio: {echoCancellation:true,noiseSuppression:true,autoGainControl:true} })
           } catch (err) {
             const name = err && err.name ? String(err.name) : ''
             issue = (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') ? 'permission_denied'
               : (name === 'NotFoundError' || name === 'DevicesNotFoundError') ? 'no_device'
                 : (name === 'NotReadableError' || name === 'TrackStartError') ? 'unreadable' : 'unsupported'
-            setMicIssue(issue)
+            if (gen === generationRef.current) setMicIssue(issue)
           }
         }
-        if (gen !== generationRef.current) { if (stream) for (const track of stream.getTracks()) { try { track.stop() } catch (e) {} }; startingRef.current = false; return }
+        if (gen !== generationRef.current) { if (stream) for (const track of stream.getTracks()) { try { track.stop() } catch (e) {} }; return }
         if (issue && provCaps.text !== true) {
           setCallError(t('call.mic.' + issue))
           setPhase('error')
@@ -1596,12 +1721,33 @@ D:\\path\\to\\fish-state.json
         }
         if (stream) {
           localStreamRef.current = stream
-          for (const track of stream.getAudioTracks()) track.enabled = true
+          for (const track of stream.getAudioTracks()) {
+            track.enabled = true
+            const settings = track.getSettings?.() || {}
+            if (['echoCancellation','noiseSuppression','autoGainControl'].some(k=>settings[k]!==true)) setCallError('麦克风处理设置未全部确认，建议戴耳机')
+          }
         }
         try {
           const AC = window.AudioContext || window.webkitAudioContext
           if (AC) { audioCtxRef.current = new AC(); if (audioCtxRef.current.state === 'suspended' && audioCtxRef.current.resume) audioCtxRef.current.resume().catch(() => {}) }
         } catch (e) { audioCtxRef.current = null }
+        if (stream && audioCtxRef.current) {
+          try {
+            const ctx = audioCtxRef.current
+            const analyser = ctx.createAnalyser()
+            ctx.createMediaStreamSource(stream).connect(analyser)
+            const samples = new Float32Array(analyser.fftSize)
+            const read = () => {
+              if (localStreamRef.current !== stream) return
+              analyser.getFloatTimeDomainData(samples)
+              let sum = 0
+              for (const sample of samples) sum += sample*sample
+              meter(inputBar,stream.getAudioTracks().some(t=>t.enabled) ? Math.sqrt(sum/samples.length) : 0)
+              inputFrame.current = requestAnimationFrame(read)
+            }
+            read()
+          } catch { meter(inputBar,0) }
+        }
         const abort = typeof AbortController === 'function' ? new AbortController() : null
         const session = {
           callId: 'fhc-' + Date.now(),
@@ -1609,7 +1755,7 @@ D:\\path\\to\\fish-state.json
           localAudioStream: stream || undefined,
           emit: (kind, payload) => handleProviderEvent(gen, kind, payload),
         }
-        sessionRef.current = { gen, provider, session, abort }
+        sessionRef.current = { gen, provider, session, abort, queue:[], seen:new Set(), cancelled:new Set() }
         setPhase('connecting')
         try {
           const ret = provider.start(session)
@@ -1617,16 +1763,16 @@ D:\\path\\to\\fish-state.json
         } catch (err) {
           if (gen === generationRef.current) {
             setCallError(String(err && err.message || err))
-            await endCall('error', 'error', { skipStop: true, keepError: true })
+            await endCall('error', 'error', { keepError: true })
           }
         }
-        startingRef.current = false
+        if (gen === generationRef.current) startingRef.current = false
       }, [activeProvider, endCall, handleProviderEvent, t])
 
       const chooseProvider = (id) => {
         if (!id) return
         if (activeProvider && id === activeProvider.id) return
-        if (sessionRef.current) void endCall('switch', 'idle')
+        if (sessionRef.current || startingRef.current) void endCall('switch', 'idle')
         setSelectedId(id)
       }
 
@@ -1645,13 +1791,14 @@ D:\\path\\to\\fish-state.json
         const next = !outputMuted
         outputMutedRef.current = next
         setOutputMuted(next)
+        if (next) meter(outputBar,0)
         if (remoteAudioRef.current) remoteAudioRef.current.muted = next
       }
 
       const sendText = async () => {
         const text = draft.trim()
         const active = sessionRef.current
-        if (!text || !active || !canUseText || !callConnected) return
+        if (busy || !text || !active || !canUseText || !callConnected) return
         if (typeof active.provider.sendText !== 'function') { setCallError('CallProvider 未实现 sendText'); return }
         addCaption({ role: 'user', text, final: true, ts: Date.now() })
         setDraft('')
@@ -1688,24 +1835,22 @@ D:\\path\\to\\fish-state.json
       }
       const toggleTalk = () => { if (talking) finishTalk(); else beginTalk() }
 
-      const petDesired = phase === 'speaking' ? 'wave' : phase === 'listening' ? 'seek' : 'idle'
-      const pet = usePetClips(!embedded && motionActive && !!activeProvider && inCall, petDesired)
-
       let statusLabel = 'IDLE'
       if (!activeProvider) statusLabel = 'DISABLED'
       else if (micIssue) statusLabel = micIssue === 'permission_denied' ? 'DENIED' : micIssue === 'no_device' ? 'NO MIC' : micIssue === 'unreadable' ? 'MIC BUSY' : 'NO MIC API'
       else if (phase === 'requesting' || phase === 'connecting') statusLabel = 'CONNECTING'
-      else if (phase === 'connected' || phase === 'speaking' || phase === 'listening') statusLabel = muted ? 'MUTED' : 'LIVE'
+      else if (phase === 'connected' || phase === 'speaking' || phase === 'listening' || phase === 'thinking') statusLabel = muted ? 'MUTED' : 'LIVE'
       else if (phase === 'error') statusLabel = 'ERROR'
       else if (phase === 'ended') statusLabel = 'ENDED'
+      if (callConnected) statusLabel = playing && !outputMuted ? (isZh?'在说':'Speaking')
+        : phase === 'thinking' ? (isZh?'正在想':'Thinking')
+        : phase === 'listening' && !muted ? (isZh?'在听':'Listening')
+        : queued && outputMuted ? (isZh?'已静音':'Muted') : (isZh?'已接通':'Connected')
       const seconds = connectedAtRef.current != null ? Math.max(0, Math.floor((now - connectedAtRef.current) / 1000)) : 0
-      const shownCaptions = captions.slice(-3)
       const micMessage = micIssue ? t('call.mic.' + micIssue) : ''
       const providerLabel = activeProvider ? (activeProvider.label || activeProvider.id) : t('call.noProvider')
-      const detailText = stateDetail ? String(stateDetail) : ''
       const timerLabel = callConnected ? fmtCallClock(seconds) : '00:00'
       const primaryLabel = inCall ? t('call.hangup') : t('call.start')
-      const canPrimary = !!activeProvider && !(phase === 'requesting') && !(phase === 'connecting')
       const compactCall = !!compact
       const compactProvider = compactCall ? String(providerLabel).split(/[·（(]/)[0].trim() : providerLabel
       const textToggleLabel = compactCall ? (textOpen ? (isZh ? '收起' : 'Hide') : (isZh ? '文字' : 'Text')) : (textOpen ? t('call.textClose') : t('call.textOpen'))
@@ -1713,12 +1858,16 @@ D:\\path\\to\\fish-state.json
       const outputToggleLabel = compactCall ? (isZh ? (outputMuted ? '开声' : '静音') : (outputMuted ? 'Sound' : 'Mute')) : (outputMuted ? t('call.outputUnmute') : t('call.outputMute'))
       const talkLabel = talking ? t('call.talkStop') : t('call.talk')
       const talkAria = talking ? (isZh ? '说完并发送' : 'Done speaking, send') : (isZh ? '点击说话' : 'Speak now')
-      const talkDisabled = !canPushToTalk || !callConnected || (!talking && phase !== 'connected')
+      const talkDisabled = queued || handsFree || !canPushToTalk || !callConnected || (!talking && phase !== 'connected')
 
-      if (embedded) {
-        return h('div', { className: 'fh-stage-call' + (inCall ? ' is-live' : '') + (activeProvider ? ' has-provider' : ' no-provider'), 'data-phase': statusLabel.toLowerCase().replace(/\s+/g, '-'), role: 'region', 'aria-label': t('call.title') },
-          h('div', { className: 'fh-stage-call-top' },
-            h('span', { className: 'fh-stage-call-kicker' }, 'CALL'),
+      const freeCap = activeProvider?.handsFree && typeof activeProvider.setHandsFree === 'function'
+      const busy = queued || talking || phase==='thinking' || (phase==='listening' && !handsFree)
+      const lastLocal = captions.slice().reverse().find(c=>c.role!=='peer')
+      return h('div', { className: 'fh-stage-call' + (inCall ? ' is-live' : '') + (activeProvider ? ' has-provider' : ' no-provider'), 'data-phase': statusLabel.toLowerCase().replace(/\s+/g, '-'), role: 'region', 'aria-label': t('call.title') },
+          h('div', { className: 'fh-stage-call-top', role:'status' },
+            h('span', { className: 'fh-stage-call-kicker' }, isMock?'MOCK · 非真实通话':handsFree?(isZh?'连续':'MIC ON'):'CALL'),
+            callConnected && h('span',{className:'fh-call-linkstate',title:isZh?'浏览器联网状态，不代表链路质量':'Browser network status'},offline?(isZh?'离线':'Offline'):(isZh?'在线':'Online')),
+            h('span',{className:'fh-levels','aria-label':'输入 / 输出 RMS'},h('i',{ref:inputBar}),h('i',{ref:outputBar})),
             activeProvider && !compactCall ? h('span', { className: 'fh-stage-call-mode' }, canUseAudioIn ? 'VOICE' : 'TEXT') : null,
             h('b', { className: 'fh-stage-call-provider' }, compactProvider),
             h('span', { className: 'fh-call-status', 'data-phase': statusLabel.toLowerCase().replace(/\s+/g, '-') }, statusLabel),
@@ -1730,8 +1879,14 @@ D:\\path\\to\\fish-state.json
           callError ? h('div', { className: 'fh-call-alert', role: 'alert' }, h('span', null, callError)) : null,
           audioError ? h('div', { className: 'fh-call-alert', role: 'alert' }, h('span', null, audioError)) : null,
           !activeProvider ? h('p', { className: 'fh-stage-call-empty' }, t('call.noProviderHint'), h('button', { type: 'button', className: 'fh-stage-call-link', onClick: onOpenConnect }, t('call.openConnect'))) : null,
+          h('div',{className: 'fh-call-captions', role: 'log', 'aria-live': 'polite', 'aria-label': t('call.captions')},
+            lastLocal ? lastLocal.text : freeCap ? (isZh?'连续语音自动分句发送，写入聊天记录 · 播报时闭麦':'Hands free sends each turn to chat history. Mic pauses during playback.') : canPushToTalk ? t('call.privacyTalk') : ''),
           h('div', { className: 'fh-stage-call-controls' },
-            h('button', { type: 'button', className: 'fh-call-mainbtn' + (inCall ? ' is-hangup' : ''), disabled: !activeProvider || phase === 'requesting' || phase === 'connecting', onClick: () => { if (inCall) void endCall('hangup', 'idle'); else void startCall() } }, primaryLabel),
+            freeCap && h('button',{type:'button',className:'fh-call-btn fh-free'+(handsFree?' is-on':''),'aria-pressed':handsFree,disabled:!callConnected || (!handsFree && busy),
+              onClick:()=>{setCallError(null); void activeProvider.setHandsFree(!handsFree)}},handsFree?(isZh?'关闭连续':'Stop mic'):(isZh?'连续语音':'Hands free')),
+            caps.audioOut && h('button',{type:'button',className:'fh-call-btn fh-cut',disabled:!queued,onClick:interrupt},isZh?'打断':'Stop'),
+            props.fullscreen && h('button',{type:'button',className:'fh-call-btn',onClick:props.fullscreen},isZh?'全屏':'Full'),
+            h('button', { type: 'button', className: 'fh-call-mainbtn' + (inCall ? ' is-hangup' : ''), disabled: !activeProvider, onClick: () => { if (inCall) void endCall('hangup', 'idle'); else void startCall() } }, primaryLabel),
             canPushToTalk ? h('button', { type: 'button', className: 'fh-call-btn' + (talking ? ' is-on is-talking' : ''), disabled: talkDisabled, 'aria-pressed': talking, 'aria-label': talkAria, title: talkAria, onClick: toggleTalk }, talkLabel) : null,
             canUseAudioIn && !canPushToTalk ? h('button', { type: 'button', className: 'fh-call-btn' + (muted ? ' is-on' : ''), disabled: !localStreamRef.current || !inCall, 'aria-pressed': muted, onClick: toggleMute }, muted ? t('call.unmute') : t('call.mute')) : null,
             caps.audioOut === true ? h('button', { type: 'button', className: 'fh-call-btn' + (outputMuted ? ' is-on' : ''), disabled: !inCall, 'aria-pressed': outputMuted, 'aria-label': outputMuted ? t('call.outputUnmute') : t('call.outputMute'), title: outputMuted ? t('call.outputUnmute') : t('call.outputMute'), onClick: toggleOutputMute }, outputToggleLabel) : null,
@@ -1741,84 +1896,9 @@ D:\\path\\to\\fish-state.json
           canUseText && textOpen ? h('form', { className: 'fh-stage-call-form', onSubmit: e => { e.preventDefault(); void sendText() } },
             h('label', { htmlFor: 'fhStageCallTextInput', className: 'fh-sr' }, t('call.textInput')),
             h('input', { id: 'fhStageCallTextInput', type: 'text', value: draft, onChange: e => setDraft(e.target.value), placeholder: textPlaceholder, disabled: !callConnected, maxLength: 500, autoComplete: 'off' }),
-            h('button', { type: 'submit', className: 'fh-btn', disabled: !callConnected || !draft.trim() }, t('call.send'))
+            h('button', { type: 'submit', className: 'fh-btn', disabled: busy || !callConnected || !draft.trim() }, t('call.send'))
           ) : null,
-          h('audio', { ref: remoteAudioRef, className: 'fh-call-remote-audio', muted: outputMuted, playsInline: true })
         )
-      }
-
-      const peerNode = activeProvider
-        ? h('div', { className: 'fh-call-peer' + (callConnected ? ' is-live' : ''), 'data-state': phase },
-            h('video', { ref: pet.videoARef, className: 'fh-call-vid' + (pet.activeSlot === 'a' ? ' on' : ''), src: MEDIA.pet[pet.slotClips.a], muted: true, loop: !PET_ONESHOT.has(pet.slotClips.a), playsInline: true, preload: 'auto', tabIndex: -1, 'aria-hidden': 'true', onCanPlay: () => pet.onSlotCanPlay('a'), onEnded: () => pet.onSlotEnded('a') }),
-            h('video', { ref: pet.videoBRef, className: 'fh-call-vid' + (pet.activeSlot === 'b' ? ' on' : ''), src: MEDIA.pet[pet.slotClips.b], muted: true, loop: !PET_ONESHOT.has(pet.slotClips.b), playsInline: true, preload: 'auto', tabIndex: -1, 'aria-hidden': 'true', onCanPlay: () => pet.onSlotCanPlay('b'), onEnded: () => pet.onSlotEnded('b') }),
-            h('div', { className: 'fh-call-peer-tag' }, isMock ? 'LOCAL MOCK · 非真实通话' : t('call.peerLabel')),
-            h('div', { className: 'fh-call-peer-state' }, callConnected ? t('call.connected') : t('call.standby')),
-            h('div', { className: 'fh-call-captions', role: 'log', 'aria-live': 'polite', 'aria-label': t('call.captions') },
-              shownCaptions.length ? shownCaptions.map((c, i) => h('p', { key: c.id, className: 'fh-call-cap is-' + c.role + (i === shownCaptions.length - 1 ? ' is-last' : '') }, h('span', null, t('call.role.' + c.role) + '  '), c.text)) : h('p', { className: 'fh-call-cap is-empty' }, t('call.noCaptions'))
-            )
-          )
-        : h('div', { className: 'fh-call-peer is-empty', role: 'status' },
-            h('div', { className: 'fh-call-empty-mark', 'aria-hidden': 'true' }, 'NO PROVIDER'),
-            h('b', null, t('call.noProvider')),
-            h('p', null, t('call.noProviderHint')),
-            h('button', { type: 'button', className: 'fh-btn', onClick: onOpenConnect }, t('call.openConnect'))
-          )
-
-      return h('section', { className: 'fh-detail fh-call-view' },
-        h('header', { className: 'fh-dhead' },
-          h('div', { className: 'fh-dhead-main' },
-            h('p', { className: 'fh-kicker' }, h('span', { className: 'fh-code' }, 'CALL'), t('call.kicker')),
-            h('h1', { className: 'fh-dtitle', tabIndex: -1, ref: headingRef }, t('call.title')),
-            h('p', { className: 'fh-dsub' }, t('call.subtitle'))
-          ),
-          h('div', { className: 'fh-dactions' },
-            h('button', { type: 'button', className: 'fh-btn fh-btn-primary', onClick: onBack }, t('action.back')),
-            h('button', { type: 'button', className: 'fh-btn', onClick: onHome }, t('action.home'))
-          )
-        ),
-        h('div', { className: 'fh-call-headline' },
-          h('div', { className: 'fh-call-source' }, h('span', null, t('call.source')), h('b', null, providerLabel)),
-          h('span', { className: 'fh-call-status', 'data-phase': statusLabel.toLowerCase().replace(/\s+/g, '-') }, statusLabel),
-          h('span', { className: 'fh-call-timer', 'aria-label': t('call.timer') }, timerLabel)
-        ),
-        h('div', { className: 'fh-call-tools' },
-          allProviders.length > 1 ? h('label', { className: 'fh-call-picker' }, h('span', null, t('call.provider.choose')),
-            h('select', { value: activeProvider ? activeProvider.id : '', onChange: e => chooseProvider(e.target.value), 'aria-label': t('call.provider.choose') },
-              allProviders.map(p => h('option', { key: p.id, value: p.id }, p.label || p.id))
-            )
-          ) : null,
-          h('label', { className: 'fh-call-mock' },
-            h('input', { type: 'checkbox', checked: mockOn, onChange: e => setMockOn(e.target.checked) }),
-            h('span', null, t('call.mockEnable'))
-          )
-        ),
-        h('div', { className: 'fh-call-stage' },
-          peerNode,
-          h('audio', { ref: remoteAudioRef, className: 'fh-call-remote-audio', muted: outputMuted, playsInline: true })
-        ),
-        detailText ? h('p', { className: 'fh-call-detail' }, detailText) : null,
-        micMessage ? h('div', { className: 'fh-call-alert is-mic', role: 'alert' }, h('b', null, t('call.mic.title')), h('span', null, micMessage), canUseText ? h('em', null, t('call.mic.textFallback')) : null) : null,
-        callError ? h('div', { className: 'fh-call-alert', role: 'alert' }, h('b', null, t('call.error')), h('span', null, callError)) : null,
-        audioError ? h('div', { className: 'fh-call-alert', role: 'alert' }, h('b', null, t('call.audioError')), h('span', null, audioError)) : null,
-        h('div', { className: 'fh-call-controls' },
-          h('button', { type: 'button', className: 'fh-call-mainbtn' + (inCall ? ' is-hangup' : ''), disabled: !activeProvider || (phase === 'requesting') || (phase === 'connecting'), onClick: () => { if (inCall) void endCall('hangup', 'idle'); else void startCall() } }, primaryLabel),
-          canPushToTalk ? h('button', { type: 'button', className: 'fh-call-btn' + (talking ? ' is-on is-talking' : ''), disabled: talkDisabled, 'aria-pressed': talking, 'aria-label': talkAria, title: talkAria, onClick: toggleTalk }, talkLabel) : null,
-          canUseAudioIn && !canPushToTalk ? h('button', { type: 'button', className: 'fh-call-btn' + (muted ? ' is-on' : ''), disabled: !localStreamRef.current || !inCall, 'aria-pressed': muted, onClick: toggleMute }, muted ? t('call.unmute') : t('call.mute')) : null,
-          h('button', { type: 'button', className: 'fh-call-btn' + (outputMuted ? ' is-on' : ''), disabled: !inCall, 'aria-pressed': outputMuted, onClick: toggleOutputMute }, outputMuted ? t('call.outputUnmute') : t('call.outputMute')),
-          canUseText ? h('button', { type: 'button', className: 'fh-call-btn' + (textOpen ? ' is-on' : ''), disabled: !inCall, 'aria-expanded': textOpen, onClick: () => setTextOpen(v => !v) }, textOpen ? t('call.textClose') : t('call.textOpen')) : null,
-          h('span', { className: 'fh-call-privacy' }, canPushToTalk ? t('call.privacyTalk') : t('call.privacy'))
-        ),
-        canUseText && textOpen ? h('form', { className: 'fh-call-textform', onSubmit: e => { e.preventDefault(); void sendText() } },
-          h('label', { htmlFor: 'fhCallTextInput', className: 'fh-sr' }, t('call.textInput')),
-          h('input', { id: 'fhCallTextInput', type: 'text', value: draft, onChange: e => setDraft(e.target.value), placeholder: t('call.textPlaceholder'), disabled: !callConnected, maxLength: 500, autoComplete: 'off' }),
-          h('button', { type: 'submit', className: 'fh-btn', disabled: !callConnected || !draft.trim() }, t('call.send')),
-          h('p', null, t('call.textHint'))
-        ) : null,
-        h('div', { className: 'fh-call-note' },
-          h('span', null, t('call.boundary')),
-          h('span', null, t('call.noProvider') + ' ⇢ ' + t('call.noProviderHint'))
-        )
-      )
     }
     function dynVal(metric) {
       return fmtNumber(metric.value) + (metric.unit ? metric.unit : '')
@@ -2573,15 +2653,10 @@ D:\\path\\to\\fish-state.json
       const [cameraIssue, setCameraIssue] = useState('')
       const [cameraFrameUrl, setCameraFrameUrl] = useState('')
       const [liveSubtitle, setLiveSubtitle] = useState(null)
-      const [callOpen, setCallOpen] = useState(false)
+      const [callOpen, setCallOpen] = useState(!!props.openTray)
+      useEffect(() => { if (props.openTray) setCallOpen(true) },[props.openTray])
       const [roomDirector, setRoomDirector] = useState('full')
-      const [roomNearClip, setRoomNearClip] = useState('bust_idle_01')
       const [roomTake, setRoomTake] = useState(0)
-      const roomConnectedRef = useRef(false)
-      const roomSpeechTimerRef = useRef(0)
-      const roomLastCaptionRef = useRef('')
-      const roomWasConnectedRef = useRef(false)
-      const roomWasSpeakingRef = useRef(false)
       const roomKeepNearRef = useRef(false)
       useEffect(() => {
         const el = rootRef.current
@@ -2610,101 +2685,30 @@ D:\\path\\to\\fish-state.json
       const roomConnected = !!(liveOn && liveSubtitle.connected)
       const roomSeen = !!(cameraState === 'ready' && cameraPresence.visible)
       const roomKeepNear = !!(roomConnected || roomSeen)
-      roomConnectedRef.current = roomConnected
+      useEffect(()=>props.pinRoom?.(callOpen || liveOn || cameraState==='ready' || cameraState==='requesting'),[callOpen,liveOn,cameraState,props.pinRoom])
       roomKeepNearRef.current = roomKeepNear
 
       // Director: fullbody idle → approach → bust states → withdraw → fullbody idle.
       // prefersReduced skips both transitions (no autoplay of a moving clip).
       useEffect(() => {
-        if (prefersReduced) {
+        if (prefersReduced || !motionOn) {
           const next = roomKeepNear ? 'bust' : 'full'
           if (roomDirector !== next) setRoomDirector(next)
           return
         }
         if (roomKeepNear) {
-          if (roomDirector === 'full') {
+          if (roomDirector === 'full' || roomDirector === 'withdraw') {
             setRoomTake(n => n + 1)
             setRoomDirector('approach')
           }
-        } else if (roomDirector === 'bust') {
+        } else if (roomDirector === 'bust' || roomDirector === 'approach') {
           setRoomDirector('withdraw')
         }
-      }, [roomKeepNear, roomDirector, prefersReduced])
+      }, [roomKeepNear, roomDirector, prefersReduced,motionOn])
 
-      // The text provider emits listening → speaking → connected, and captions.
-      // User talking = bust_listen; peer reply = bust_speak (or bust_teary for
-      // affect words), held for a readable beat, then bust_idle.
-      useEffect(() => {
-        if (!roomConnected) {
-          roomWasConnectedRef.current = false
-          roomWasSpeakingRef.current = false
-          roomLastCaptionRef.current = ''
-          if (roomSpeechTimerRef.current) {
-            window.clearTimeout(roomSpeechTimerRef.current)
-            roomSpeechTimerRef.current = 0
-          }
-          setRoomNearClip('bust_idle_01')
-          return
-        }
-        if (!roomWasConnectedRef.current) {
-          roomWasConnectedRef.current = true
-          roomWasSpeakingRef.current = false
-          roomLastCaptionRef.current = ''
-          if (roomSpeechTimerRef.current) {
-            window.clearTimeout(roomSpeechTimerRef.current)
-            roomSpeechTimerRef.current = 0
-          }
-          setRoomNearClip('bust_idle_01')
-        }
-        const phase = liveSubtitle.phase || ''
-        const role = liveSubtitle.role || ''
-        const text = liveSubtitle.text || ''
-        const wasSpeaking = roomWasSpeakingRef.current
-        if (phase === 'speaking') {
-          roomWasSpeakingRef.current = true
-          setRoomNearClip(prev => (prev === 'bust_speak_01' || prev === 'bust_teary_01') ? prev : 'bust_speak_01')
-        }
-        if (role === 'user' || phase === 'listening') {
-          roomWasSpeakingRef.current = false
-          if (roomSpeechTimerRef.current) {
-            window.clearTimeout(roomSpeechTimerRef.current)
-            roomSpeechTimerRef.current = 0
-          }
-          setRoomNearClip('bust_listen_01')
-          return
-        }
-        if (role === 'peer' && text) {
-          const key = String(liveSubtitle.ts || 0) + '|' + text
-          if (key !== roomLastCaptionRef.current) {
-            roomLastCaptionRef.current = key
-            const teary = /(抱抱|想你|爱你|舍不得|泪|哭|委屈|心疼|感动|别怕|不怕|辛苦|累|一直在|回来|乖)/.test(text)
-            setRoomNearClip(teary ? 'bust_teary_01' : 'bust_speak_01')
-            if (roomSpeechTimerRef.current) window.clearTimeout(roomSpeechTimerRef.current)
-            roomSpeechTimerRef.current = 0
-            if (teary) {
-              const hold = Math.min(9000, Math.max(5200, 1400 + text.length * 130))
-              roomSpeechTimerRef.current = window.setTimeout(() => {
-                roomSpeechTimerRef.current = 0
-                if (roomConnectedRef.current) setRoomNearClip('bust_idle_01')
-              }, hold)
-            }
-          }
-        }
-        if (phase === 'connected' && wasSpeaking) {
-          roomWasSpeakingRef.current = false
-          if (!roomSpeechTimerRef.current) setRoomNearClip(prev => prev === 'bust_speak_01' ? 'bust_idle_01' : prev)
-        }
-        if (role === 'system' && phase === 'connected' && !roomSpeechTimerRef.current) {
-          setRoomNearClip('bust_idle_01')
-        }
-      }, [roomConnected, liveSubtitle])
-
-      useEffect(() => () => {
-        if (roomSpeechTimerRef.current) {
-          window.clearTimeout(roomSpeechTimerRef.current)
-          roomSpeechTimerRef.current = 0
-        }
-      }, [])
+      const roomNearClip = liveSubtitle?.audible ? 'bust_speak_01'
+        : liveSubtitle?.phase === 'listening' && (liveSubtitle.talking || liveSubtitle.handsFree)
+          ? 'bust_listen_01' : 'bust_idle_01'
 
       const onRoomClipEnded = useCallback((ended) => {
         if (ended === 'approach_01') setRoomDirector(roomKeepNearRef.current ? 'bust' : 'withdraw')
@@ -2715,10 +2719,18 @@ D:\\path\\to\\fish-state.json
           } else setRoomDirector('full')
         }
       }, [])
-      const roomDesiredClip = roomDirector === 'approach' ? 'approach_01'
+      const requestedClip = roomDirector === 'approach' ? 'approach_01'
         : roomDirector === 'withdraw' ? 'withdraw_01'
           : roomDirector === 'bust' ? roomNearClip
             : 'idleBreath'
+      const [roomDesiredClip, setDesired] = useState(requestedClip)
+      const changedAt = useRef(0)
+      useEffect(()=>{
+        if (requestedClip === roomDesiredClip) return
+        const delay = motionActive ? Math.max(0,400-(performance.now()-changedAt.current)) : 0
+        const id = setTimeout(()=>{ changedAt.current = performance.now(); setDesired(requestedClip) },delay)
+        return ()=>clearTimeout(id)
+      },[requestedClip,roomDesiredClip,motionActive])
       const pet = usePetClips(motionActive, roomDesiredClip, onRoomClipEnded)
       const state = result && result.state ? result.state : null
       const fish = state && state.fish ? state.fish : null
@@ -2759,9 +2771,32 @@ D:\\path\\to\\fish-state.json
         }
       }, [cameraBridge])
       const stopCamera = useCallback(() => {
-        if (!cameraBridge) return
+        if (!cameraBridge || cameraBridge.snapshot?.()?.state === 'idle') return
         try { const r = cameraBridge.stop(); if (r && typeof r.catch === 'function') r.catch(() => {}) } catch (e) {}
       }, [cameraBridge])
+      const wasLive = useRef(false)
+      useEffect(()=>{
+        if (wasLive.current && !liveOn) stopCamera()
+        wasLive.current = liveOn
+      },[liveOn,stopCamera])
+      useEffect(()=>{
+        const hide = ()=>{ if (document.hidden) stopCamera() }
+        window.addEventListener('blur',stopCamera)
+        window.addEventListener('pagehide',stopCamera)
+        document.addEventListener('visibilitychange',hide)
+        return ()=>{
+          window.removeEventListener('blur',stopCamera)
+          window.removeEventListener('pagehide',stopCamera)
+          document.removeEventListener('visibilitychange',hide)
+        }
+      },[stopCamera])
+      const fullscreen = async ()=>{
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen()
+          else await rootRef.current.closest('.fh-root').requestFullscreen()
+        } catch { setScreenError(isZh?'浏览器未允许全屏':'Fullscreen unavailable') }
+      }
+      const [screenError,setScreenError] = useState('')
       const motionLabel = prefersReduced ? t('action.motionReduced') : motionOn ? t('action.motionPause') : t('action.motionPlay')
       let cameraSenseLabel = ''
       if (cameraState === 'ready') {
@@ -2774,7 +2809,11 @@ D:\\path\\to\\fish-state.json
         }
       }
       const cameraPresenceTitle = isZh ? '只在本机分析画面，不上传。' : 'Analyzed locally on this device; video is not uploaded.'
-      const cameraBlockedLabel = /NotAllowed|SecurityError/.test(cameraIssue) ? 'CAMERA DENIED · RETRY' : /NotReadable|TrackStart/.test(cameraIssue) ? 'CAMERA BUSY · RETRY' : /NotFound|DevicesNotFound/.test(cameraIssue) ? 'NO CAMERA' : 'CAMERA BLOCKED · RETRY'
+      const cameraBlockedLabel = /NotAllowed|SecurityError|denied|拒绝/i.test(cameraIssue) ? (isZh?'未授权 · 重试':'CAMERA DENIED · RETRY')
+        : /NotReadable|TrackStart/.test(cameraIssue) ? (isZh?'设备占用 · 重试':'CAMERA BUSY · RETRY')
+        : /NotFound|NoCamera|no device/i.test(cameraIssue) ? (isZh?'没有摄像头':'NO CAMERA')
+        : /bridge|offline|fetch/i.test(cameraIssue) ? (isZh?'摄像头桥不可用':'NO BRIDGE')
+        : (isZh?'摄像头不可用 · 重试':'CAMERA UNAVAILABLE')
       // The 0.17 composition stays; these are now live adapter fields.
       // The reference's invented SSGA/SSOA/neuron numbers intentionally die here.
       const source = state && state.source ? state.source : null
@@ -2896,7 +2935,7 @@ D:\\path\\to\\fish-state.json
                     cameraFrameUrl
                       ? h('img', { className: 'fh-ref-camera-video', src: cameraFrameUrl, alt: '前置摄像头画面', draggable: false, onClick: stopCamera })
                       : h('div', { className: 'fh-ref-camera-wait', 'aria-hidden': 'true' }, '…'),
-                    h('button', { type: 'button', className: 'fh-ref-camera-stop', onClick: stopCamera, 'aria-label': '关闭前置摄像头', title: '关闭前置摄像头' }, 'FRONT · LIVE'),
+                    h('button', { type: 'button', className: 'fh-ref-camera-stop', onClick: stopCamera, 'aria-label': '关闭前置摄像头', title: '关闭前置摄像头' }, isZh?'你 · 本机':'You · local'),
                     cameraSenseLabel ? h('span', { className: 'fh-ref-camera-sense', title: cameraPresenceTitle }, cameraSenseLabel) : null
                   )
                 : h('div', { className: 'fh-ref-camera-idle' },
@@ -2906,7 +2945,7 @@ D:\\path\\to\\fish-state.json
                       disabled: cameraState === 'requesting' || cameraState === 'unavailable',
                       title: cameraIssue || undefined,
                       onClick: () => { void startCamera() },
-                    }, cameraState === 'requesting' ? 'REQUESTING…' : cameraState === 'unavailable' ? 'NO CAMERA' : cameraState === 'blocked' ? cameraBlockedLabel : 'ENABLE CAMERA')
+                    }, cameraState === 'requesting' ? 'REQUESTING…' : cameraState === 'unavailable' ? (isZh?'摄像头桥不可用':'NO BRIDGE') : cameraState === 'blocked' ? cameraBlockedLabel : 'ENABLE CAMERA')
                   )
             ),
             !backplane && h('h2', { className: 'fh-ref-recog-title' }, 'RECOGNITION'),
@@ -2916,15 +2955,19 @@ D:\\path\\to\\fish-state.json
             h('button', {
               type: 'button', className: 'fh-ref-calltoggle' + (liveOn ? ' is-live' : ''),
               'aria-expanded': !!callOpen, onClick: () => setCallOpen(v => !v),
-            }, callOpen ? 'HIDE CALL' : (liveOn ? 'CALL · LIVE' : 'CALL')),
-            h('div', { className: 'fh-room-calltray', hidden: !callOpen, 'aria-hidden': !callOpen },
-              h(CallView, { compact: true, embedded: true, t, isZh, callProviders: callProviders || [], motionActive: false, onOpenConnect, onLiveSubtitle: setLiveSubtitle })
-            )
-          ),
-          liveText ? h('div', { className: 'fh-room-livecaption', role: 'status', 'aria-live': 'polite' },
+            }, callOpen ? (isZh?'收起通话':'Hide call') : (liveOn ? (liveSubtitle.handsFree?'连续语音 · 开':'CALL · LIVE') : 'CALL')),
+          )
+        ),
+        h('div',{className:'fh-call-dock'},
+          screenError && h('span',null,screenError),
+          callOpen && h('span',{className:'fh-turn-phone'},isZh?'横屏可看完整房间':'Rotate for the full Room'),
+          liveText ? h('div', { className: 'fh-room-livecaption', title: liveText, role: 'status', 'aria-live': 'polite' },
             h('p', { className: 'fh-room-livezh' }, liveText),
             liveEn ? h('p', { className: 'fh-room-liveen' }, liveEn) : null
-          ) : null
+          ) : null,
+            h('div', { className: 'fh-room-calltray', hidden: !callOpen, 'aria-hidden': !callOpen },
+              h(CallView, { fullscreen, compact: true, embedded: true, t, isZh, callProviders: callProviders || [], motionActive: false, onOpenConnect, onLiveSubtitle: setLiveSubtitle })
+            )
         ),
         !backplane && h('div', { className: 'fh-ref-bottomcanvas', style: { '--fh-ref-sx': String(roomScale.x) } },
           h('div', { className: 'fh-ref-bottom' },
@@ -3909,10 +3952,12 @@ D:\\path\\to\\fish-state.json
         }
 
         const motionActiveNow = motionOn && !prefersReduced && hidden !== 'hidden'
-        const isRoomHome = route.name === 'stage' && activeResult.phase === 'ready' && !!activeResult.state
+        const [roomPinned,pinRoom] = useState(false)
+        useEffect(()=>{ if (route.name!=='stage' && route.name!=='call') pinRoom(false) },[route.name])
+        const isRoomHome = route.name === 'call' || (route.name === 'stage' && activeResult.phase === 'ready' && !!activeResult.state)
         const reference = true
         const backplaneHome = isRoomHome && !reference
-        const mobileView = reference && narrow && isRoomHome && !isDynamicAnatomy && !!legacySkinResult.state
+        const mobileView = route.name !== 'call' && !roomPinned && reference && narrow && isRoomHome && !isDynamicAnatomy && !!legacySkinResult.state
         // v0.3-restore r3: one red comet ring — border only — slowly walks
         // through the visible interactive buttons. No fills, no text glow.
         useEffect(() => {
@@ -4056,10 +4101,10 @@ D:\\path\\to\\fish-state.json
           sampleActive, onTrySample: startSample, onExitSample: exitSample,
         }
         let content = null
-        if (route.name === 'stage') {
+        if (route.name === 'stage' || route.name === 'call') {
           if (isRoomHome) {
             content = mobileView
-              ? h(MobileFisharium, {
+              ? h(MobileFisharium, { onCall:openCall,
                   key: (activeResult.adapter ? activeResult.adapter.id : 'room') + ':mobile:' + replayNonce,
                   state: legacySkinResult.state, result: activeResult, t, isZh, headingRef, callProviders, reduced: prefersReduced || !motionOn,
                   lifeTheme: settings.lifeTheme, backdropActive: motionActiveNow && !settingsOpen,
@@ -4067,7 +4112,7 @@ D:\\path\\to\\fish-state.json
                   onChooseAdapter: (id) => { setDefaultMode(false); setSampleActive(false); samplePrevRef.current = null; setChosenAdapterId(id) },
                   onOpenSettings: () => { setSettingsOpen(true); setSupportOpen(false) },
                 })
-              : h(RoomStage, {
+              : h(RoomStage, { openTray:route.name==='call',pinRoom,
                   key: (activeResult.adapter ? activeResult.adapter.id : 'room') + ':' + replayNonce,
                   t, isZh, hidden, motionActive: motionActiveNow, motionOn, prefersReduced,
                   onToggleMotion: () => setMotionOn(v => !v),
@@ -4130,11 +4175,6 @@ D:\\path\\to\\fish-state.json
               })
         } else if (route.name === 'connect') {
           content = h(ConnectView, { ...connectProps, key: 'connect' })
-        } else if (route.name === 'call') {
-          content = h(CallView, {
-            t, isZh, callProviders, motionActive: motionActiveNow,
-            onOpenConnect: openConnect, onBack: back, onHome: home, headingRef,
-          })
         }
 
         const openMobileAccess = () => {
@@ -4249,7 +4289,7 @@ D:\\path\\to\\fish-state.json
           )
         ) : null
 
-        const isV02View = (route.name === 'stage' && !noAdapterNeutral) || route.name === 'system'
+        const isV02View = isRoomHome || (route.name === 'stage' && !noAdapterNeutral) || route.name === 'system'
         const viewportContent = isV02View
           ? h('div', {
               className: 'fh-v20 v20 life' + (motionActiveNow ? ' fh-motion-on' : '') + (themeLight ? ' fh-light-bg' : ''),

@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 0.36.0 — 2026-12-26 · 白板鱼续养 + 深色科技 UI + 大肥鱼数字身体 + 手机横屏 + 通话 P0
+
+- **白板鱼自动存档 / 续养（“完整的一生”第一步）**：每次动作/时钟步后原子落盘完整 `NewbornRuntime` 快照（seed、时钟、34 注册 + 5 S1、事件总线、记忆、tokens）到 `~/.dsh/fisharium/newborn-v1.pkl`（单档、校验和、SHA-256、版本头）。再次进入选 **继续上次的大肥鱼**（无需 key）或 **重新开始一条** 并显式确认才覆盖；坏档留 `*.broken` 备份并提示。模型 provider 配置、key、模型回复不入档；离线时间暂停、无多档/云同步。允许未授权 pickle 是风险：只加载自己的本机存档。修了反序列化后事件总线重复回放的小问题。见 `CODEX_WHITEBOARD_PERSIST_01.md`，截图 `screens/whiteboard-persist/`。
+- **接入 / 新生 / 白板鱼 / guide / 外部快照页面 UI 重做**：去掉大块浅蓝/青蓝玻璃打底，改深墨黑 + 赤红/铜金强调的星环轨道风；标题层级、选择卡、按钮、输入、错误/空状态、focus、窄屏一起整理。**浅蓝卡通小鱼 `newborn.svg` / `MEDIA.newborn` 全构建移除**（用户说丑）；所有相关入口用星环标记或真大肥鱼角色，不再出现该鱼形状。原 Room HUD 不受影响。截图 `screens/tech-ui-01/`。
+- **全身图改科技风 + 大肥鱼体型**：从写实人体/肉色器官改成 **大肥鱼数字身体**（圆胖 chibi、大头、短四肢、鲸尾）+ 全息线框/发光科技模块（无血色恶心感）；ABYSS 的 28 类 / 35 条可点击结构、1 direct + 4 analogy + 23 structure-only 的真实数据绑定保留，标签为“数字生命映射 · 科技示意，非临床医学解剖”。截图 `screens/fix-body-v2/`。
+- **手机横屏**：844×390 / 667 等横屏视口用电脑式宽屏 Room 排布；竖屏给清楚的“横过来”引导且仍可用，不强行锁方向；手机外层 App 行为未实测。截图 `screens/tech-ui-01/landscape-844.png` 等。
+- **通话 P0（原 Room 镜头靠近 + 连续半双工语音）**：CALL 收进原 Room，不另起 Presence 舞台：bust_idle / bust_listen / 真实音频播放 bust_speak / withdraw；真实输入/输出 RMS 细条；手动本机摄像头单帧镜像 PiP；临时字幕原位替换；手机横屏两行字幕+≥44px 控件、竖屏头像布局+转屏。可选蓝尾桥新增 `handsFree`：手动开启并授权→AudioWorklet 20ms 能量 VAD、300ms 预卷、约720ms静音收尾、15s 强切、16k PCM WAV → 原 voice-input → 原 chat；整段思考/播报时闭麦，真实播放队列 ended 后自动续听；手动打断清队列/停声（不撤销服务端会话记录）。CallView 按 turnId/seq 排队音频、去重、兼容旧无序号音频。`CALL_CONTRACT.md` 更新。**此版为 P0 半双工，未做自动 barge-in、流式 ASR/TTS、自动重连、远端视频或口型；真麦/扬声器/AEC/端到端时延未实测。** 截图 `screens/call-p0/`；证据和限制见 `CODEX_CALL_P0_01.md`。
+- **测试**：主检查 **959 / 0**（旧 call 测试合并），Python IPC **13** 项（包含两次强杀恢复、tokens 4→6→8→12）；`test-live`/`test-live-browser`、`--themes`、`--brain`、`test-discover-browser`、`test-body-browser`、桥 `test-voice-input`、两外部适配器全过；新增 `call-pcm`、`call-browser`、`call-worklet` 合成音频/真实 AudioWorklet 测试通过。0.35 的 Möbius V2 与 0.36 的持久化/视觉全保留。client/demo 重建。
+
 ## 0.35.0 — 2026-12-26 · 赤环莫比乌斯 V2：满屏 · 560 片 · 拆解 / 旋涡 / 重组 / 流光
 
 - **按用户反馈重做整个 `mobius` 主题**（0.34 的“几个点动、看起来静止、太小”被替换）：带面是真正可分割的 **560 块独立碎片**（112 × 5 不等宽分区；手机 400、缩略图 144），带厚度边、切缝、内部导线、金属反光。16 秒循环：**0–8.5 s 组装呼吸 → 8.5–11.1 s 两道裂缝错峰拆开 → 11.1–12.55 s 旋涡翻面 → 12.55–15.05 s 沿弧回卷吸附 → 15.05–16 s 锁定闪光/椭圆冲击波** 再循环。26 条流光双态持续，高光逐片传播，镜头缓进动，不是静止环。

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from local_hand import Hand
 
 ROOT = Path(__file__).resolve().parent
 MODEL_FILE = ROOT / "models" / "face_detection_yunet_2023mar.onnx"
@@ -42,6 +43,7 @@ class CameraWorker:
     def __init__(self, camera_index=0):
         self.camera_index = camera_index
         self.lock = threading.RLock()
+        self.hand = Hand()
         self.running = False
         self.stop_event = None
         self.thread = None
@@ -166,9 +168,11 @@ class CameraWorker:
 
     def _loop(self, cap):
         last_analysis = 0.0
+        last_preview = 0
         failures = 0
         try:
             while self.stop_event is not None and not self.stop_event.is_set():
+                cycle = time.monotonic()
                 ok, frame = cap.read()
                 if not ok or frame is None:
                     failures += 1
@@ -181,7 +185,11 @@ class CameraWorker:
                 failures = 0
                 frame = cv2.flip(frame, 1)
                 preview = cv2.resize(frame, (480, 360), interpolation=cv2.INTER_AREA)
-                encoded, buffer = cv2.imencode(".jpg", preview, [int(cv2.IMWRITE_JPEG_QUALITY), 72])
+                self.hand.step(preview)
+                encoded = False
+                if cycle-last_preview >= .18:
+                    last_preview = cycle
+                    encoded, buffer = cv2.imencode(".jpg", preview, [int(cv2.IMWRITE_JPEG_QUALITY), 72])
                 if encoded:
                     with self.lock:
                         self.latest_jpeg = buffer.tobytes()
@@ -194,13 +202,15 @@ class CameraWorker:
                     except Exception as exc:
                         with self.lock:
                             self.last_error = str(exc)[:300]
-                time.sleep(0.055)
+                interval = .058 if self.hand.until > time.monotonic() else .097
+                time.sleep(max(0, interval-(time.monotonic()-cycle)))
         finally:
             try:
                 cap.release()
             except Exception:
                 pass
             with self.lock:
+                self.hand.clear()
                 self.running = False
                 self.thread = None
                 self.stop_event = None
@@ -250,6 +260,7 @@ class CameraWorker:
 
     def stop(self):
         with self.lock:
+            self.hand.clear()
             event = self.stop_event
             thread = self.thread
             self.stop_event = None
@@ -341,6 +352,17 @@ class Handler(BaseHTTPRequestHandler):
                 self.rfile.read(min(n, 65536))
             except Exception:
                 pass
+        if path in ("/hand","/hand-off"):
+            secret = os.environ.get("FISHARIUM_HAND_SESSION")
+            if not secret or self.headers.get("x-local-gesture") != secret or not WORKER.running:
+                self._json(403, {"error": True})
+                return
+            if path == "/hand-off":
+                WORKER.hand.clear()
+                self._json(200, {"ok": True})
+            else:
+                self._json(200, WORKER.hand.poll())
+            return
         if path == "/start":
             ok, message = WORKER.start()
             self._json(200 if ok else 503, {"ok": ok, "running": WORKER.running, "error": message})

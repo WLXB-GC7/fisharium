@@ -32,6 +32,9 @@ for (const m of entries) {
 const geo=bodyGeometry(entries)
 assert.ok(geo.vertices.every(Number.isFinite))
 assert.ok(geo.indices.every(i=>i<geo.vertices.length/6))
+assert.equal(kinds(entries.filter(m=>m.relation==='structure')).size,23)
+assert.ok(geo.vertices.length/6 < 30000)
+assert.equal(new Set(geo.meshes.map(m=>m.center.join(','))).size,36)
 const front=geo.vertices.filter((_,i)=>i%6<3)
 const back=front.map((v,i)=>i%3===1?v:-v)
 for(const m of geo.meshes) {
@@ -49,10 +52,10 @@ for(const m of geo.meshes) {
   const mean=k=>[0,1,2].reduce((n,j)=>n+front[geo.indices[i+j]*3+k]/3,0)
   assert.equal(bodyHit(geo,[m],front,mean(0),mean(1)),m,m.meshId)
 }
-assert.equal(bodyHit(geo,geo.meshes,front,0,47).kind,'heart')
-assert.equal(bodyHit(geo,geo.meshes,back,0,47).kind,'cord')
+assert.equal(bodyHit(geo,geo.meshes,front,0,110).kind,'heart')
+assert.equal(bodyHit(geo,geo.meshes,back,0,110).kind,'cord')
 assert.equal(bodyHit(geo,geo.meshes,front,80,120),null)
-assert.equal(bodyHit(geo,geo.meshes,back,-7,66).meshId,'kidneyL')
+assert.equal(bodyHit(geo,geo.meshes,back,-15,131).meshId,'kidneyL')
 
 const start=createNewborn(0)
 const awake=projectNewborn(start,0)

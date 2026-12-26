@@ -34,10 +34,10 @@ function SnapshotHost({Classic,storage}) {
           h('header',null,h('strong',null,'FISHARIUM',h('small',null,session ? '外部鱼快照 · 只读' : '选择来源')),
             h('button',{onClick:choose,'data-open-json':true},session?'重新选择 JSON':'打开外部鱼 JSON'),
             session && h('button',{onClick:close},'退出快照')),
-          !session ? h('section',null,h('h2',null,'继续观察哪条鱼？'),
+          !session ? h('section',{className:'fx-resume'},h(OrbitalCore),h('h2',null,'继续观察哪条鱼？'),
             h('p',null,'打开自己的 UTF-8 JSON 快照，或继续上次的本地存档。'),
             h('button',{'data-resume':true,onClick:()=>setResume(false)},'继续旧版规则鱼')) :
-          session.message ? h('p',{role:'alert'},session.message) :
+          session.message ? h('p',{role:session.message==='正在本机读取…'?'status':'alert'},session.message) :
           h(SnapshotView,{key:ticket.current,...session})))))
 }
 

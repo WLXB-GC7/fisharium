@@ -20,8 +20,8 @@
 .fh-root .ba-meta small { margin-top:6px }
 .fh-root .ba-labels button { position:absolute; transform:translateY(-50%); padding:6px 10px; min-height:30px;
   font-size:14px; border:0; color:#dfedfb; background:#071a2bd9; border-radius:4px }
-.fh-root .ba-labels [data-align=left] { right:71%; border-left:2px solid var(--tone) }
-.fh-root .ba-labels [data-align=right] { left:71%; border-right:2px solid var(--tone) }
+.fh-root .ba-labels [data-align=left] { right:82%; border-left:2px solid var(--tone) }
+.fh-root .ba-labels [data-align=right] { left:82%; border-right:2px solid var(--tone) }
 .fh-root .ba-labels i { position:absolute; top:50%; left:100%; height:1px; background:linear-gradient(90deg,var(--tone),#acd7ff38); transform-origin:0 50%; pointer-events:none }
 .fh-root .ba-labels [data-align=right] i { left:0 }
 .fh-root .ba-labels i::after { content:''; position:absolute; right:-2px; top:-2px; width:5px; height:5px; border-radius:50%; background:white; box-shadow:0 0 6px var(--tone) }

@@ -33,7 +33,6 @@ const originCss = scopeOriginCss(
 )
 
 const media = {
-  newborn: data('src/newborn.svg', 'image/svg+xml'),
   room: roomDataUrl,
   roomScene: roomSceneDataUrl,
   wechatQr: wechatQrDataUrl,

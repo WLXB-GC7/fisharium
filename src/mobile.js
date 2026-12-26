@@ -3,7 +3,7 @@
    It reads the same adapter state; desktop paths stay untouched. */
 
 function useMobileWidth() {
-  const query = '(max-width: 760px)'
+  const query = '(max-width: 760px) and (orientation: portrait), (max-width: 599px)'
   const read = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function')
     ? window.matchMedia(query).matches : false
   const [narrow, setNarrow] = useState(read)
@@ -164,7 +164,7 @@ function MobileHome(props) {
       ),
       h('button', { type: 'button', className: 'mob-bigbtn mob-callbtn', onClick: onCall },
         h('span', { className: 'mob-bigicon', 'aria-hidden': 'true' }, '☎'),
-        h('span', null, h('b', null, '和她视频通话'), h('small', null, '手机麦克风 · 带她看外面'))
+        h('span', null, h('b', null, '打开通话'), h('small', null, '语音与本机预览取决于接入能力'))
       )
     ),
     !state.source ? h('button', { type: 'button', className: 'mob-ghostbtn mob-connectlink', onClick: onOpenConnect }, '接入你的鱼') : null,
@@ -396,56 +396,6 @@ function MobileCamera(props) {
   )
 }
 
-function MobileCall(props) {
-  const { state, t, isZh, callProviders, onOpenConnect } = props
-  const [live, setLive] = useState(null)
-  const [transcript, setTranscript] = useState([])
-  const lastKeyRef = useRef('')
-  const providers = Array.isArray(callProviders) ? callProviders : []
-  const photoProvider = (providers.find((p) => p && typeof p.sendPhoto === 'function') || null)
-
-  const onLive = useCallback((next) => {
-    setLive(next || null)
-    if (!next || !next.text) return
-    const key = String(next.ts || 0) + '|' + String(next.role || '') + '|' + next.text
-    if (lastKeyRef.current === key) return
-    lastKeyRef.current = key
-    setTranscript((prev) => prev.concat([{ key, role: next.role || 'system', text: next.text }]).slice(-12))
-  }, [])
-
-  const phase = live && live.active ? live.phase : ''
-  const connected = !!(live && live.connected)
-  const clip = phase === 'speaking' ? 'bust_speak_01' : phase === 'listening' ? 'bust_listen_01'
-    : (phase === 'connected' || phase === 'connecting') ? 'bust_idle_01' : 'idleBreath'
-  const status = phase === 'speaking' ? '她正在说…' : phase === 'listening' ? '在听 / 在想…'
-    : phase === 'connected' ? '已接通' : phase === 'connecting' ? '接通中…' : '待接通'
-
-  return h('div', { className: 'mob-page mob-callpage' },
-    h('div', { className: 'mob-callhero' },
-      h('video', {
-        key: clip, className: 'mob-callvideo', src: mobVideoSrc(clip), autoPlay: true, loop: true, muted: true,
-        playsInline: true, preload: 'auto', 'aria-hidden': 'true',
-      }),
-      h('div', { className: 'mob-callheroshade', 'aria-hidden': 'true' }),
-      h('div', { className: 'mob-callstatus' }, h('span', { className: 'mob-callkick' }, 'FISHARIUM CALL · 视频通话'), h('b', null, status)),
-      transcript.length ? h('div', { className: 'mob-captionlast', role: 'status', 'aria-live': 'polite' }, transcript[transcript.length - 1].text) : null
-    ),
-    transcript.length > 1 ? h('div', { className: 'mob-captions', 'aria-label': '通话字幕' },
-      transcript.slice().reverse().slice(0, 4).reverse().map((c, i) => h('p', {
-        key: c.key + ':' + i, className: 'mob-cap ' + (c.role === 'peer' ? 'is-peer' : c.role === 'user' ? 'is-user' : 'is-system'),
-      }, c.text))
-    ) : null,
-    h('div', { className: 'mob-callpanel' },
-      h(CallView, {
-        embedded: true, compact: true, t, isZh, callProviders: providers, motionActive: false,
-        onOpenConnect: onOpenConnect || (() => {}), onLiveSubtitle: onLive,
-      })
-    ),
-    h('p', { className: 'mob-callhint' }, '先点「接通」。然后点「说话」录一句再说，或者展开「文字」打字。屏幕熄灭/切到后台，通话会自动挂断。'),
-    h(MobileCamera, { provider: photoProvider, canLook: connected, isZh })
-  )
-}
-
 function MobileFisharium(props) {
   const { state, result, t, isZh, headingRef, callProviders, onOpenConnect, viewportRef,
     adapterList, effectiveAdapterId, onChooseAdapter, onOpenSettings } = props
@@ -467,9 +417,9 @@ function MobileFisharium(props) {
   const goSystems = () => setScreen({ name: 'systems' })
   const goSystem = (id) => setScreen({ name: 'system', sysId: id })
   const goSub = (id) => setScreen({ name: 'subsystem', sysId: screen.sysId || (SUB_BY_ID[id] && SUB_BY_ID[id].sys), subId: id })
-  const goCall = () => setScreen({ name: 'call' })
+  const goCall = props.onCall
   let back = null
-  if (screen.name === 'systems' || screen.name === 'call') back = goHome
+  if (screen.name === 'systems') back = goHome
   else if (screen.name === 'system') back = goSystems
   else if (screen.name === 'subsystem') back = () => goSystem(screen.sysId || (sub && sub.sys))
   const showSource = screen.name === 'home'
@@ -478,10 +428,10 @@ function MobileFisharium(props) {
   if (screen.name === 'systems') body = h(MobileSystems, { state, result, isZh, reduced: props.reduced, onOpen: goSystem })
   else if (screen.name === 'system' && sys) body = h(MobileSystem, { state, sys, isZh, onOpenSub: goSub })
   else if (screen.name === 'subsystem' && sub) body = h(MobileSubsystem, { state, sub, isZh })
-  else if (screen.name === 'call') body = h(MobileCall, { state, t, isZh, callProviders, onOpenConnect })
   else body = h(MobileHome, { lifeTheme: props.lifeTheme, backdropActive: props.backdropActive, state, t, isZh, onDive: goSystems, onCall: goCall, onOpenConnect })
 
   return h('section', { className: 'mob-root', 'data-mob-screen': screen.name, 'aria-label': 'Fisharium 手机版' },
+    screen.name === 'home' && h('div', {className:'mob-rotate'}, isZh ? '旋转手机横屏，获得电脑端鱼境比例' : 'Rotate for the desktop Room layout'),
     h(MobileTop, {
       t, state: screen.name === 'home' ? state : null, onBack: back, showSource,
       adapterList: screen.name === 'home' ? adapterList : [],

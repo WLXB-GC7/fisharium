@@ -38,15 +38,15 @@ const unregister = window.Fisharium.registerCallProvider({
 
 `session.emit` 允许的事件：
 
-- `state`：`{ state: 'connecting'|'connected'|'speaking'|'listening'|'ended'|'error', detail? }`
-- `caption`：`{ role: 'user'|'peer'|'system', text, final, ts }` — 只进 Fisharium 内存；挂断/切换/失焦/卸载时清空；Fisharium 自己不写 localStorage/日志/记忆。真实 provider 可能把 sendText 的文字存进它自己的记录。
-- `audio`：`{ stream?: MediaStream, blob?: Blob, mimeType? }` — Fisharium 用 `<audio>` 播放；输出静音只改 `audio.muted`。
+- `state`：`{ state: 'connecting'|'connected'|'speaking'|'listening'|'thinking'|'ended'|'error', detail? }`
+- `caption`：`{ id?, role: 'user'|'peer'|'system', text, final, ts }` — 只进 Fisharium 内存；挂断/切换/失焦/卸载时清空；Fisharium 自己不写 localStorage/日志/记忆。真实 provider 可能把 sendText 的文字存进它自己的记录。
+- `audio`：`{ turnId?, seq?, stream?: MediaStream, blob?: Blob, mimeType? }` — Fisharium 用 `<audio>` 播放；输出静音只改 `audio.muted`。
 - `video`：`{ stream: MediaStream }` — **P0 不渲染**，留给 P1。
 - `error`：`{ code, message }`
 
 ## 权限、静音、清理
 
-- 没有声明 `pushToTalk` 时，麦克风才在「接通」点击回调里请求：`navigator.mediaDevices.getUserMedia({ audio: true })`，不会加载即问。声明 `pushToTalk:true` 的 provider 改在用户点「说话」时由 provider 自己请求，见下面 pushToTalk 节。
+- 没有声明 `pushToTalk` 时，麦克风才在「接通」点击回调里请求：`navigator.mediaDevices.getUserMedia({ audio: {echoCancellation:true, noiseSuppression:true, autoGainControl:true} })`，不会加载即问。声明 `pushToTalk:true` 的 provider 改在用户点「说话」时由 provider 自己请求，见下面 pushToTalk 节。
 - 错误分类：`permission_denied` / `no_device` / `unreadable` / `unsupported`；权限拒绝且 provider 支持 text 时继续文字通道（保持内存字幕）。
 - `静音` 真正设置本地 `MediaStreamTrack.enabled`；`输出静音` 改远端 `<audio>.muted`。provider 可另接 `setMuted`。
 - `visibilitychange → hidden`、窗口 `blur`、组件卸载、切换 provider、挂断 都会调用 `stop(reason)`、停止本地轨道、关闭 AudioContext、清掉远端 audio/对象 URL 与所有定时器。
@@ -54,13 +54,16 @@ const unregister = window.Fisharium.registerCallProvider({
 - Fisharium 前端无音频保存、无 MediaRecorder、无自动录音、无自动写鱼记忆/提示词/配置、无 API key。`sendText` 的文字由 provider 处理，provider 可能保存（例如本机蓝尾真实 provider 写进 AstrBot 聊天记录）；使用时 UI 会说明。
 - `audioIn:true` 时通常要能处理 `session.localAudioStream`（provider 自己接 stream 或实现 `sendAudioChunk` 均可用）；`audioOut:true` 时通过 `audio` 事件返回语音。声明 `pushToTalk:true` 的 provider 例外：由它自己的 `beginTalk()` 按需申请麦克风并使用，详见下节。
 
-## UI（0.13.0）
+## Room 通话条
 
-- 顶栏 `通话` → 独立 Call 视图（`/call` 路由，`fisharium.call.v1`）。
-- **主舞台也内嵌了同一个通话条**（右下角）：无需离开主页即可接通、静音、看字幕、展开文字输入；主舞台显示角色 HD 动作，仅 `speaking` 时换已有 `wave` 动作，不宣称真视频/口型同步。
-- 无 provider 时主舞台通话条显示禁用说明与「接入你的鱼」入口；完整 Call 视图给出 `registerCallProvider` 示例说明。
-- P0 未实现：远端 video MediaStream、本机摄像头 PiP、真实音量电平、断线重连/超时保护。`videoIn/videoOut` 字段保留给 P1。
+顶栏「通话」与手机入口打开同一个 Room 的底部通话条。收起不挂断。全屏使用浏览器的全屏 API。半身说话动作依赖实际播放且未静音。右上角显示手动开启的本机镜像单帧。远端 video、口型同步和自动重连未提供。
 
+## 连续语音与播放回执（可选）
+
+- 在 pushToTalk 上增加 `handsFree:true` 和 `setHandsFree(on)`。用户点连续语音才申请权限。用 `emit('handsFree',{on})` 同步开关，权限失败也要回报关闭。用 `emit('level',{rms})` 提供输入电平，闭麦时归零。蓝尾按 20ms 处理，300ms 预卷，720ms 静音收尾，连续发声 15s 切段。整段识别和等待回复期间为 `thinking`。
+- 每次回复使用独立的 `turnId`，句序 `seq` 从 0 递增。发送方按序发送。接收方按序排列待播片段，去重同一回合的同一序号。若首包序号大于 0，等待 60ms 收集乱序片段。已播放的片段不会回退。省略标识时按收到顺序播放，无法过滤打断后的无标识迟到包。
+- 可选 `onPlayback(event)` 收到 started（队列开始，保持闭麦）、playing（媒体实际播放）、ended（队列耗尽，包括播放失败）。打断先在本地清空队列，再调用 `interrupt()`，未实现时通知 interrupted。只有播完、停播或失败才恢复连续听。旧客户端缺少回执，请与桥一起更新。停播不撤销聊天记录。
+- 字幕相同 role 和 id 的 `final:false` 更新同一条内容，定稿后忽略迟到更新。无 id 的字幕逐条追加。中央只显示最近的对方字幕。
 
 ## pushToTalk（0.25.0 可选扩展）
 

@@ -1,9 +1,10 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto'
-import { startRuntime } from './runtime.js'
+import { lstat } from 'node:fs/promises'
+import { savePath, startRuntime } from './runtime.js'
 import { configure, complete } from './provider.js'
 
 const route = '/api/fisharium/v1/newborn'
-const codes = new Set(['INSTALL','EXIT','PROTOCOL','TIMEOUT','KERNEL','INPUT','CONFIG','BUSY','SESSION','DENIED'])
+const codes = new Set(['STORE','EXISTS','MISSING','INSTALL','EXIT','PROTOCOL','TIMEOUT','KERNEL','INPUT','CONFIG','BUSY','SESSION','DENIED'])
 function local(req) {
   const { host, origin } = req.headers
   const httpOrigin = (req.socket.encrypted ? 'https://' : 'http://') + host
@@ -47,33 +48,46 @@ function disconnect(s) {
 }
 
 export function registerNewborn(webServer) {
-  let current, disposed = false, lastExit = 'SESSION'
+  let current, draining, disposed = false, lastExit = 'SESSION'
   function close(s, reason = 'SESSION') {
     if (!s || s !== current) return
     current = null
     lastExit = reason
     clearInterval(s.clock)
     disconnect(s)
-    s.rt.close()
+    draining = s.rt.close()
+    return draining
   }
   async function dispatch(req, data) {
     const { op, text } = data
     if (disposed) throw Error('EXIT')
-    if (op === 'create') {
+    if (op === 'status') {
+      try {
+        await lstat(savePath())
+        return { exists: true }
+      } catch (err) {
+        if (err.code === 'ENOENT') return { exists: false }
+        throw Error('STORE')
+      }
+    }
+    if (['create','resume','replace'].includes(op)) {
+      if (op === 'replace' && data.confirm !== true) throw Error('INPUT')
+      await draining
+      if (disposed) throw Error('EXIT')
       if (current) throw Error('BUSY')
       const s = { token: randomUUID(), seen: Date.now(), busy: true }
       s.rt = startRuntime(code => close(s, code))
       current = s
       try {
         await s.rt.ready
-        const { state } = await s.rt.request('create')
+        const { state, saved, warning } = await s.rt.request(op)
         if (current !== s) throw Error('EXIT')
         s.clock = setInterval(() => {
           if (Date.now() - s.seen > 90000) return close(s)
-          if (!s.rt.busy) s.rt.request('tick').catch(() => close(s, 'KERNEL'))
+          if (!s.rt.busy) s.rt.request('tick').catch(err => close(s, err.message))
         }, 1000)
         s.busy = false
-        return { session: s.token, state }
+        return { session: s.token, state, saved, warning }
       } catch (err) {
         close(s)
         throw err
@@ -84,12 +98,12 @@ export function registerNewborn(webServer) {
     const token = req.headers['x-fish-session']
     if (typeof token !== 'string' || Buffer.byteLength(token) !== s.token.length ||
         !timingSafeEqual(Buffer.from(token), Buffer.from(s.token))) throw Error('SESSION')
-    if (op === 'shutdown') { close(s); return { closed: true } }
+    if (op === 'shutdown') { await close(s); return { closed: true } }
     s.seen = Date.now()
     if (op === 'disconnect') return disconnect(s)
     if (op === 'snapshot') {
-      const { state } = await s.rt.request(op)
-      return { state }
+      const { state, saved } = await s.rt.request(op)
+      return { state, saved }
     }
     if (s.busy) throw Error('BUSY')
     if (op === 'configure') {
@@ -101,21 +115,24 @@ export function registerNewborn(webServer) {
         (s.config && text.includes(s.config.key)))) throw Error('INPUT')
     s.busy = true
     try {
-      const { state, messages } = await s.rt.request(op, op === 'say' ? text : undefined)
-      if (!messages || !s.config) return { state }
+      const { state, saved, messages } = await s.rt.request(op, op === 'say' ? text : undefined)
+      if (!messages || !s.config) return { state, saved }
       const request = s.modelRequest = new AbortController()
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(30000)])
       try {
         const reply = await complete(s.config, messages, signal)
         if (s !== current) throw Error('EXIT')
         signal.throwIfAborted()
-        return { state, reply }
+        return { state, saved, reply }
       } catch (err) {
         if (s !== current) throw Error('EXIT')
-        if (request.signal.aborted) return { state, modelError: 'DISCONNECTED' }
-        if (signal.aborted) return { state, modelError: 'UNCERTAIN' }
-        return { state, modelError: ['AUTH','RATE','UNCERTAIN'].includes(err.message) ? err.message : 'PROVIDER' }
+        if (request.signal.aborted) return { state, saved, modelError: 'DISCONNECTED' }
+        if (signal.aborted) return { state, saved, modelError: 'UNCERTAIN' }
+        return { state, saved, modelError: ['AUTH','RATE','UNCERTAIN'].includes(err.message) ? err.message : 'PROVIDER' }
       } finally { s.modelRequest = null }
+    } catch (err) {
+      if (err.message === 'STORE') close(s, 'STORE')
+      throw err
     } finally { s.busy = false }
   }
   const unregister = webServer.register({

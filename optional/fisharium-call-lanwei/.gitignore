@@ -1,0 +1,3 @@
+# local-only hand navigation runtime (not shipped)
+.venv/
+tools/models/hand_landmarker.task

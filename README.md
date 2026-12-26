@@ -12,11 +12,11 @@ The original **Room HUD** stays. Choose a digital-life backdrop behind it. Or br
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#install-in-deepseek-harness)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.35.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.36.0/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
 
 </div>
 
-![dsh-fisharium 0.35: the original Room HUD over the full-screen Crimson Möbius band, and its fragmented vortex phase](docs/preview-hud-035.webp)
+![dsh-fisharium 0.36: the original Room HUD over the full-screen Crimson Möbius band, and its fragmented vortex phase](docs/preview-hud-035.webp)
 
 > **Most AI companions show you what they say. Fisharium shows what is actually reported — and never invents the missing parts.**
 
@@ -29,7 +29,8 @@ The original **Room HUD** stays. Choose a digital-life backdrop behind it. Or br
 - Create it without a key: its live state, clock, feed loop and language input are real kernel output. You can send **“你好”** and watch `tokens_heard` change.
 - To let it answer in words, connect **your own OpenAI-compatible provider**: HTTPS Base URL, model name, and your key. A user message enters the kernel's real S7 language input; a reply from the external model is shown separately and marked **外部模型表达**. The reply is not written back as user language and does not pretend to be native speech.
 - Key handling: the key stays in the DeepSeek Harness host process's memory for this session; it is never put in `localStorage`, responses, logs, or the Python process. The password field clears after submission. There is no pre-filled provider or bundled relay.
-- Honest limits today: this is a **development vertical slice**. It needs our local Python kernel + runtime (not packaged in this GitHub repo yet), one non-persistent session per host, fixed seed, and no continued chat history. Closing the session drops the state. A public one-click install is still future work.
+- **It can continue.** Since 0.36, each user action and clock step atomically saves the complete kernel state, memory, clock and input record to `~/.dsh/fisharium/newborn-v1.pkl` (single local slot). Open it again and choose **继续上次的大肥鱼** — no key needed; choose **重新开始一条** and confirm to replace the old fish. The save is a full runtime snapshot (seed, 34 registered + 5 S1 modules, event bus, memory, familiarity), not just a summary. A corrupt file is kept aside with a visible explanation. **Only load saves from your own machine**: pickle deserialisation can execute code; checksum is for accidental corruption. The full model key, provider config and model replies are never saved, so re-enter the key after reopening. Offline time is paused, not simulated; one slot; no multi-fish or cloud sync.
+- Honest limits today: this is a **development vertical slice**. It needs our local Python kernel + runtime (not packaged in this GitHub repo yet), one session per host and a fixed seed; there is no full chat transcript in the save. A public one-click install is still future work.
 
 The old 0.32 S1.3 rule fish is still available explicitly as **旧版规则鱼** — labelled local rule simulation, no model, no network. It is not called 白板鱼 any more.
 
@@ -46,7 +47,7 @@ Choose **打开外部鱼 JSON · 只读**, pick one UTF-8 local file, preview th
 
 ## Try the demo
 
-**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.35.0/demo/index.html> — fixed to the v0.35.0 release. If it is slow, run the same files locally:
+**Quick preview:** <https://raw.githack.com/WLXB-GC7/fisharium/v0.36.0/demo/index.html> — fixed to the v0.36.0 release. If it is slow, run the same files locally:
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -88,15 +89,19 @@ node tools/live-preview.mjs                              # prints a localhost UR
 
 `%USERPROFILE%\.dsh\fisharium-runtime.json` may hold the same two keys for the DSH host (`FISHARIUM_ROOT`, `FISHARIUM_PYTHON`). This file contains paths, never a model key, and is not part of the repository. Without a runtime the UI says **缺少大肥鱼运行时**; it does not fall back to a fake reply. In the real DSH desktop app the same flow was verified through **接入你的鱼 → 领养新生大肥鱼 → 开始养育**: state reached `registry 34/34`, live ticks advanced, and a message produced `tokens_heard 0 → 2`.
 
-![Real-kernel whiteboard fish in its no-key state (development preview)](docs/preview-whiteboard-033.webp)
+![Real-kernel whiteboard fish in its no-key state (development preview)](docs/preview-whiteboard-036.webp)
 
 This preview image uses a **local mock model reply** for its chat line — no paid request is implied. The no-key kernel state and message intake are real.
+
+![Continue the saved whiteboard fish](docs/preview-whiteboard-resume-036.webp)
+
+Since 0.36 the whiteboard is not a single-session toy: after a message, feed or clock step it atomically writes a full kernel snapshot (checksum + pickle) to one private local slot. Reopening offers **继续上次的大肥鱼** or an explicit confirmed **重新开始一条**; state, memory, clock and heard tokens continue. The model provider and key are never written to the save and must be re-entered.
 
 ---
 
 ## External fish, auto-discovered
 
-![An external fish snapshot rendered from its own groups — no seven-system layout](docs/preview-auto-033.webp)
+![An external fish snapshot rendered from its own groups — no seven-system layout](docs/preview-auto-036.webp)
 
 1. Pick **打开外部鱼 JSON · 只读** and select a local UTF-8 file (limit 2 MiB, depth 16, 10,000 leaves).
 2. Fisharium inspects its shape, **filters** keys/branches that look like credentials, tokens, sessions, messages, memories, addresses, etc., and shows a preview: groups, parts, visible fields, hidden fields, text-fold counts.
@@ -107,17 +112,29 @@ Numbers, `0`, `false`, empty strings and enums stay visible with their original 
 
 ---
 
-## Whole-body organ atlas (28 structures)
+## The 大肥鱼 digital body (28 structures)
 
-From **ABYSS → 全身 / 3D** you can rotate front/back, zoom, click an organ (or pick it from a keyboard-readable list), focus it, isolate a system, and move a depth-layer slider. It is a native WebGL illustration in the same visual language as the Brain lens; when WebGL fails, the same data is shown as a layered 2D silhouette with a keyboard list.
+From **ABYSS → 全身 / 3D** you can rotate front/back, zoom, click an organ (or pick it from a keyboard-readable list), focus it, isolate a system, and move a depth-layer slider. **This is no longer a realistic naked-human anatomical picture.** The silhouette is a **大肥鱼-shaped digital body** — chubby chibi proportions, big head, short limbs, whale tail — and its organ regions are **holographic tech modules**: wireframe membranes, glowing circuitry, scanlines and cold-white/cyan/amber nodes, not flesh-coloured organ images. It is a native WebGL scene in the same design language as the Brain lens; when WebGL fails, the same structure is shown as a schematic 2D silhouette with a keyboard list.
 
 - **28 structure categories / 35 independently selectable entries**: brain, cerebellum, brain stem, spinal cord, eyes; thyroid, pineal, adrenals; heart, aorta, vena cava; lungs, trachea, diaphragm; esophagus, liver, stomach, gallbladder, pancreas, small and large intestine, rectum; spleen; kidneys, ureters, bladder; upper/lower limb muscle groups.
 - The atlas is honest about what is measured: **1 direct** data rule (the brain reads the S4 workspace fields), **4 analogy** rules (pineal ↔ S1.3 sleep state; heart ↔ S3.2 arousal; stomach ↔ S1.1 feeding need; adrenals ↔ S1.4 stress), and **23 structure-only** categories with no number. Zero is retained; absent data is absent.
-- It is a non-clinical orientation illustration. Meshes, vessels and muscle groups are simplified; this is **not** full human anatomy, a medical measurement, or a claim to cover most organs. The eight-brain-region reference was design inspiration only — we did not invent an eighth state region.
+- It is a **non-clinical digital-life schematic** (“数字生命映射 · 科技示意，非临床医学解剖”). The body is not a human anatomy claim; the 28 categories are functional/structural labels on a tech avatar, not surgical anatomy or a medical measurement. The eight-brain-region reference was design inspiration only — we did not invent an eighth state region.
 
-![The whole-body organ atlas](docs/preview-body-033.webp)
+![The 大肥鱼 digital body: holographic organ modules in a chubby whale-tail body silhouette](docs/preview-body-036.webp)
 
 The 28-category atlas currently uses the Brain lens' existing state projections (v1 family / legacy_15) and does not yet consume the live whiteboard kernel stream. A separate `Brain lens / 脑镜` remains in ABYSS: seven regions, 37 subsystem nodes, 15 organs, drag/pinch/wheel and full keyboard navigation, with a 2D fallback.
+
+## Onboarding without the pale-blue template
+
+![The dark crimson onboarding with the star-ring mark instead of a cartoon fish](docs/preview-onboarding-036.webp)
+
+The `接入你的鱼` choice cards, existing-fish guide, external-JSON preview, newborn/whiteboard create/continue pages and legacy fish screen were redesigned as one dark graphite/crimson/copper flow — no large pale-blue background, no cyan glass panels. The pale-blue cartoon fish that appeared on the 0.32–0.35 create pages has been **removed from the build entirely**; those pages now use the star-ring/orbit mark. The original Room HUD is untouched by this restyle.
+
+## Phone: landscape gets the computer ratio
+
+![The Fisharium Room at phone landscape width](docs/preview-landscape-036.webp)
+
+On a phone in **landscape**, Fisharium uses the wide Room composition (the computer-style HUD arrangement) instead of stretching the narrow portrait stack; at 844×390 the whole HUD is visible. In portrait, a clear, non-blocking “turn sideways” guide appears, while the normal page remains usable. No orientation lock is forced. This was verified in Chromium viewports; actual phone rotation/app wrapper behaviour is still device-untested.
 
 ---
 
@@ -169,7 +186,7 @@ Requirements: DeepSeek Harness `0.3.0-rc.4` or newer. `dsh-fisharium` is a DSH p
 2. Enable **dsh-fisharium**; a **鱼境** entry appears in the sidebar.
 3. For the whiteboard fish, additionally set `FISHARIUM_ROOT` / `FISHARIUM_PYTHON` (or the per-user file above) to a local runtime; the ordinary Room, Backdrop, ABYSS, Brain/body atlas and external JSON modes work without it.
 
-Want an AI to do the install? Copy the prompt from [docs/AI-INSTALL.md](docs/AI-INSTALL.md). Breeze Blue voice / speech setup notes are in [docs/BREEZE-BLUE.md](docs/BREEZE-BLUE.md).
+Want an AI to do the install? Use the short [docs/AI-INSTALL.md](docs/AI-INSTALL.md) prompt, or the full fan-group onboarding prompt in [docs/FAN-GROUP-PROMPT.md](docs/FAN-GROUP-PROMPT.md) (Chinese; includes existing fish, new fish, key/privacy handling and verification). Breeze Blue voice / speech setup notes are in [docs/BREEZE-BLUE.md](docs/BREEZE-BLUE.md).
 
 ```sh
 node tools/build-client.mjs
@@ -210,6 +227,17 @@ const unregister = window.Fisharium.registerAdapter({
 
 ---
 
+## What is new in 0.36
+
+- **Whiteboard autosave and continue.** Full `NewbornRuntime` snapshot (seed, clock, 34 registered + 5 S1 modules, event bus, memory, heard tokens) saved atomically after each action/tick to `~/.dsh/fisharium/newborn-v1.pkl` (checksum; verified). Reopen: `继续上次的大肥鱼` resumes; `重新开始一条` requires explicit confirmation so the old fish is not overwritten. Corrupt saves are kept aside and visibly reported. Key, provider config and replies are excluded from the archive; offline time pauses; no multi-slot/cloud sync.
+- **Tech restyle, without the cartoon fish.** The file picker / existing-fish / newborn / whiteboard / legacy onboarding is now dark graphite with crimson/copper accents. `newborn.svg` and all `MEDIA.newborn` art are removed from the build. The `ABYSS → 全身 / 3D` atlas is now the **大肥鱼 digital body** — a chubby whale-tail silhouette with holographic tech organ modules (28 categories / 35 entries and 1 direct + 4 analogy + 23 structure-only bindings unchanged), not realistic flesh-coloured organs. Phone landscape uses a desktop-ratio Room; portrait shows a rotate guide.
+- **Call P0 — continuous voice and the Room leans in.** CALL now expands inside the original Room instead of a separate stage: approach → `bust_idle`, active listening → `bust_listen`, real unmuted playback → `bust_speak`, hangup → withdraw. The updated optional 蓝尾 bridge adds opt-in **连续语音** (AudioWorklet energy VAD, 300 ms pre-roll, ~720 ms silence end, 15 s max, 16 kHz WAV → existing voice-input → chat; closed while thinking/playing; auto-listen after the real queue `ended`; manual interrupt). Real input/output RMS, a manual local-camera single-frame preview, live captions and ≥44 px touch controls were added. **Still P0 half-duplex**: no automatic barge-in, streaming ASR/TTS, reconnection, remote video or lip sync, and real mic/speaker/AEC/latency are untested. See `CODEX_CALL_P0_01.md` and [CALL_CONTRACT.md](CALL_CONTRACT.md).
+- Tests: **959** main checks (old call tests were consolidated), Python IPC **13** tests (two hard-kill restarts; tokens 4→6→8→12), live host restart/resume, Chromium continue/restart, call PCM/AudioWorklet/browser tests, the bridge voice-input suite and both external adapters pass. Client and demo rebuilt. Client/demo sizes and all evidence are in the reports.
+
+![A mock call inside the original Room: the character in close-up, live-level bar, captions and call controls](docs/preview-call-036.webp)
+
+*The screenshot uses the built-in mock call provider (visibly labelled MOCK) — it is not a real model call. The optional bridge is the real path. See `screens/call-p0/` for listening/speaking/portrait/landscape and "no camera" evidence.*
+
 ## What is new in 0.35
 
 - **Crimson Möbius V2 — fragmented full-screen loop**: the 0.34 ribbon was too still. It is now 560 glowing fragments that assemble into a one-sided band, hold with 26 flowing light trails, then split (8.5 s), tumble in a vortex (11.1 s), recall and lock (15.05 s) on a 16-second loop. Full viewport: 110% of desktop width / 90% of mobile height, HUD left readable by a local scrim. Same `mobius` theme id and new-install default; old saved choices untouched. See `docs/preview-hud-035.webp`, `preview-mobius-035.webp`, `preview-mobius-motion-035.webp`, `preview-themes-035.webp`.
@@ -230,7 +258,7 @@ const unregister = window.Fisharium.registerAdapter({
 - The ordinary Room/ABYSS/Brain/body/external-JSON paths make no external network requests. External JSON stays in local page memory and is never uploaded or written back.
 - The **whiteboard fish** is the exception: after you configure a provider, it sends your message plus a small public state summary to the HTTPS provider you chose. It does not send keys, memory records or file paths to the model. The host keeps the key only in process memory for that session; no browser storage, response, log or Python process receives it.
 - This requires a trusted single-user desktop. It is not hardened against malicious same-origin code, browser extensions or DevTools; do not use it on a shared untrusted machine.
-- The whiteboard session is **not persistent**. Closing the page or shutting the plugin stops the Python process. The old S1.3 rule fish stores only its rule state in `fisharium.newborn.v1`.
+- The whiteboard **autosaves** its kernel snapshot to `~/.dsh/fisharium/newborn-v1.pkl` (one local slot, checksum, atomic replace). Continue from the same file after reopening; the file can contain heard tokens, so protect your user directory. Pickle deserialisation can execute code — never import or copy an untrusted save file. Model provider config, key and replies are not in the save. Offline time pauses; the old S1.3 rule fish still stores only its rule state in `fisharium.newborn.v1`.
 - Voice, microphone and camera remain opt-in external bridges, never silently enabled. The reference bridge under `optional/` is a local example and is not a universal package.
 - No API key, token or private key is included in this repository. We found and removed author-specific default paths from the optional bridge; the public commit history still contains an old author email. The optional support QR is a WeChat payment code (自愿支持), not a credential.
 

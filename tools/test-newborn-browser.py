@@ -86,6 +86,10 @@ def check(browser, url, plugin=False, denied=False, english=False):
             shot('connect')
             page.locator('[data-connect-choice=have]').click()
             page.wait_for_selector('.fh-connect-method')
+            shot('guide')
+            page.locator('.fh-connect-method.on').focus()
+            page.keyboard.press('ArrowRight')
+            assert page.locator('.fh-connect-method').nth(1).get_attribute('aria-selected')=='true'
             page.locator('.fh-connect-restart').click()
         page.locator('[data-connect-choice=legacy]').click()
     else:
@@ -98,9 +102,12 @@ def check(browser, url, plugin=False, denied=False, english=False):
     if not plugin:
         page.context.set_offline(True)
         if not english:
-            for width, height in [(1440, 900), (1920, 1032), (390, 844)]:
+            for width, height in [(1440, 900), (1920, 1032), (390, 844), (844,390)]:
                 page.set_viewport_size(dict(width=width, height=height))
                 page.wait_for_timeout(250)
+                if width == 844:
+                    dive_btn = page.locator('.fh-dive-tools button').first.bounding_box()
+                    assert dive_btn['y']+dive_btn['height'] <= page.locator('.nb-main footer').bounding_box()['y']
                 shot('start-' + str(width))
             page.set_viewport_size(dict(width=1440, height=900))
             page.wait_for_timeout(250)
@@ -552,7 +559,19 @@ def theme_check(browser, url):
     page.evaluate("delete window.devicePixelRatio")
     page.set_viewport_size(dict(width=390, height=844))
     loc('.mob-hero .life-bg[data-life=mobius]').wait_for()
+    loc('.mob-rotate').wait_for()
     shot('room-mobius-390')
+    for width,height in [(844,390),(667,375)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        loc('.fh-room-stage .life-bg').wait_for()
+        assert not loc('.mob-root').count()
+        page.wait_for_timeout(550)
+        hud_box = loc('.fh-ref-canvas').bounding_box()
+        assert abs(hud_box['width']/hud_box['height'] - 1080/563)<.01
+        assert hud_box['height'] >= height*.8
+        shot('landscape-'+str(width))
+    page.set_viewport_size(dict(width=390,height=844))
+    loc('.mob-rotate').wait_for()
     box = loc('.mob-hero .life-bg').bounding_box()
     assert box['width'] == 390 and box['height'] == 844
     page.evaluate("Object.defineProperty(window,'devicePixelRatio',{value:3})")

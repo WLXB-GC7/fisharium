@@ -59,124 +59,72 @@ export function bodyGeometry(entries) {
     },p.length*5,12)
     for (const q of [p[0],p.at(-1)]) oval(...q,r,r,r)
   }
+  // Chibi shell. Front is +Z. Tail and hair sit behind the module plane.
   function envelope() {
-    loft([[0,.2,.2,0,0],[1,4,5,0,0],[4,7,8,0,0],[10,8,9,0,0],[15,7.4,8,0,.6],
-      [19,6,6.7,0,1.8],[22,3.5,4,0,4],[22.5,.1,.1,0,5]])
-    loft([[16,4.7,5,0,-1],[25,5,5,0,-1],[28,7,6,0,-1],[32,17,8,0,0],[36,20,9,0,0],
-      [44,17.6,11,0,0],[51,16.5,11,0,0],[60,14,9,0,0],[68,13,9,0,0],
-      [78,15,10,0,0],[86,16,11,0,-1],[92,14,9,0,-1],[97,6,5,0,0],[98,.1,.1,0,0]])
-    oval(0,14,9,1.35,2.4,1.6)
-    for (const s of [-1,1]) {
-      oval(s*7.6,13,0,1.3,2.8,1.7)
-      loft([[31,.2,.2,17,0],[33,4.4,5,18,0],[39,5.3,5.8,19.6,0],[49,4,4.8,22,-1],
-        [60,3.2,3.7,24,-2],[66,3.6,4,25,-1],[79,2,2.4,28,1],[83,2,2,29,2],
-        [88,3,1.9,30,2],[92,2.8,1.5,31,2],[94,.2,.2,31,2]],s)
-      for(let i=0;i<4;i++) tube(.59,[[s*(29+i*1.32),91,2],[s*(30+i*1.48),96,2.4],[s*(30.6+i*1.52),100-[1,0,.6,2][i],2]])
-      tube(.85,[[s*28.4,87,2],[s*27,91,3],[s*26.8,94,3.4]])
-      loft([[81,.1,.1,8,0],[87,7.5,9,8,-1],[96,7.9,9,8.4,0],[109,6.4,7.8,8.6,1],
-        [122,4.6,5,9,1],[128,4.8,5.2,9,1],[132,4.4,4.6,9,0],[141,5.2,6,9.4,-1],
-        [151,4.1,4.8,10,-1],[166,2.5,3,10,0],[171,3,3.4,10,0],[175,3.6,8,10.6,4],
-        [178,4.1,11,11,6],[180,.2,.2,11,6]],s)
+    oval(0,55,0,51,44,39)
+    tube(1.35,[[0,14,1],[-5,6,1],[-14,4,1],[-21,8,1],[-23,13,1]])
+    for(let i=-5;i<=5;i++){
+      const a=i*.23
+      oval(43*sin(a),56-42*cos(a),14,6,5,4,a)
     }
+    loft([[91,16,12,0,0],[102,25,19,0,0],[124,29,22,0,0],
+      [142,38,28,0,0],[155,46,32,0,0],[161,32,24,0,0],[162,0,0,0,0]])
+    for(const s of [-1,1]) {
+      loft([[33,0,0,34,0],[56,13,17,39,-5],[90,11,15,45,-12],
+        [118,13,16,49,-16],[137,12,12,54,-19],[147,0,0,42,-21]],s)
+      loft([[49,0,0,44,0],[62,11,9,51,0],[69,10,6,56,0],[71,0,0,68,0]],s)
+      oval(s*34,116,5,8,21,9,-s*.48)
+      oval(s*44,134,9,6,7,6)
+      oval(s*14,165,1,10,14,10)
+      oval(s*14,176,5,11,6,13)
+    }
+    tube(5,[[26,148,-18],[47,154,-26],[66,150,-30],[76,138,-28]])
+    for(const s of [-1,1]) loft([[112,0,0,76+s*22,-30],[124,7,4,76+s*13,-29],
+      [133,8,5,76+s*8,-28],[141,0,0,76,-28]])
   }
-  function organ(kind,s) {
-    switch(kind) {
-      case 'brain':
-        for(const d of [-1,1]) oval(3.25*d,7.6,-.3,3.37,5.65,7.5,0,(u,v,b,a)=>{
-          const scale=1+.046*sin(a*10+3*sin(8*v))*cos(v*18)+.035*sin(29*v+4*b)
-          return [u*scale,v*scale,b*scale]
-        })
-        break
-      case 'cerebellum':
-        for(const d of [-1,1]) oval(d*2.2,13.4,-4,2.6,2.3,3,0,(u,v,b)=>[u*(1+.06*cos(32*v)),v,b])
-        break
-      case 'pineal': oval(0,10.4,-2,.7,.65,.95); break
-      case 'stem': tube(1.65,[[0,11,0],[0,15,-1],[0,19,-3]]); break
-      case 'cord': tube(.93,[[0,19,-3],[0,28,-4],[0,45,-8],[0,56,-7],[0,67,-5],[0,76,-6]]); break
-      case 'eye': oval(s*3.25,12.7,7.4,1.55,1.55,1.55); oval(s*3.25,12.7,8.84,.74,.74,.26); break
-      case 'thyroid':
-        for(const d of [-1,1]) oval(1.55*d,27,3,1,2.4,1,d*.26)
-        oval(0,27.6,3.2,1.6,.65,.5); break
-      case 'lung':
-        loft([[32,.2,.2,8,0],[35,3.2,4,8,0],[41,5.6,7,9,0],[48,5.6,8,10,0],
-          [54,5.4,6,9.5,-.5],[57,3,4,10,-2],[58,.1,.1,11,-3]],s)
-        break
-      case 'trachea':
-        tube(1.2,[[0,23,1],[0,33,1],[0,39,0]])
-        for(const d of [-1,1]) tube(.83,[[0,39,0],[d*4,41,0],[d*7,43,-1]])
-        break
-      case 'heart':
-        oval(1.8,47,6,5.1,6.7,4,-.47,(u,v,b)=>[u*(1-.43*v),v,b*(1-.24*v)])
-        oval(-1.6,43,5,2.85,2.6,2.7); oval(4.4,43,4,2.8,2.6,2.7)
-        tube(1.04,[[0,44,7],[-.8,41,7],[-.8,39,5],[1.5,37,3],[3.3,39,-1]])
-        tube(.87,[[1,44,7],[1.5,41,7],[4.2,40,5],[6,40,4]])
-        tube(.21,[[-2,45,9],[.6,46,10],[1.4,49,9.7],[4,52,8]])
-        tube(.13,[[.6,46,10],[3,45,10],[5.3,44,8.6]])
-        tube(.12,[[1.4,49,9.7],[3.6,48,9.8],[5.8,48,8.8]])
-        tube(.11,[[1,47.8,10],[-1.1,47.5,9.5],[-2.6,48,8]])
-        break
-      case 'aorta':
-        tube(1.17,[[3.3,39,-1],[2,46,-4],[1.4,64,-4],[1,80,-4]])
-        for(const d of [-1,1]) tube(.69,[[1,80,-4],[d*5,85,-3],[d*7,92,-1]])
-        break
-      case 'cava': tube(1.12,[[-2,46,3],[-2,55,-2],[-1.6,67,-4],[-1,81,-4]]); break
-      case 'diaphragm': oval(0,57,0,14.5,1.1,8,0,(u,v,b)=>[u,v+3*(u*u+b*b)-1,b]); break
-      case 'esophagus': tube(.87,[[0,21,-1],[0,36,-2],[-1,46,-2],[0,55,-1],[3,61,1]]); break
-      case 'liver': oval(-5.1,61,4,8.8,5,5,-.21,(u,v,b)=>[u,v*(1-.47*u),b]); break
-      case 'stomach':
-        loft([[57,.1,.1,6,3],[59,3.4,3,6,3],[63,4,4,6,3],[67,4,3,4,3],[68,3,2,2,3],[69,.1,.1,2,3]])
-        tube(1.2,[[3,67,3],[0,66,3],[-2,68,3]])
-        break
-      case 'gall': oval(-4.5,65,5.9,1.2,2.65,1,.58); break
-      case 'pancreas': oval(2,66,-.6,7.5,1.7,1.9,-.24,(u,v,b)=>[u,v*(1-.46*u+.09*cos(31*u)),b]); break
-      case 'spleen': oval(11,61,-1,2.6,4.8,3.3,-.34); break
-      case 'kidney': oval(s*7,s>0?66:68,-4.7,3.45,5.3,2.9,-s*.17,(u,v,b)=>[u+s*.46*Math.exp(-12*v*v)*Math.max(0,-s*u),v,b]); break
-      case 'adrenal': oval(s*6,s>0?60:62,-4.6,2.4,1.45,1.7,.35*s,(u,v,b)=>[u,v+.55*u*u,b]); break
-      case 'ureter': tube(.47,[[s*5,67,-4],[s*4,74,-3],[s*5,82,-2],[s*2,90,1]]); break
-      case 'bladder': oval(0,90,4,4.3,3.8,3,0,(u,v,b)=>[u*(1-.25*v),v,b]); break
-      case 'small': {
-        const p=[]
-        for(let i=0;i<=100;i++) p.push([6.1*sin(i*.156),73+i*.115+.8*cos(i*.31),3+1.4*sin(i*.29)])
-        tube(1.27,p); break
-      }
-      case 'colon':
-        tube(1.88,[[-9,82,2],[-10,76,3],[-9,69,4],[-3,70,5],[3,71,5],[10,69,4],[10,79,3],[8,85,2],[3,85,1],[0,87,0]])
-        break
-      case 'rectum': tube(1.46,[[0,87,0],[-1,90,-2],[0,95,-1]]); break
-      case 'arm':
-        oval(s*20,39,1,4,6,4,-s*.18)
-        for(const d of [-1,1]) oval(s*22,49,d*1.9-1,2.8,10,2,-s*.21)
-        for(const d of [-1,1]) oval(s*26+d*1.25,70,0,1.55,10,2.55,-s*.2)
-        break
-      case 'leg':
-        for(const d of [-1,1]) {
-          oval(s*8.7+d*2.7,105,3,3.35,17,4,-s*.045+d*.09)
-          oval(s*9.4+d*1.78,143,-3,2.25,12.5,3,-s*.065+d*.07)
-        }
-        oval(s*8.6,104,-4,4.5,16,3.5)
-        oval(s*10,148,1.6,2,15,1.8,-s*.043)
-        break
+  // [lateral offset, height, depth, half width, half height]. Paired modules mirror X.
+  const sockets={
+    brain:[0,42,12,21,16],cerebellum:[0,66,-19,14,9],stem:[0,82,-10,6,6],
+    cord:[0,117,-15,2,27],eye:[21,70,28,7,7],pineal:[0,61,0,3,3],
+    thyroid:[0,95,12,6,3],adrenal:[15,122,-11,4,3],heart:[1,110,15,7,7],
+    aorta:[-4,115,-6,1.5,15],cava:[4,116,-6,1.5,14],lung:[15,109,5,7,9],
+    trachea:[0,100,6,2,5],diaphragm:[0,120,10,19,1.4],esophagus:[-5,108,-1,1.6,13],
+    liver:[-12,127,14,10,5],stomach:[11,128,16,8,5],gall:[-15,135,12,3,2],
+    pancreas:[0,134,7,10,2],small:[0,141,12,10,4],colon:[0,141,6,20,6],
+    rectum:[0,150,-7,3,5],spleen:[24,128,2,3,5],kidney:[15,131,-12,5,6],
+    ureter:[10,142,-10,1.4,7],bladder:[0,152,8,6,4],arm:[36,119,6,5,11],leg:[14,168,4,6,9]
+  }
+  function modulePod(kind,side) {
+    const [offset,y,z,w,h]=sockets[kind],x=offset*(side==='R'?-1:1)
+    const d=Math.min(w,h)*.53
+    // Bevelled octagonal housing, inset front and rear contacts.
+    for(const sign of [-1,1]) {
+      const profile=[[1,0],[1,.68],[.84,1],[.7,1],[.69,.78],[.44,.78],[.42,1.14],[0,1.14]]
+      surface((t,a)=>{
+        const [r,depth]=t===1?profile.at(-1):spline(profile,t)
+        return [x+r*w*cos(a+pi/8),y+r*h*sin(a+pi/8),z+sign*d*depth]
+      },14,8)
     }
   }
   for(const entry of [...entries,{meshId:'shell'}]) {
     const start=indices.length, min=[Infinity,Infinity,Infinity], max=min.map(x=>-x)
     const first=vertices.length
-    if(entry.kind) organ(entry.kind,entry.side==='L'?1:-1)
+    if(entry.kind) modulePod(entry.kind,entry.side)
     else envelope()
     for(let i=first;i<vertices.length;i+=6) for(let j=0;j<3;j++) {
       min[j]=Math.min(min[j],vertices[i+j]); max[j]=Math.max(max[j],vertices[i+j])
     }
-    meshes.push({...entry,start,count:indices.length-start,center:min.map((v,i)=>(v+max[i])/2),span:Math.max(...min.map((v,i)=>max[i]-v))})
+    meshes.push({...entry,radii:max.slice(0,2).map((v,i)=>(v-min[i])/2),start,count:indices.length-start,center:min.map((v,i)=>(v+max[i])/2),span:Math.max(...min.map((v,i)=>max[i]-v))})
   }
   if(vertices.length/6>65536) throw Error('Atlas exceeds 16-bit vertex budget')
   return {vertices:new Float32Array(vertices),indices:new Uint16Array(indices),meshes}
 }
 
 const bodyGroups = [
-  ['神经与感觉','Neural & sensory','#efbf90'],['内分泌','Endocrine','#ffc562'],
-  ['循环','Circulatory','#ff786e'],['呼吸','Respiratory','#64c9f1'],
-  ['消化','Digestive','#ff9d83'],['淋巴','Lymphatic','#e49beb'],
-  ['泌尿','Urinary','#ad9cff'],['肌群','Muscles','#4996bd']
+  ['神经与感觉','Neural & sensory','#81faff'],['内分泌','Endocrine','#ffcc76'],
+  ['循环','Circulatory','#ffac3e'],['呼吸','Respiratory','#58baff'],
+  ['消化','Digestive','#65f0be'],['淋巴','Lymphatic','#e49bff'],
+  ['泌尿','Urinary','#afa2ff'],['肌群','Muscles','#71acd3']
 ]
 
 // Projected triangle intersection with an orthographic ray. z grows towards the viewer.
@@ -225,26 +173,33 @@ function bodyGL(gl,geo) {
       void main(){
         local=pos;
         vec3 q=turn(pos-center);
-        gl_Position=vec4(q.xy*scale,-q.z*.012,1.);
+        gl_Position=vec4(q.xy*scale,-q.z*.008,1.);
         n=turn(normal);
       }`)
     shader(gl.FRAGMENT_SHADER,`
       precision mediump float;
       varying vec3 n,local;
       uniform vec3 tint;
+      uniform vec4 socket;
       uniform float shell, focus;
       void main(){
         vec3 N=normalize(n);
         if(N.z<0.) N=-N;
         float rim=pow(1.-max(0.,N.z),2.);
         float light=max(0.,dot(N,normalize(vec3(-.5,-.65,.72))));
-        float spec=pow(max(0.,dot(N,normalize(vec3(-.3,-.38,1.)))),19.);
-        float line=pow(.5+.5*cos(local.y*5.),8.);
-        vec3 color=tint*(.38+.59*light)+vec3(.23,.45,.56)*rim+.16*spec;
+        float line=pow(.5+.5*cos(local.y*2.9),12.);
         if(shell>.5){
-          gl_FragColor=vec4(vec3(.33,.81,1.),.055+.62*rim+.026*line+.047*light);
+          float grid=pow(.5+.5*cos(local.x*.94),32.)+pow(.5+.5*cos(local.y*.94),32.);
+          gl_FragColor=vec4(vec3(.25,.7,1.)+rim*.42,.026+.79*rim+.08*line+.09*grid);
         }else{
-          gl_FragColor=vec4(color+focus*(.035+.18*rim)+.015*line,1.);
+          // Etched traces and a square contact pad in each pod's local frame.
+          vec2 uv=abs((local.xy-socket.xy)/socket.zw);
+          float u=max(uv.x,uv.y), v=min(uv.x,uv.y);
+          float tracks=step(.82,cos(v*40.))*step(.25,u)*step(u,.68)*step(v,.35);
+          float edge=step(.67,u)+step(.53,uv.x+uv.y)*step(.85,uv.x+uv.y);
+          float pad=step(u,.24)*(.24+.76*step(.18,u));
+          vec3 color=tint*(.11+.21*light+.38*rim+.08*line+.58*tracks+pad+.33*edge);
+          gl_FragColor=vec4(color+focus*.04,1.);
         }
       }`)
     gl.linkProgram(program)
@@ -262,7 +217,7 @@ function bodyGL(gl,geo) {
       gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,offset)
     }
     const loc=name=>gl.getUniformLocation(program,name)
-    const center=loc('center'),scale=loc('scale'),rot=loc('rot'),shell=loc('shell'),focus=loc('focus'),tint=loc('tint')
+    const socket=loc('socket'),center=loc('center'),scale=loc('scale'),rot=loc('rot'),shell=loc('shell'),focus=loc('focus'),tint=loc('tint')
     gl.enable(gl.DEPTH_TEST)
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
     return {dispose,draw(list,v) {
@@ -272,7 +227,9 @@ function bodyGL(gl,geo) {
       gl.uniform2f(rot,v.c,v.s)
       gl.uniform3fv(center,v.center)
       for(const m of list) {
+        if(!m.kind && v.selected) continue
         if(!m.kind) gl.enable(gl.BLEND)
+        gl.uniform4f(socket,m.center[0],m.center[1],...m.radii)
         gl.uniform1f(shell,m.kind?0:1)
         gl.uniform1f(focus,m===v.selected?1:0)
         const rgb=m.kind?parseInt(bodyGroups[m.group][2].slice(1),16):0
@@ -325,8 +282,8 @@ function mountBody(root,geo,pick,flat,labels) {
       canvas.height=Math.round(height*ratio)
     }
     const {angle,zoom,selected,list}=view
-    const c=Math.cos(angle),s=Math.sin(angle), k=Math.min(height/194,width/84)*zoom
-    const center=selected?.center||[0,90,0]
+    const c=Math.cos(angle),s=Math.sin(angle), k=Math.min(height/194,width/218)*zoom
+    const center=selected?.center||[0,92,0]
     function project(x,y,z) {
       return [width/2+k*((x-center[0])*c+(z-center[2])*s),height/2+k*(y-center[1])]
     }
@@ -345,7 +302,8 @@ function mountBody(root,geo,pick,flat,labels) {
       const depth=m=>m.center[2]*c-m.center[0]*s
       flatOrder=[...list].sort((a,b)=>!a.kind?-1:!b.kind?1:depth(a)-depth(b))
       for(const m of flatOrder) {
-        ctx.fillStyle=m.kind?bodyGroups[m.group][2]:'#539ec860'
+        if(!m.kind && selected) continue
+        ctx.fillStyle=m.kind?bodyGroups[m.group][2]+'99':'#539ec839'
         ctx.beginPath()
         for(let i=m.start;i<m.start+m.count;i+=3) {
           const a=geo.indices[i]*3,b=geo.indices[i+1]*3,d=geo.indices[i+2]*3
@@ -354,6 +312,19 @@ function mountBody(root,geo,pick,flat,labels) {
           ctx.closePath()
         }
         ctx.fill()
+        if(m.kind) {
+          const [cx,cy]=project(...m.center)
+          const size=Math.min(...m.radii)*k*.58
+          ctx.fillStyle='#081420'
+          ctx.fillRect(cx-size/2,cy-size/2,size,size)
+          ctx.strokeStyle=bodyGroups[m.group][2]
+          ctx.lineWidth=1
+          ctx.strokeRect(cx-size/2,cy-size/2,size,size)
+        } else {
+          ctx.lineWidth=.42
+          ctx.strokeStyle='#7bdfff42'
+          ctx.stroke()
+        }
       }
     }
     for(const el of labels.current.children) {
@@ -455,20 +426,23 @@ function BodyAtlas({state,isZh,close,brain}) {
   const kinds=new Set(items.map(m=>m.kind)).size
   const bound=new Set(items.filter(m=>bodyRead(m,state)).map(m=>m.kind)).size
   const pins=Math.cos(angle)<0?
-    [['cerebellum',9],['lungL',22],['adrenalL',34],['kidneyL',44],['legL',73],
-     ['cord',14],['lungR',25],['kidneyR',38],['ureterR',50],['armR',62]]:
-    [['brain',8],['lungR',24],['liver',37],['colon',52],['legR',73],
-     ['thyroid',15],['heart',29],['stomach',41],['bladder',56],['armL',68]]
+    [['cerebellum',26],['lungL',48],['adrenalL',60],['kidneyL',72],['legL',88],
+     ['cord',39],['lungR',51],['armR',62],['kidneyR',74],['ureterR',86]]:
+    [['brain',21],['eyeR',35],['lungR',52],['liver',67],['legR',88],
+     ['pineal',28],['thyroid',43],['heart',56],['stomach',68],['bladder',81]]
   const orientation=Math.round(angle*180/Math.PI%360+360)%360
-  return h('dialog',{ref:dialog,className:'bl ba','aria-modal':true,'aria-label':tr('全身图谱','Body atlas'),
+  return h('dialog',{ref:dialog,className:'bl ba','aria-modal':true,'aria-label':tr('大肥鱼数字身体','Digital body'),
+    onKeyDown:e=>{
+      if(e.key==='Escape' && selected) { e.preventDefault(); reset() }
+    },
     onCancel:e=>{e.preventDefault(); selected?reset():close()}},
     h('div',{className:'bl-top'},btn('← ABYSS',close,{className:'bl-exit'}),
-      h('strong',null,tr('全身图谱','Body atlas')),
+      h('strong',null,tr('大肥鱼数字身体','Digital body')),
       h('span',null,state.source.kind.toUpperCase()+'  /  '+state.source.label),
       btn(tr('脑镜 ↗','Brain lens ↗'),brain,{className:'bl-lock'})),
     h('div',{className:'ba-stage'},
       h('div',{className:'ba-meta'},flat?tr('二维降级 · 分层图','2D fallback'): '3D  /  '+String(orientation).padStart(3,'0')+'°',
-        h('small',null,tr('非临床解剖示意','Illustrative anatomy'))),
+        h('small',null,tr('数字生命映射 · 科技示意，非临床医学解剖','Digital mapping · Non-clinical schematic'))),
       h('div',{className:'ba-view',ref:root,onPointerDown:e=>scene.current.down(e),onPointerMove:e=>scene.current.move(e,rotate),
         onPointerUp:e=>scene.current.up(e),onPointerCancel:e=>scene.current.up(e)},
         h('div',{ref:labels,className:'ba-labels'},!selected&&zoom===1&&pins.map(([id,y],i)=>{
@@ -500,7 +474,7 @@ function BodyAtlas({state,isZh,close,brain}) {
             selected.bindings.length>0&&h('small',null,selected.bindings[0].moduleId+' · '+selected.bindings[0].field+tr(' · 缺测，未提供有效读数',' · No reading supplied')),
           btn(tr('← 返回全身','← Overview'),reset),
           btn(tr('隔离','Solo'),()=>isolate(!solo),{'aria-pressed':solo})):
-          h(React.Fragment,null,h('small',null,'FISHARIUM   /   SOMATIC ATLAS'),
+          h(React.Fragment,null,h('small',null,tr('数字生命映射 · 科技示意，非临床医学解剖','Digital mapping · Non-clinical schematic')),
             h('h2',null,tr(kinds+' 类结构',kinds+' structures')),
             h('p',null,tr('其中 '+bound+' 类有鱼状态读数。颜色区分系统，不表示活性。','Fish readings for '+bound+' categories. Colors indicate systems.')),
             h('small',null,tr('拖动旋转 · 滚轮缩放 · 点选聚焦','Drag to orbit · Scroll to zoom · Select to focus')))),

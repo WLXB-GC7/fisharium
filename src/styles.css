@@ -1216,59 +1216,26 @@
 }
 @keyframes fh-room-approach {
   from { transform: scale(var(--fh-room-rest-scale,1.18)) translateY(var(--fh-room-rest-shift,-2%)); }
-  to { transform: scale(1) translateY(0); }
+  to { transform: var(--fh-near,scale(1)); }
 }
 @keyframes fh-room-withdraw {
-  from { transform: scale(1) translateY(0); }
+  from { transform: var(--fh-near,scale(1)); }
   to { transform: scale(var(--fh-room-rest-scale,1.18)) translateY(var(--fh-room-rest-shift,-2%)); }
 }
-.fh-root .fh-room-vid.is-bust { transform: scale(1) translateY(0); }
+.fh-root .fh-room-vid.is-bust { transform: var(--fh-near,scale(1)); }
 .fh-root .fh-room-vid.is-approach { animation: fh-room-approach 4.041667s linear both; }
 .fh-root .fh-room-vid.is-withdraw { animation: fh-room-withdraw 5.541667s linear both; }
 
 /* T196 · Fisharium Room 0.22.1 — alternate names let a second call restart the CSS transform bridge even when the same video slot is reused. */
 @keyframes fh-room-approach-b {
   from { transform: scale(var(--fh-room-rest-scale,1.18)) translateY(var(--fh-room-rest-shift,-2%)); }
-  to { transform: scale(1) translateY(0); }
+  to { transform: var(--fh-near,scale(1)); }
 }
 @keyframes fh-room-withdraw-b {
-  from { transform: scale(1) translateY(0); }
+  from { transform: var(--fh-near,scale(1)); }
   to { transform: scale(var(--fh-room-rest-scale,1.18)) translateY(var(--fh-room-rest-shift,-2%)); }
 }
 
-
-/* T196 · Fisharium Room 0.23.0 — compact frosted call card under CALL in the right HUD column. */
-.fh-root .fh-ref-right .fh-room-calltray{position:absolute;left:auto;right:0;top:calc(100% + 10px);bottom:auto;width:236px;display:block;z-index:20;text-align:left;pointer-events:none}
-.fh-root .fh-ref-right .fh-room-calltray[hidden]{display:none}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call{position:relative;left:auto;right:auto;bottom:auto;transform:none;width:100%;min-width:0;margin:0;padding:14px 14px 13px;border:1px solid rgba(255,255,255,.24);border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.075) 55%,rgba(12,16,19,.20));box-shadow:0 18px 44px rgba(0,0,0,.27),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.12);backdrop-filter:blur(18px) saturate(125%) brightness(.86);-webkit-backdrop-filter:blur(18px) saturate(125%) brightness(.86);text-align:left;pointer-events:auto;color:#f7f8f4}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call.is-live{width:100%;padding:14px 14px 13px}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-kicker{padding:1px 4px;border:1px solid rgba(255,255,255,.27);border-radius:5px;font-size:7px;line-height:1.25;letter-spacing:.13em;color:rgba(255,255,255,.68)}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-provider{flex:1 1 28px;min-width:0;max-width:90px;font-size:14px;line-height:1.2;font-weight:600;letter-spacing:.02em;color:#fffdf8}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call .fh-call-status{padding:3px 7px;border:1px solid rgba(255,255,255,.20);border-radius:999px;background:rgba(255,255,255,.085);font-size:7.5px;letter-spacing:.09em;color:#ecf4ed}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call .fh-call-status[data-phase="live"]{color:#e9ffef;border-color:rgba(186,255,216,.35);background:rgba(112,206,156,.12)}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-timer{flex:none;min-width:42px;font-size:13px;line-height:1.1;text-align:right;color:#fffdf8}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-controls{gap:6px;margin-top:11px}
-.fh-root .fh-ref-right .fh-room-calltray .fh-call-mainbtn{min-height:31px;padding:0 15px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(255,255,255,.13);color:#f8faf6;font-size:11.5px;font-weight:600;letter-spacing:.02em;box-shadow:none}
-.fh-root .fh-ref-right .fh-room-calltray .fh-call-mainbtn.is-hangup{border-color:rgba(255,175,160,.32);background:rgba(150,58,54,.34);color:#ffeae5}
-.fh-root .fh-ref-right .fh-room-calltray .fh-call-btn{min-height:31px;padding:0 12px;border:1px solid rgba(255,255,255,.19);border-radius:999px;background:rgba(255,255,255,.085);color:#f3f7f2;font-size:10.5px;letter-spacing:.02em;box-shadow:none}
-.fh-root .fh-ref-right .fh-room-calltray .fh-call-btn:hover:not(:disabled){border-color:rgba(255,255,255,.42);background:rgba(255,255,255,.15)}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-form{gap:5px;margin-top:8px}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-form input{flex:1 1 auto;width:auto !important;min-width:0 !important;max-width:none !important;height:31px;padding:0 10px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(0,0,0,.18);color:#fff;font-size:11px}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-form input::placeholder{color:rgba(255,255,255,.52)}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-form .fh-btn{flex:none;min-height:31px;padding:0 9px !important;border:1px solid rgba(255,255,255,.19);border-radius:999px;background:rgba(255,255,255,.12);color:#f7faf5;font-size:10.5px !important}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-select{max-width:100%;height:26px;border-color:rgba(255,255,255,.2);border-radius:9px;background:rgba(0,0,0,.22);color:#fff;font-size:10px}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-mock{font-size:8.5px;color:rgba(255,255,255,.7)}
-.fh-root .fh-ref-right .fh-room-calltray .fh-call-alert{margin-top:7px;padding:5px 7px;border-radius:9px;background:rgba(90,15,15,.35);font-size:9.5px;line-height:1.35}
-/* subtitle: only peer captions are rendered; drop it below the old center position and out of the card's way. */
-.fh-root .fh-room-livecaption{top:450px}
-.fh-root .fh-room-stage.is-callopen .fh-room-livecaption{top:450px}
-
-
-/* T196 · Fisharium Room 0.25.0 — push-to-talk button */
-.fh-root .fh-ref-right .fh-room-calltray .fh-call-btn.is-talking{border-color:rgba(184,250,214,.55);background:rgba(76,168,125,.24);color:#f4fff8}
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-controls>.fh-call-mainbtn,
-.fh-root .fh-ref-right .fh-room-calltray .fh-stage-call-controls>.fh-call-btn{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
 
 /* T196 · Fisharium Room 0.26.0 — local camera presence in the FRONT CAMERA box. */
 .fh-root .fh-ref-camera.has-you{border-color:rgba(198,244,218,.68);box-shadow:0 0 0 1px rgba(184,244,209,.14),0 0 16px rgba(102,204,158,.14)}
@@ -1326,41 +1293,6 @@
 
 /* R8 connect pass: replace the old carbon-stripe surface with ABYSS glass/navy,
    square the controls and lift the body type for legibility. Markup untouched. */
-.fh-root .fh-connect-view{background-color:#02070e !important;background-image:radial-gradient(ellipse 72% 58% at 50% -6%,#2b8fbe2e,transparent 64%),radial-gradient(ellipse 30% 46% at 99% 62%,#ff62351c,transparent 68%),linear-gradient(180deg,#02070e 0%,#030b13 56%,#02060b 100%) !important;background-size:auto !important}
-.fh-root .fh-connect-view::before{background:linear-gradient(90deg,transparent,#8aefff6b 22%,#ff8b593d 58%,transparent) !important}
-.fh-root .fh-connect-view .fh-kicker{color:#8aefff9c;letter-spacing:.15em}
-.fh-root .fh-connect-view .fh-code{border-color:#ff996480;background:#2a130e7a;color:#ffc5a6}
-.fh-root .fh-connect-view .fh-dtitle{font-family:Arial,"Microsoft YaHei",sans-serif;letter-spacing:.025em;line-height:1.12;color:#f1fcff;text-shadow:0 0 32px #64d7ff1f}
-.fh-root .fh-connect-view .fh-dsub{max-width:78ch;color:#bcd5e3e6}
-.fh-root .fh-connect-view .fh-dactions{gap:7px}
-.fh-root .fh-connect-view .fh-btn{border-radius:2px;padding:7px 13px;border-color:#8fd2ed3d;background:#04111bcc;color:#d3ecf5;font-family:var(--fh-mono,"Consolas"),"Microsoft YaHei";font-size:11px;font-weight:600;letter-spacing:.07em}
-.fh-root .fh-connect-view .fh-btn:hover{border-color:#8aefff9e;background:#0a2637dd;color:#fff}
-.fh-root .fh-connect-view .fh-btn-primary{border-color:#ff996480;background:linear-gradient(90deg,#9b3922c7,#2d1712c7);color:#ffe5d8}
-.fh-root .fh-connect-view .fh-btn-primary:hover{border-color:#ffb18a;background:linear-gradient(90deg,#b2482fe0,#3b1d15d9)}
-.fh-root .fh-connect-view .fh-connect-pill{border-radius:2px;border-color:#8fd2ed33;background:#04101ab8;color:#b8d5e3;font-size:10px;letter-spacing:.055em}
-.fh-root .fh-connect-view .fh-connect-pill[data-on="true"]{border-color:#8aefff75;color:#ecfaff}
-.fh-root .fh-connect-view .fh-connect-adapters{color:#9cb6c499}
-.fh-root .fh-connect-view .fh-connect-section-head h2,.fh-root .fh-connect-view .fh-connect-guide h2,.fh-root .fh-connect-view .fh-connect-md-head h2,.fh-root .fh-connect-view .fh-connect-extra h2{color:#e8f8ff;font-weight:600;letter-spacing:.035em}
-.fh-root .fh-connect-view .fh-connect-section-head p{color:#9fb7c5c7;font-size:11.5px;line-height:1.6}
-.fh-root .fh-connect-view .fh-connect-method{border-radius:2px;border-color:#8fd2ed29;background:linear-gradient(145deg,#071521e6,#03090ff2);color:#d9eef8;transition:border-color .16s,background-color .16s}
-.fh-root .fh-connect-view .fh-connect-method:hover{border-color:#8aefff80;background:linear-gradient(145deg,#0a1d2be8,#040d15f5)}
-.fh-root .fh-connect-view .fh-connect-method.on{border-color:#8aefffbf;background:linear-gradient(145deg,#0a2636e8,#04121cf5);box-shadow:0 0 0 1px #8aefff1f,inset 0 0 22px #0b90bd1c}
-.fh-root .fh-connect-view .fh-connect-method-top b{font-size:13px;font-weight:600;color:#e7f7ff}
-.fh-root .fh-connect-view .fh-connect-method-top em{color:#8fb4c7a6;font-size:9px;letter-spacing:.06em}
-.fh-root .fh-connect-view .fh-connect-method-desc{color:#c3d9e6cc;font-size:11.5px;line-height:1.6}
-.fh-root .fh-connect-view .fh-connect-guide{margin-top:18px}
-.fh-root .fh-connect-view .fh-connect-guide li{border-radius:2px;border-color:#8fd2ed24;background:#030b1375;color:#bed4e1d9;font-size:12px;line-height:1.6}
-.fh-root .fh-connect-view .fh-connect-guide li::before{color:#ff9b6a;font-size:10px}
-.fh-root .fh-connect-view .fh-connect-extra{border-color:#ff9b6a38;background:#040b12d9}
-.fh-root .fh-connect-view .fh-connect-extra p{color:#b7ccd9d1;font-size:11.5px;line-height:1.65}
-.fh-root .fh-connect-view .fh-connect-extra li{border-color:#8fd2ed1f;background:#0208107d;color:#c1d5e0d9;font-size:12px;line-height:1.6}
-.fh-root .fh-connect-view .fh-connect-extra li::before{border-color:#ffab7d}
-.fh-root .fh-connect-view .fh-connect-extra .fh-connect-extra-own{color:#ffb596bd}
-.fh-root .fh-connect-view .fh-connect-md{border-radius:2px;border-color:#8fd2ed33;background:#020810d1}
-.fh-root .fh-connect-view .fh-connect-md-head{border-bottom-color:#8fd2ed24}
-.fh-root .fh-connect-view .fh-connect-md-hint{color:#8fa9b88a}
-.fh-root .fh-connect-view .fh-connect-prompt-note{color:#95adbdad;font-size:10.5px}
-.fh-root .fh-connect-view .fh-connect-prompt{color:#cce3f0;font-size:11.5px;line-height:1.7}
 .fh-root .fh-connect-view .fh-connect-copy-fail{color:#ffad9c}
 
 /* R8 popover pass: settings/support used the light host overlay and read as a
@@ -1590,54 +1522,6 @@
 .fh-root.fh-mobile .mob-spark { height: 72px; margin: 6px 0 2px; }
 .fh-root.fh-mobile .mob-spark .dyn-spark { width: 100%; height: 72px; display: block; }
 .fh-root.fh-mobile .mob-history small { font-size: 9.5px; color: #6f96ab; }
-
-.fh-root.fh-mobile .mob-callpage { padding-top: 0; padding-left: 0; padding-right: 0; }
-.fh-root.fh-mobile .mob-callhero {
-  position: relative; height: min(46vh, 360px); min-height: 222px; overflow: hidden;
-  background: radial-gradient(60% 78% at 50% 44%, #10384d 0%, #06131f 60%, #03070f 100%);
-}
-.fh-root.fh-mobile .mob-callvideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center 46%; }
-.fh-root.fh-mobile .mob-callheroshade {
-  position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(3, 8, 14, .45) 0%, rgba(3, 8, 14, 0) 25%, rgba(3, 8, 14, 0) 58%, rgba(3, 7, 12, .92) 100%);
-}
-.fh-root.fh-mobile .mob-callstatus { position: absolute; left: 14px; right: 14px; top: 12px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.fh-root.fh-mobile .mob-callkick {
-  padding: 4px 7px; border-radius: 6px; border: 1px solid rgba(130, 205, 235, .16);
-  background: rgba(3, 10, 18, .55); font: 600 9px/1.2 var(--fh-mono);
-  letter-spacing: .1em; color: #9fd3e9;
-}
-.fh-root.fh-mobile .mob-callstatus b { padding: 3px 9px; border-radius: 99px; background: rgba(3, 10, 18, .5); font-size: 11px; font-weight: 550; color: #b6e6f8; }
-.fh-root.fh-mobile .mob-captionlast {
-  position: absolute; left: 14px; right: 14px; bottom: 12px; z-index: 2;
-  text-align: center; font-size: 17px; line-height: 1.45; font-weight: 550;
-  color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .95);
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-}
-.fh-root.fh-mobile .mob-captions { display: flex; flex-direction: column; gap: 5px; max-height: 23vh; overflow: auto; padding: 9px 14px 0; }
-.fh-root.fh-mobile .mob-cap { margin: 0; font-size: 12px; line-height: 1.5; color: #95bccf; }
-.fh-root.fh-mobile .mob-cap.is-peer { color: #e9fbff; }
-.fh-root.fh-mobile .mob-cap.is-user { color: #a1d5ed; }
-.fh-root.fh-mobile .mob-cap.is-system { font-size: 10.5px; color: #708fa2; }
-.fh-root.fh-mobile .mob-callpanel { padding: 10px 14px 0; }
-.fh-root.fh-mobile .mob-callpanel .fh-stage-call {
-  position: relative !important; top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
-  transform: none !important; width: 100% !important; max-width: none !important;
-  margin: 0 !important; z-index: auto !important; padding: 12px 12px 10px !important;
-  border-radius: 14px !important; box-shadow: none !important; transition: none !important;
-}
-.fh-root.fh-mobile .mob-callpanel .fh-stage-call-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.fh-root.fh-mobile .mob-callpanel .fh-stage-call-provider { flex: 1 1 100%; order: 5; font-size: 11.5px; font-weight: 500; line-height: 1.45; color: #b8d9e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fh-root.fh-mobile .mob-callpanel .fh-call-mainbtn { min-height: 46px !important; padding: 0 20px !important; border-radius: 11px !important; font-size: 14px !important; }
-.fh-root.fh-mobile .mob-callpanel .fh-call-btn { min-height: 44px !important; padding: 0 13px !important; border-radius: 10px !important; font-size: 12.5px !important; }
-.fh-root.fh-mobile .mob-callpanel .fh-stage-call-controls { gap: 7px; margin-top: 10px !important; }
-.fh-root.fh-mobile .mob-callpanel .fh-stage-call-select { height: 34px !important; max-width: 100%; font-size: 12px !important; }
-.fh-root.fh-mobile .mob-callpanel .fh-stage-call-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-.fh-root.fh-mobile .mob-callpanel .fh-stage-call-form input { flex: 1 1 180px; min-width: 0; min-height: 42px; height: 42px; font-size: 16px !important; }
-.fh-root.fh-mobile .mob-callpanel .fh-stage-call-form .fh-btn { min-height: 42px; padding: 0 16px !important; font-size: 13px !important; }
-.fh-root.fh-mobile .mob-callpanel .fh-stage-call-form p { flex-basis: 100%; margin: 0; font-size: 9.5px; }
-.fh-root.fh-mobile .mob-callpanel .fh-stage-call-privacy { display: none; }
-.fh-root.fh-mobile .mob-callhint { margin: 0; padding: 12px 15px 0; font-size: 10.5px; line-height: 1.6; color: #789eb3; }
 
 .fh-root.fh-mobile .mob-camera { margin: 12px 14px 0; }
 .fh-root.fh-mobile .mob-camidle p { margin: 6px 0 10px; font-size: 11.5px; line-height: 1.6; color: #8db7cb; }
@@ -1927,4 +1811,158 @@ html.fisharium-mob-active .dshwv-root { display: none !important; }
 @media (max-height:490px) and (orientation:landscape) {
   .fh-root .bl[open] { grid-template-columns:1fr 42%; grid-template-rows:46px minmax(0,1fr) }
   .fh-root .bl-caption { display:none }
+}
+
+.mob-rotate {display:none}
+@media (orientation:portrait) {
+  .fh-root .mob-rotate {display:block;color:#f7c596;background:#181716;border-bottom:1px solid #48382a;text-align:center;font-size:13px;line-height:1.5;padding:9px 8px}
+}
+
+/* Conserve vertical space for the existing 1080×563 Room canvas. */
+@media (orientation:landscape) and (min-width:600px) and (max-height:520px) {
+  .fh-root:has(.fh-room-reference)>.fh-top {
+    min-height:0; padding:3px max(6px,env(safe-area-inset-right)) 3px max(6px,env(safe-area-inset-left));
+    gap:8px; flex-wrap:nowrap; background:#101012;box-shadow:none
+  }
+  .fh-root:has(.fh-room-reference)>.fh-top :is(.fh-brand-sub,.fh-crumbs:has(:only-child)) {display:none}
+  .fh-root:has(.fh-room-reference)>.fh-top .fh-top-meta {flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+  .fh-root:has(.fh-room-reference)>.fh-top :is(button,select) {min-height:38px;flex:none;background:#202022;color:#eeeae5;border-color:#464440}
+  .fh-root:has(.fh-room-reference)>.fh-top .fh-brand {flex:none}
+  .fh-root:has(.fh-room-reference)>.fh-top .fh-src {min-width:58px;max-width:120px}
+  .fh-root .fh-room-reference .fh-dive-tools button {min-height:36px}
+  .fh-root .fh-room-reference .fh-room-daybar {height:5px}
+  .fh-root .fh-room-reference .fh-ref-calltoggle {min-height:58px;font-size:16px}
+  .fh-root .fh-room-reference .fh-ref-pause {min-width:55px;min-height:48px;left:0}
+}
+@container fhroot (max-width:760px) {
+  .fh-root:has(.fh-connect-view) .fh-top .fh-crumbs:has(:only-child) {display:none}
+  .fh-root:has(.fh-connect-view) .fh-top .fh-top-meta {gap:4px}
+  .fh-root:has(.fh-connect-view) .fh-top .fh-topbtn {min-height:38px;padding:5px 8px}
+  .fh-root:has(.fh-connect-view) .fh-top .fh-src {order:5;max-width:100%}
+}
+
+/* Call controls stay outside the scaled reference canvas. */
+.fh-root .fh-call-dock {
+  position:absolute; z-index:12; bottom:max(11%,env(safe-area-inset-bottom));
+  left:50%; transform:translateX(-50%); width:min(690px,72%); color:#f7efe7;
+  text-align:center; pointer-events:none
+}
+.fh-root .fh-call-dock .fh-room-livecaption {
+  position:static; transform:none; width:100%; margin:0 auto 10px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  overflow-wrap:anywhere; text-shadow:0 1px 4px #000,0 1px 14px #000
+}
+.fh-root .fh-call-dock .fh-room-livezh {font:600 19px/1.4 system-ui;margin:0;color:#fff}
+.fh-root .fh-call-dock .fh-stage-call {
+  position:static; display:flex; flex-direction:column; gap:6px; pointer-events:auto;
+  width:100%; transform:none; margin:0; padding:12px 16px; box-sizing:border-box;
+  background:rgba(20,17,17,.88); border:1px solid #ffffff38; border-radius:20px;
+  color:#fff5ea; backdrop-filter:blur(18px); box-shadow:0 6px 25px #0004
+}
+.fh-root .fh-call-dock .fh-stage-call-top {display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.fh-root .fh-call-dock :is(.fh-stage-call-provider,.fh-stage-call-timer,.fh-call-status,.fh-stage-call-kicker,.fh-stage-call-mock) {
+  color:#fff4e7; font-size:13px; letter-spacing:.02em; background:none; border:0; min-width:0
+}
+.fh-root .fh-call-dock .fh-stage-call-provider {max-width:32%;overflow:hidden;text-overflow:ellipsis}
+.fh-root .fh-call-dock .fh-stage-call-select {max-width:24%}
+.fh-root .fh-call-dock .fh-call-captions {
+  position:static;display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#dacabd;
+  padding:0; margin:0; font:12px/1.45 system-ui; min-height:0; background:none; border:0
+}
+.fh-root .fh-call-dock .fh-call-captions:empty,.fh-root .fh-turn-phone {display:none}
+.fh-root .fh-call-dock .fh-stage-call-controls {display:flex;align-items:center;justify-content:center;gap:6px;margin:0;flex-wrap:wrap}
+.fh-root .fh-call-dock .fh-stage-call button {
+  min-width:44px; min-height:44px; font:500 14px/1.2 system-ui; white-space:nowrap;
+  background:#ffffff0e; border:1px solid #ffffff32; border-radius:24px; color:#fff4eb;
+  padding:0 14px; box-shadow:none
+}
+.fh-root .fh-call-dock .fh-stage-call button:disabled {opacity:.5}
+.fh-root .fh-call-dock .fh-stage-call button:is(.is-on,.fh-call-mainbtn) {background:#fde0bf;color:#261d18}
+.fh-root .fh-call-dock .fh-stage-call button.is-hangup {background:#a83932;color:white;order:10}
+.fh-root .fh-levels {display:grid;gap:4px;width:50px;background:linear-gradient(#ffffff30 2px,transparent 2px 6px,#ffffff30 6px)}
+.fh-root .fh-levels i {height:2px;background:#ffbd78;transform-origin:left;transform:scaleX(0)}
+.fh-root .fh-levels i+i {background:#fff}
+.fh-root .fh-ref-camera-video {transform:scaleX(-1)}
+.fh-root .fh-room-reference .fh-ref-calltoggle {min-height:38px;font-size:12px}
+.fh-root .fh-room-reference .fh-ref-camera-start {font-size:10px;min-height:36px;white-space:normal}
+.fh-root .fh-room-reference .fh-room-vid {transition:opacity .4s ease}
+@media(prefers-reduced-motion:reduce){.fh-root .fh-room-reference .fh-room-vid {transition:none}}
+@media(max-height:520px),(max-width:600px) {
+  .fh-root .fh-call-dock {width:calc(100% - 30px);bottom:max(14%,env(safe-area-inset-bottom));max-width:580px}
+  .fh-root .fh-call-dock .fh-stage-call {padding:5px 8px;gap:3px;border-radius:16px}
+  .fh-root .fh-call-dock .fh-stage-call button {padding:0 9px;font-size:13px}
+  .fh-root .fh-call-dock .fh-stage-call-top {gap:5px}
+  .fh-root .fh-call-dock .fh-room-livezh {font-size:15px}
+  .fh-root .fh-room-reference .fh-ref-calltoggle {min-height:78px;font-size:17px}
+  .fh-root .fh-room-reference .fh-ref-camera-start {min-height:74px;font-size:14px}
+}
+@media(orientation:landscape) and (max-height:520px) {
+  .fh-root .fh-call-dock .fh-stage-call-top {
+    position:fixed; top:48px; left:max(6px,env(safe-area-inset-left)); background:#181515ea;
+    padding:4px 10px;border-radius:10px
+  }
+  .fh-root .fh-call-dock {transform:none;left:50%;margin-left:max(-290px,calc(-50% + 15px))}
+  .fh-root .fh-call-dock .fh-stage-call {backdrop-filter:none}
+  .fh-root .fh-call-dock .fh-call-captions {display:none}
+  .fh-root .fh-call-dock .fh-room-calltray .fh-stage-call {width:fit-content;max-width:100%;margin:auto}
+  .fh-root .fh-call-dock .fh-stage-call-provider {flex:0 1 auto;max-width:130px}
+  .fh-root .fh-call-dock .fh-stage-call-controls {gap:4px}
+}
+@media(orientation:portrait) and (max-width:600px) {
+  .fh-root .fh-room-reference .fh-ref-canvas {transform:none;width:100%;height:100%;margin:0;left:0}
+  .fh-root .fh-room-reference :is(.fh-ref-left,.fh-ref-top,.fh-ref-recog,.fh-ref-recog-title) {display:none}
+  .fh-root .fh-room-reference .fh-ref-right {top:8px;right:10px;width:116px}
+  .fh-root .fh-room-reference .fh-ref-camera {width:116px;height:94px}
+  .fh-root .fh-room-reference :is(.fh-ref-calltoggle,.fh-ref-camera-start) {font-size:12px;min-height:44px}
+  .fh-root .fh-room-reference .fh-room-figure {bottom:12%}
+  .fh-root .fh-room-reference {--fh-near:scale(1.35) translateY(-5%)}
+  .fh-root .fh-call-dock .fh-turn-phone {display:block;font-size:12px;margin-bottom:5px}
+  .fh-root .fh-call-dock .fh-stage-call-top {flex-wrap:wrap}
+  .fh-root .fh-call-dock .fh-stage-call-controls {gap:4px}
+}
+
+.fh-root .fh-call-dock .fh-room-calltray {position:static;display:block}
+.fh-root .fh-call-dock .fh-room-calltray[hidden] {display:none}
+.fh-root .fh-room-reference .fh-ref-camera-stop {font-size:12px;min-height:44px}
+.fh-root .fh-room-reference .fh-room-vid.is-bust {mask-image:linear-gradient(black 90%,transparent)}
+@media(min-width:601px) {
+  .fh-root .fh-room-reference {--fh-near:scale(.76) translateY(-16%)}
+}
+@media(orientation:landscape) and (max-height:520px) {
+  .fh-root .fh-room-reference {--fh-near:scale(.62) translateY(-30%)}
+  .fh-root .fh-call-dock .fh-room-livecaption {margin-bottom:3px}
+  .fh-root .fh-room-reference .fh-ref-camera-stop {min-height:74px;font-size:16px}
+}
+@media(orientation:portrait) and (max-width:600px){
+  .fh-root .fh-room-reference .fh-room-figure {bottom:17%}
+  .fh-root .fh-call-dock {bottom:6%}
+}
+
+.fh-root .fh-call-dock .fh-stage-call-top {justify-content:center}
+.fh-root .fh-call-dock .fh-stage-call-provider {flex:0 1 auto}
+.fh-root .fh-call-dock .fh-call-alert {max-width:100%;overflow-wrap:anywhere;font-size:12px}
+.fh-root .fh-call-dock .fh-stage-call button::after {display:none}
+.fh-root .fh-call-dock .fh-stage-call-form {display:flex;margin:0}
+.fh-root .fh-call-dock .fh-stage-call-form input {min-width:0;flex:1;height:44px}
+.fh-root .fh-call-dock .fh-stage-call-empty {color:#f5e4d3}
+.fh-root .fh-call-dock .fh-stage-call button.fh-stage-call-link {white-space:normal}
+.fh-root .fh-call-dock .fh-stage-call button.fh-free {order:-2}
+.fh-root .fh-call-dock .fh-stage-call button.is-talking {order:-1}
+@media(orientation:portrait) and (max-width:600px){
+  .fh-root .fh-room-reference .fh-room-vid.is-bust {mask-image:linear-gradient(black 62%, transparent 66%)}
+}
+
+.fh-root .fh-call-linkstate {color:#c4baa9;font:12px system-ui;white-space:nowrap}
+.fh-root .fh-call-dock .fh-stage-call .fh-call-btn {transition:background-color .15s}
+@media(max-width:600px) {
+  .fh-root .fh-call-dock .fh-levels {width:30px}
+  .fh-root .fh-call-dock .fh-stage-call-top {gap:5px}
+}
+@media(orientation:landscape) and (max-height:520px) {
+  .fh-root .fh-call-dock .fh-room-livecaption {width:min(425px,70vw);text-wrap:balance}
+  .fh-root .fh-call-dock .fh-stage-call-top {max-width:48vw;pointer-events:none}
+  .fh-root .fh-call-dock .fh-stage-call-top :is(select,label,input) {pointer-events:auto}
+  .fh-root .fh-call-dock .fh-stage-call-form {position:absolute;bottom:0;background:#171414;width:100%;left:0}
+  .fh-root .fh-call-dock:has(.fh-stage-call-form) .fh-stage-call {margin-bottom:46px}
+  .fh-root .fh-call-dock:has(.fh-stage-call-form) .fh-room-livecaption {display:none}
 }

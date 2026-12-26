@@ -12,9 +12,19 @@ import { configure, complete } from '../provider.js'
 import { registerNewborn } from '../whiteboard.js'
 import { PassThrough } from 'node:stream'
 import { preview } from './live-preview.mjs'
-import { startRuntime } from '../runtime.js'
+import { savePath, startRuntime } from '../runtime.js'
 
-const app = await preview()
+// Resolve developer settings before isolating both host and child from real saves.
+const localConfig = join(os.homedir(), '.dsh', 'fisharium-runtime.json')
+if (fs.existsSync(localConfig)) {
+  const local = JSON.parse(fs.readFileSync(localConfig,'utf8'))
+  for (const key of ['FISHARIUM_ROOT','FISHARIUM_PYTHON'])
+    if (local[key]) process.env[key] ||= local[key]
+}
+const sandbox = fs.mkdtempSync(join(os.tmpdir(),'fish-live-'))
+process.env.HOME = process.env.USERPROFILE = sandbox
+assert.equal(os.homedir(),sandbox)
+let app = await preview()
 const secret = process.argv.includes('--browser') ? 'mock-only-browser' : randomUUID()
 let count = 0, session = '', answer = '小鱼挥鳍'
 const browser = process.argv.includes('--browser')
@@ -61,7 +71,6 @@ try {
     await testProvider()
     await testHeaders()
     testRuntime()
-    const localConfig = join(os.homedir(), '.dsh', 'fisharium-runtime.json')
     if ((process.env.FISHARIUM_PYTHON && process.env.FISHARIUM_ROOT) || fs.existsSync(localConfig)) {
       const timed = startRuntime(() => {},1)
       await assert.rejects(timed.ready,/TIMEOUT/)
@@ -120,11 +129,50 @@ try {
       assert.equal(count,5)
       assert.ok((await post('shutdown')).closed)
       assert.equal((await post('snapshot')).error,'SESSION')
-      assert.ok((await post('create')).session)
+      app.close()
+      app = await preview()
+      assert.deepEqual(await post('status'), {exists:true})
+      const bytes = fs.readFileSync(savePath())
+      for (const value of [secret, 'example.invalid', '小鱼挥鳍', answer]) assert.ok(!bytes.includes(value))
+      assert.equal((await post('create')).error, 'EXISTS')
+      assert.equal((await post('replace')).error, 'INPUT')
+      assert.deepEqual(fs.readFileSync(savePath()), bytes)
+      const resumed = await post('resume')
+      assert.ok(resumed.saved, resumed.error)
+      session = resumed.session
+      assert.equal(resumed.state.tokens_heard, before.tokens_heard + 4)
+      assert.ok(resumed.state.ticks >= before.ticks + 2)
+      assert.equal((await say()).reply, undefined)
+      assert.equal(count,5)
+      await post('shutdown')
+      const fresh = await post('replace',{confirm:true})
+      assert.equal(fresh.state.tokens_heard,0)
+      session = fresh.session
+      await post('shutdown')
+      fs.writeFileSync(savePath(),'v0')
+      const fallback = await post('resume')
+      assert.equal(fallback.warning,'DAMAGED')
+      assert.equal(fallback.state.ticks,1)
+      session = fallback.session
+      const heard = (await say()).state.tokens_heard
+      const now = Date.now
+      try {
+        Date.now = () => now() + 91000
+        await new Promise(resolve => setTimeout(resolve,1250))
+      } finally { Date.now = now }
+      assert.equal((await post('snapshot')).error, 'SESSION')
+      const afterTimeout = await post('resume')
+      assert.equal(afterTimeout.state.tokens_heard, heard)
+      session = afterTimeout.session
+      await post('shutdown')
       console.log('Live host, real Python and mock HTTPS passed')
     } else console.log('Host guard passed. Set FISHARIUM_ROOT and FISHARIUM_PYTHON for kernel integration.')
   }
-} finally { https.request = original; app.close() }
+} finally {
+  https.request = original
+  app.close()
+  fs.rmSync(sandbox,{recursive:true,force:true,maxRetries:10})
+}
 
 async function testProvider() {
   const input = { baseUrl:'https://example.invalid/v1/', model:' stub ', key:secret }
@@ -247,7 +295,8 @@ function testRuntime() {
       assert.equal(opts.cwd,root)
       assert.equal(opts.shell,false)
       assert.deepEqual(opts.stdio,['pipe','pipe','pipe'])
-      assert.ok(Object.keys(opts.env).every(k => k === 'SystemRoot'))
+      assert.ok(Object.keys(opts.env).every(k => ['SystemRoot','HOME','USERPROFILE'].includes(k)))
+      assert.equal(opts.env.HOME || opts.env.USERPROFILE,sandbox)
       return child
     }
     console.warn = (...args) => logs.push(args)
@@ -261,7 +310,7 @@ function testRuntime() {
     const raw = Buffer.from('鱼 ' + secret + ' ' + python)
     child.stderr.write(raw)
     child.stderr.write(raw)
-    child.stdout.write('{"ready":true,"v":1}\n')
+    child.stdout.write('{"ready":true,"v":1,"store":1}\n')
     child.stderr.write(raw)
     assert.deepEqual(logs,[['PYSTART',raw.length],['KERNEL_STDERR',raw.length]])
   } finally {

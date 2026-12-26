@@ -11,7 +11,7 @@ Use DSH's own plugin manager/bundle install for this local directory or GitHub s
 After installation:
 1. Enable dsh-fisharium and confirm the sidebar entry "鱼境" exists.
 2. Open it and tell me whether the Room / backdrop page loads without console errors.
-3. Confirm the latest version you see (currently 0.35.x) and whether "接入你的鱼" and "设置" work.
+3. Confirm the latest version you see against the repository's release page (do not hard-code a version) and whether "接入你的鱼" and "设置" work.
 4. Do not enter or save any API key for me. If I want the experimental real-kernel whiteboard fish, tell me it additionally needs a local fish_runtime/kernel (FISHARIUM_ROOT + FISHARIUM_PYTHON) which is not in the public repository, and let me decide whether to provide it. The ordinary Room, backdrops, Brain/body atlas, external JSON snapshot and legacy fish work without it.
 5. If the plugin market listing is old: the market is a third-party daily catalog (awesome-dsh-plugin.com); installing from this GitHub URL is still the current release. Do not edit the market's files.
 
@@ -32,7 +32,7 @@ You may read README.md and docs/DETAIL.md first. If a plugin-manager step needs 
 装好后请：
 1. 启用 dsh-fisharium，确认侧栏出现「鱼境」；
 2. 打开鱼境，看 Room/背景能否正常加载，收集控制台错误（如果有）；
-3. 告诉我看到的版本号（应该接近 0.35.x），并确认「接入你的鱼」「设置」可用；
+3. 告诉我看到的版本号（以仓库当前 release 为准，不要写死旧版本号），并确认「接入你的鱼」「设置」可用；
 4. 不要替我填任何 API Key。如果要试真内核的白板鱼，那是开发预览，还要本地私有 fish_runtime/kernel（FISHARIUM_ROOT + FISHARIUM_PYTHON），公开仓库里不带；先告诉我这一限制，由我决定是否提供。普通 Room、背景、脑镜/全身图、外部 JSON 快照、旧版规则鱼不需要它；
 5. 插件市场的条目可能是旧缓存（它读的是第三方 awesome-dsh-plugin.com 每日目录），从上面的 GitHub 地址安装到的就是当前版本；不要改市场文件。
 

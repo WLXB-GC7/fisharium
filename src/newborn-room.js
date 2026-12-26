@@ -1,3 +1,17 @@
+// Static, decorative instrument. No motion or simulated telemetry.
+function OrbitalCore() {
+  return h('svg',{className:'orbital-core',viewBox:'-160 -160 320 320',fill:'none',stroke:'currentColor','aria-hidden':true},
+    h('circle',{r:141,strokeDasharray:'1 4.54',strokeWidth:5,opacity:.55}),
+    h('circle',{r:130,opacity:.32}),
+    h('circle',{r:126,strokeDasharray:'76 122',strokeWidth:3}),
+    h('path',{d:'M-160 0h64M96 0h64M0 -160v64M0 96v64',opacity:.7}),
+    ...Array.from({length:24},(_,i)=>h('ellipse',{key:i,rx:56,ry:108,
+      transform:'rotate('+i*7.5+')',opacity:.28+.5*Math.sin(i*.13)})),
+    h('circle',{r:45,strokeDasharray:'2 5'}),
+    h('circle',{r:29,stroke:'#ff674c',strokeWidth:3}),
+    h('path',{d:'M0 -21L5 -5L21 0L5 5L0 21L-5 5L-21 0L-5 -5Z',fill:'#fff2dd'}))
+}
+
 function MotionSwitch({ t, reduced, motionOn, toggle }) {
   const label = t(reduced ? 'action.motionReduced' : motionOn ? 'action.motionPause' : 'action.motionPlay')
   return h('button', { className: 'tw-motion', type: 'button', disabled: reduced, onClick: toggle,
@@ -48,9 +62,9 @@ function NewbornRoom({ choose, lifeTheme, openSettings, settingsOpen, t, isZh, s
         onToggleMotion: () => setMotion(v => !v), onOpenConnect: () => setSample(false) }))))
   const backdrop = h(LifeBackdrop, { theme: lifeTheme, nursery: !session.fresh,
     active: !reduced && motionOn && hidden !== 'hidden' && !settingsOpen && !asleep })
-  if (session.fresh) return h('section', { className: 'nb-room backplane nb-adoption' }, backdrop,
+  if (session.fresh) return h('section', { className: 'nb-room backplane nb-adoption' },
     h('div', { className: 'nb-dialog' },
-      h('img', { src: MEDIA.newborn, alt: '' }),
+      h(OrbitalCore),
       h('h1', null, t('nb.first')),
       h('p', null, t('nb.invite')),
       h(SnapshotButton,{choose}),
@@ -78,7 +92,7 @@ function NewbornRoom({ choose, lifeTheme, openSettings, settingsOpen, t, isZh, s
       h('div', { className: 'nb-socket', 'aria-hidden': true, onClick: () => respond('tap') },
         asleep ? h('div', { className: 'nb-water' }, ripple ? h('i', { key: ripple }) : null)
           : h(InputMeter, { signal: s.pending || s.count, learned: s.learned }),
-        h('img', { alt: '', src: MEDIA.newborn + (asleep ? '#sleep' : ''), draggable: false })),
+        h(OrbitalCore)),
       h('div', { className: 'nb-dialog' },
         h('div', { className: 'nb-rhythm' },
           h('strong', null, t(asleep ? 'nb.sleeping' : 'nb.waking')),

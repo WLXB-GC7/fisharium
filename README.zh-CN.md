@@ -12,11 +12,11 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-7dd3fc.svg)](LICENSE)
 [![DeepSeek Harness plugin](https://img.shields.io/badge/DeepSeek%20Harness-plugin-0f172a.svg)](#在-deepseek-harness-里安装)
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.35.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
+[English](README.md) · [简体中文](README.zh-CN.md) · [试玩](#试玩) · [快速预览](https://raw.githack.com/WLXB-GC7/fisharium/v0.36.0/demo/index.html) · [安装](#在-deepseek-harness-里安装) · [接自己的鱼](#接自己的鱼)
 
 </div>
 
-![dsh-fisharium 0.35：原版 Room HUD 上的满屏赤环莫比乌斯带，以及碎片旋转的拆解阶段](docs/preview-hud-035.webp)
+![dsh-fisharium 0.36：原版 Room HUD 上的满屏赤环莫比乌斯带，以及碎片旋转的拆解阶段](docs/preview-hud-035.webp)
 
 > **大多数 AI 伴侣让你看它说了什么；Fisharium 让你看它真正报了什么——并且绝不编造缺掉的部分。**
 
@@ -29,7 +29,8 @@
 - 不填 key 也能创建：实时状态、时钟、喂食回路和语言输入都是真内核输出。发一句 **“你好”**，`tokens_heard` 会变化。
 - 想让它说话，接 **你自己的 OpenAI 兼容模型服务**：HTTPS Base URL、模型名、你的 key。用户的话进入内核真实的 S7 语言输入；外部模型的回复单独显示并标 **外部模型表达**。模型回复不会伪装成用户语言写回去，也不冒充内核原生会说话。
 - key 只留在 DeepSeek Harness 宿主进程的内存里，本次会话有效；不会进 `localStorage`、响应、日志或 Python 进程。密码框提交后清空。没有预填的中转商或内置 relay。
-- 今天的实话：这是**开发机垂直切片**。它需要本地私有的 Python 内核 + runtime（还不在这个 GitHub 仓库里）、每个宿主一个不持久化会话、固定 seed；没有连续聊天历史。关掉会话就丢状态。公开的一键安装仍待完成。
+- **能续养了。** 0.36 起，每次发言、喂食和时钟步都会先原子保存完整内核状态、记忆、时钟和输入记录到 `~/.dsh/fisharium/newborn-v1.pkl`（本机单存档）。再次打开时选 **继续上次的大肥鱼**——不用 key；选 **重新开始一条** 并确认才会覆盖旧鱼。存档是真 full snapshot（seed、34 注册 + 5 S1 模块、事件总线、记忆、熟悉度），不是只有 summary。坏档会保留旁边并明确报错。**只能加载你自己机器的存档**：pickle 反序列化可执行代码，校验值只能查意外损坏。模型 key、provider 配置和模型回复不存档，重开要重新填 key。离线时间暂停不补算；单档；无多鱼/云同步。
+- 今天的实话：这是**开发机垂直切片**。它需要本地私有的 Python 内核 + runtime（还不在这个 GitHub 仓库里）、每个宿主一个会话、固定 seed；存档里没有完整聊天记录。公开的一键安装仍待完成。
 
 0.32 的 S1.3 规则鱼以 **旧版规则鱼** 保留，明确标注本地规则模拟、无模型、无联网。它不再被叫作白板鱼。
 
@@ -46,7 +47,7 @@
 
 ## 试玩
 
-**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.35.0/demo/index.html> —— 钉在 v0.35.0。网络慢就用同一份文件本地跑：
+**快速预览：** <https://raw.githack.com/WLXB-GC7/fisharium/v0.36.0/demo/index.html> —— 钉在 v0.36.0。网络慢就用同一份文件本地跑：
 
 ```sh
 git clone https://github.com/WLXB-GC7/fisharium
@@ -88,15 +89,19 @@ node tools/live-preview.mjs                          # 打印一个 localhost �
 
 `%USERPROFILE%\.dsh\fisharium-runtime.json` 也可以放同样的两个键（`FISHARIUM_ROOT`、`FISHARIUM_PYTHON`）给 DSH 宿主用。这里只存路径，从不存模型 key，不在仓库里。没有 runtime 时界面会写 **缺少大肥鱼运行时**，不会假装回复。真 DSH 桌面已经实测：**接入你的鱼 → 领养新生大肥鱼 → 开始养育** 后看到 `registry 34/34`、实时 ticks，并通过 host 说一句“你好”让 `tokens_heard 0 → 2`。
 
-![真内核白板鱼在无 key 状态下的开发机预览](docs/preview-whiteboard-033.webp)
+![真内核白板鱼在无 key 状态下的开发机预览](docs/preview-whiteboard-036.webp)
 
 这张预览图的聊天回复来自**本地模拟模型**——不暗示发生了付费请求；无 key 的内核状态和入字是真实的。
+
+![继续上次存档的白板鱼](docs/preview-whiteboard-resume-036.webp)
+
+0.36 起白板鱼不是“关掉就没了”：发言/喂食/时钟步之后原子写入完整内核快照（带校验和 + pickle 的单机私有档）。再次打开可以 **继续上次的大肥鱼** 或明确确认 **重新开始一条**；状态、记忆、时钟、听过的词元都接着走。模型 provider 和 key 绝不写入存档，重开需要重新填。
 
 ---
 
 ## 外部鱼，自动发现
 
-![按它自己的分组渲染的外部鱼快照——没有七系统排版](docs/preview-auto-033.webp)
+![按它自己的分组渲染的外部鱼快照——没有七系统排版](docs/preview-auto-036.webp)
 
 1. 选 **打开外部鱼 JSON · 只读**，挑一个本地 UTF-8 文件（≤2 MiB、深度 16、1 万叶子）。
 2. Fisharium 检查形状、**先过滤**像 Key、token、会话、消息、记忆、地址之类的键和分支；预览会显示分组、部件、可见字段、已隐藏、文本折叠计数。
@@ -107,17 +112,29 @@ node tools/live-preview.mjs                          # 打印一个 localhost �
 
 ---
 
-## 全身器官图（28 类结构）
+## 大肥鱼数字身体（28 类结构）
 
-在 **ABYSS → 全身 / 3D**：正背、旋转、缩放，点击或从键盘列表选器官、聚焦、按系统隔离、深度剖层滑块。它和脑镜同一套原生 WebGL 视觉语言；WebGL 失败时用同一份数据画分层二维剪影，键鼠列表仍在。
+在 **ABYSS → 全身 / 3D**：正背、旋转、缩放，点击或从键盘列表选器官、聚焦、按系统隔离、深度剖层滑块。**它不再是写实裸体人体解剖图。** 轮廓是 **大肥鱼体型** 的数字身体——圆胖的 chibi 比例、大头、小短四肢、鲸尾——里面的器官区是 **全息科技模块**：线框膜、发光电路、扫描线、冷白/青/琥珀节点，不是肉色器官图片。它是和脑镜同一套原生 WebGL 设计语言；WebGL 失败时用同一份结构画科技示意二维剪影 + 键鼠列表。
 
 - **28 类结构 / 35 个可独立选中条目**：大脑、小脑、脑干、脊髓、眼；甲状腺、松果体、肾上腺；心脏、主动脉、下腔静脉；肺、气管、膈肌；食管、肝、胃、胆囊、胰、小肠、大肠、直肠；脾；肾、输尿管、膀胱；上下肢肌群。
 - 数据绑定要诚实：**1 类直接读取**（大脑读 S4 工作空间字段）、**4 类机制类比**（松果体 ↔ S1.3 睡眠状态；心脏 ↔ S3.2 arousal；胃 ↔ S1.1 进食需求；肾上腺 ↔ S1.4 应激）、**23 类只有结构示意、不显示数字**。0 保留；缺数据就是缺。
-- 它是非临床定位示意，器官、血管与肌群都做了简化；**不是**完整人体解剖，不是医学读数，也不宣称覆盖“绝大多数器官”。群友提的八脑区只作灵感；我们没有硬凑第八区。
+- 它是 **数字生命科技示意**（“数字生命映射 · 科技示意，非临床医学解剖”）。身体不是人体解剖的声称；28 类是科技化身的功能/结构标签，不是手术级解剖，不是医学读数。群友提的八脑区只作灵感；我们没有硬凑第八区。
 
-![全身器官图](docs/preview-body-033.webp)
+![大肥鱼数字身体：圆胖鲸尾体型里的全息器官模块](docs/preview-body-036.webp)
 
 这张 28 类全身图目前仍用脑镜的旧状态投影（v1 系列 / legacy_15），还没有接上白板鱼的实时内核流。ABYSS 里的 **脑镜 / Brain lens** 继续保留：七区、37 个子系统节点、15 个器官，拖动/捏合/滚轮、完整键盘导航和 2D 回退。
+
+## 不再浅蓝打底的接入 / 新生鱼流程
+
+![深色赤铜风格的接入页，用星环标记替代卡通鱼](docs/preview-onboarding-036.webp)
+
+`接入你的鱼` 选择卡、已有鱼 guide、外部 JSON 预览、新生鱼/白板鱼创建·继续页、旧版规则鱼页统一重做为 **深色石墨 + 赤红/铜金强调** 的流程——没有大块浅蓝背景、没有青蓝玻璃面板。0.32–0.35 的浅蓝卡通小鱼 **已从构建里完全移除**，这些页面改用星环/轨道标记。原 Room HUD 不受这次换肤影响。
+
+## 手机：横屏用电脑比例
+
+![手机横屏宽度的 Fisharium Room](docs/preview-landscape-036.webp)
+
+手机**横屏**时 Fisharium 采用宽屏 Room 构图（电脑式的 HUD 排布），而不是把竖屏布局硬拉长；844×390 下整个 HUD 可见。竖屏则出现清楚、不阻塞的“请横过来”引导，页面仍可用，不强行锁方向。Chromium 视口已验；实体手机的旋转/App 外层行为仍未实测。
 
 ---
 
@@ -169,7 +186,7 @@ node tools/live-preview.mjs                          # 打印一个 localhost �
 2. 启用 **dsh-fisharium**；侧栏会出现 **鱼境**。
 3. 白板鱼额外需要 `FISHARIUM_ROOT` / `FISHARIUM_PYTHON`（或上面的用户配置文件）指向本机 runtime；普通 Room、背景、ABYSS、脑镜/全身图和外部 JSON 模式不需要它。
 
-想让 AI 代你装？复制 [docs/AI-INSTALL.md](docs/AI-INSTALL.md) 里的提示词。Breeze Blue 声音 / 语音接入见 [docs/BREEZE-BLUE.md](docs/BREEZE-BLUE.md)。
+想让 AI 代你装？可用简版 [docs/AI-INSTALL.md](docs/AI-INSTALL.md)，或直接发粉丝群的完整版教程 [docs/FAN-GROUP-PROMPT.md](docs/FAN-GROUP-PROMPT.md)（含已有鱼/没鱼、key 与隐私、验收清单）。Breeze Blue 声音 / 语音接入见 [docs/BREEZE-BLUE.md](docs/BREEZE-BLUE.md)。
 
 ```sh
 node tools/build-client.mjs
@@ -210,6 +227,17 @@ const unregister = window.Fisharium.registerAdapter({
 
 ---
 
+## 0.36 更新
+
+- **白板鱼自动存档 / 续养**：每次动作/时钟步原子保存完整 `NewbornRuntime` 快照（seed、时钟、34 注册 + 5 S1 模块、事件总线、记忆、tokens）到 `~/.dsh/fisharium/newborn-v1.pkl`（校验和，已验证）。重开选 `继续上次的大肥鱼` 续；`重新开始一条` 需显式确认，不会误覆盖旧鱼。损坏存档被留下并明确提示。key、provider 配置、模型回复不入档；离线时间暂停；暂无多档/云同步。
+- **科技风重做，去掉浅蓝丑鱼**：接入/已有鱼/新生/白板/旧版流程改成深石墨 + 赤红/铜金；`newborn.svg` 和所有 `MEDIA.newborn` 图从构建移除。`ABYSS → 全身 / 3D` 改成 **大肥鱼数字身体**：圆胖鲸尾轮廓 + 全息科技器官模块，28 类 / 35 条、1 direct + 4 analogy + 23 structure-only 数据绑定不变，不是肉色写实器官。手机横屏用电脑比例 Room，竖屏出转屏引导。
+- **通话 P0：连续语音 + 原 Room 的镜头靠近**。CALL 不再另开舞台，而是在原 Room 展开：approach → `bust_idle`，正在听 → `bust_listen`，真实未静音播报 → `bust_speak`，挂断 → withdraw。配套更新的可选蓝尾桥加了主动开启的**连续语音**（AudioWorklet 能量 VAD、300ms 预卷、约 720ms 静音收尾、15s 强切、16k WAV 走原 voice-input 再进同一聊天；思考/播报时闭麦；队列真实 `ended` 后自动续听；可手动打断）。加入真实输入/输出 RMS、手动本机摄像头单帧、实时字幕、≥44px 触控。**仍是 P0 半双工**：没有自动 barge-in、流式 ASR/TTS、自动重连、远端视频或口型，真麦/扬声器/AEC/时延未测。见 `CODEX_CALL_P0_01.md`、[CALL_CONTRACT.md](CALL_CONTRACT.md)。
+- 测试：主检查 **959**（旧 call 测试合并），Python IPC **13** 项（两次强杀恢复、tokens 4→6→8→12），live host 重启/续养、Chromium 继续/重开、call PCM/AudioWorklet/browser、桥 voice-input、两个外部适配器全过；client/demo 重建。
+
+![原 Room 里的模拟通话：角色近景、真实电平细条、字幕和通话按钮](docs/preview-call-036.webp)
+
+*该截图用内置 mock 通话提供者（画面有 MOCK 标记），不是真模型通话；真路线是可选蓝尾桥。听/说/横竖屏/无摄像头证据在 `screens/call-p0/`。*
+
 ## 0.35 更新
 
 - **赤环莫比乌斯 V2：满屏碎片循环**：0.34 的环太静了。现在 560 块发光碎片拼成单侧莫比乌斯带，守住 26 条流光，8.5 秒开始拆开，11.1 秒旋涡，15.05 秒回卷锁定，16 秒循环；满屏（桌面宽 110% / 手机高 110%），局部暗纱保 HUD 可读。`mobius` 主题 id 与新安装默认不变，旧已保存选择不覆盖。图：`docs/preview-hud-035.webp`、`preview-mobius-035.webp`、`preview-mobius-motion-035.webp`、`preview-themes-035.webp`。
@@ -230,7 +258,7 @@ const unregister = window.Fisharium.registerAdapter({
 - 普通 Room / ABYSS / 脑镜 / 全身图 / 外部 JSON 路径不发外部网络请求。外部 JSON 只在本地页面内存里，不上传、不写回。
 - **白板鱼**是例外：你配置 provider 后，它把你的一句话和一小段公开状态摘要发给你选的 HTTPS 服务商。不向模型发送 key、记忆记录或文件路径。key 只在宿主进程内存中、本次会话有效；浏览器存储、响应、日志、Python 进程都拿不到。
 - 这需要可信的单用户桌面环境。它不防同源恶意代码、浏览器扩展或开发者工具；不要在共享的不信任机器上用。
-- 白板鱼会话**不持久化**。关闭页面或停用插件，Python 进程停止。旧 S1.3 规则鱼只在 `fisharium.newborn.v1` 里存它的规则状态。
+- 白板鱼会把内核快照**自动保存**到 `~/.dsh/fisharium/newborn-v1.pkl`（单档、校验和、原子替换）。重开可继续；文件可能含听过的词元，请保护用户目录；**切勿导入不可信存档**（pickle 反序列化可执行代码）。模型 provider/key/回复不在存档里；离线时间暂停。旧 S1.3 规则鱼仍只在 `fisharium.newborn.v1` 里存规则状态。
 - 声音、麦克风、摄像头仍是可选的外部桥，不会被偷偷打开。`optional/` 的参考桥是本地示例，不是通用包。
 - 仓库没有 API key、token 或私钥。我们找到并删除了 optional 桥里的作者本机默认路径；公共历史里仍有旧提交作者邮箱。optional 里的支持二维码是**微信收款码（自愿支持）**，不是凭据。
 

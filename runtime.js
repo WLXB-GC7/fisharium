@@ -19,13 +19,20 @@ function runtimeEnvironment() {
   return { cwd, python }
 }
 
+export function savePath() {
+  return join(homedir(), '.dsh', 'fisharium', 'newborn-v1.pkl')
+}
+
 export function startRuntime(onStop, timeout = 5000) {
   const { cwd, python } = runtimeEnvironment()
   const { SystemRoot } = process.env
   if (!isAbsolute(cwd || '') || !isAbsolute(python || '')) throw Error('INSTALL')
   const child = spawn(python, ['-I', '-B', '-X', 'utf8', '-u', '-c',
     "import sys,runpy;sys.path.insert(0,'.');runpy.run_module('fish_runtime.ipc',run_name='__main__')"],
-    { cwd, windowsHide: true, shell: false, env: SystemRoot ? { SystemRoot } : {},
+    { cwd, windowsHide: true, shell: false, env: {
+      ...(SystemRoot ? { SystemRoot } : {}),
+      [process.platform === 'win32' ? 'USERPROFILE' : 'HOME']: homedir()
+    },
       stdio: ['pipe', 'pipe', 'pipe'] })
   // Drain continuously, report only the first chunk size in each phase.
   let started = false, lastCategory
@@ -66,7 +73,10 @@ export function startRuntime(onStop, timeout = 5000) {
     clearTimeout(timer)
     const task = pending
     pending = null
-    if (message.error === 'INPUT') task.reject(Error('INPUT'))
+    if (task.id === 0 && message.store !== 1) {
+      task.reject(Error('PROTOCOL'))
+      stop('PROTOCOL')
+    } else if (['INPUT','EXISTS','MISSING','STORE','BUSY'].includes(message.error)) task.reject(Error(message.error))
     else if (message.error) { task.reject(Error('KERNEL')); stop('KERNEL') }
     else {
       if (task.id === 0) started = true
@@ -85,10 +95,11 @@ export function startRuntime(onStop, timeout = 5000) {
   // Serialize reads and ticks with inputs. Reject excess work instead of
   // buffering an unbounded backlog from multiple simultaneous requests.
   const ready = request()
-  let tail = ready.catch(() => {}), queued = 0
+  let tail = ready.catch(() => {}), queued = 0, closing
   return {
     ready,
     request(op, text) {
+      if (closing) return Promise.reject(Error('EXIT'))
       if (queued >= 4) return Promise.reject(Error('BUSY'))
       queued++
       const task = tail.then(() => request(op, text))
@@ -97,10 +108,17 @@ export function startRuntime(onStop, timeout = 5000) {
     },
     get busy() { return !!pending || queued > 0 },
     close() {
-      if (closed) return
-      if (pending || queued) return stop()
-      force = setTimeout(() => stop(), 800)
-      request('shutdown').then(() => child.stdin.end()).catch(() => stop())
+      if (closed || closing) return closing
+      // Mutations are durable before their replies. Drain accepted work before EOF.
+      closing = tail.then(async () => {
+        if (closed) return
+        force = setTimeout(() => stop(), 800)
+        try {
+          await request('shutdown')
+          child.stdin.end()
+        } catch { stop() }
+      })
+      return closing
     }
   }
 }

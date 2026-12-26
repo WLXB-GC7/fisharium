@@ -57,7 +57,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Static) as server, sync_pla
     assert not loc('.ba-labels button').count()
     click('全身')
     click('正面')
-    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']*(.5-43/194))
+    page.mouse.click(box['x']+box['width']/2,box['y']+box['height']*(.5+18/194))
     assert loc('.ba-info h2').inner_text()=='心脏'
     assert not loc('.ba-reading').count()
     shot('heart')
@@ -77,7 +77,15 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Static) as server, sync_pla
     assert loc('.ba-list button').count()==4
     click('全身')
     page.set_viewport_size({'width':390,'height':844})
+    assert '非临床医学解剖' in loc('.ba-info').inner_text()
     shot('mobile')
+    assert loc('.ba-list button').count()==35
+    for node in loc('.ba-list button').all():
+        node.focus()
+        page.keyboard.press('Enter')
+        page.get_by_role('heading', name=node.evaluate('n=>n.childNodes[1].textContent'), exact=True).wait_for(timeout=2000)
+        page.keyboard.press('Escape')
+        page.get_by_role('heading',name='28 类结构').wait_for()
     assert loc('.ba-pane').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     page.set_viewport_size({'width':1440,'height':930})
     loc('.ba-view canvas').evaluate("c=>c.getContext('webgl').getExtension('WEBGL_lose_context').loseContext()")

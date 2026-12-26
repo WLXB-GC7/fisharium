@@ -17,7 +17,7 @@ Paste this to the assistant that can inspect your own local Breeze Blue plugin. 
 I already have Breeze Blue configured in my local AstrBot voice_on_demand plugin. I want Fisharium (dsh-fisharium) to use the same local Breeze Blue voice through a separately installed CallProvider, like optional/fisharium-call-lanwei does. Read the Fisharium CALL_CONTRACT.md and the reference bridge first. Keep my original fish/AstrBot setup untouched. Read the Breeze key/voice/url from my existing plugin at request time — don't copy the key into Fisharium, logs, prompts, localStorage or git. If the reference bridge assumes services or paths I don't have, adapt a copy for my machine and tell me exactly what is missing. Confirm that opt-in TTS works without opening the microphone or camera.
 ```
 
-For a new, no-fish whiteboard fish, speech is **not** automatic: the 0.35 whiteboard fish has an external *text* model port only and no TTS/ASR wiring yet. Do not claim that installing the Call bridge makes the whiteboard fish speak; that remains a future integration.
+For a new, no-fish whiteboard fish, speech is **not** automatic: the current whiteboard fish (0.36) has an external *text* model port only and no TTS/ASR wiring yet. Do not claim that installing the Call bridge makes the whiteboard fish speak; that remains a future integration.
 
 ## Privacy boundary
 
