@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url'
 
 /**
  * DSH Host half for @local/fisharium-call-lanwei.
- * A narrow same-origin bridge to the existing local Lanwei chat server
- * (D:\鱼屋\聊天\serve.py, http://127.0.0.1:8899). It never reads files,
+ * A narrow same-origin bridge to the user's local chat server
+ * (by default http://127.0.0.1:8899). It never reads files,
  * never writes recall records itself, never sees credentials, and is
  * loopback + same-origin + custom-header guarded. The actual /chat call
  * writes into the normal AstrBot conversation session, exactly as the
@@ -29,9 +29,9 @@ const TRANSCRIBE_ROUTE = '/api/fisharium-call/lanwei/transcribe'
 const VOICE_INPUT_ROUTE = '/api/fisharium-call/lanwei/voice-input'
 const CAMERA_ROUTE = '/api/fisharium-call/lanwei/camera'
 const VOICE_INPUT_MAX = 4 * 1024 * 1024
-const FFMPEG = process.env.FISHARIUM_FFMPEG || 'D:\\ffmpeg\\bin\\ffmpeg.exe'
+const FFMPEG = process.env.FISHARIUM_FFMPEG || 'ffmpeg'
 const CAMERA_BASE = 'http://127.0.0.1:' + (process.env.FISHARIUM_CAMERA_PORT || '8896')
-const CAMERA_PYTHON = process.env.FISHARIUM_PYTHON || 'D:\\develop\\python\\python.exe'
+const CAMERA_PYTHON = process.env.FISHARIUM_PYTHON || 'python'
 const CAMERA_SCRIPT = fileURLToPath(new URL('./tools/camera_presence.py', import.meta.url))
 const runFile = promisify(execFile)
 let cameraChild = null
@@ -41,13 +41,16 @@ const TTS_MAX_TEXT = 360
 // The user's existing AstrBot voice plugin already owns the Breeze Blue voice
 // and key. Read them at request time for this local bridge; never copy a key
 // into Fisharium's client bundle, logs, or the delivered docs.
-const BREEZE_PLUGIN = process.env.FISHARIUM_BREEZE_PLUGIN || 'D:\\大肥鱼\\astrbot\\data\\plugins\\voice_on_demand\\main.py'
+// Set FISHARIUM_BREEZE_PLUGIN to your own local voice_on_demand/main.py.
+// Never commit that file or its credentials.
+const BREEZE_PLUGIN = process.env.FISHARIUM_BREEZE_PLUGIN || ''
 const breezeCache = { at: 0, cfg: null }
 const ttsCache = new Map()
 
 function breezeConfig() {
   const now = Date.now()
   if (breezeCache.cfg && now - breezeCache.at < 30000) return breezeCache.cfg
+  if (!BREEZE_PLUGIN) { breezeCache.at = now; breezeCache.cfg = null; return null }
   try {
     const source = readFileSync(BREEZE_PLUGIN, 'utf8')
     const grab = (name) => {

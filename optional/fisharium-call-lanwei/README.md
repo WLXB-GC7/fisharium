@@ -2,7 +2,7 @@
 
 这是给 Fisharium 用的**独立真实对话 provider**，不属于 `@local/fisharium` 主包。
 
-> **这是作者本机的参考桥，不是通用开箱插件。** 它默认绑定作者的 AstrBot/鱼屋聊天（8899）、SenseVoice（8898）、`voice_on_demand` 的 Breeze Blue 配置、本机 ffmpeg 和带 OpenCV 的 Python。别的机器要先改这些地址/路径/服务，**不会因为装了主 Fisharium 就自动工作**。没有这些服务时，接通会明确失败、不会假拨号；没装或没配好时，主包的状态面板和「默认模式」仍然能用。不要把任何 key 写进这个目录或提 issue。
+> **这是给熟悉本机服务的人用的参考桥，不是通用开箱插件。** 它对接你自备的本地聊天服务、SenseVoice（8898）、`voice_on_demand` 的 Breeze Blue 配置、ffmpeg 和带 OpenCV 的 Python。地址/路径通过环境变量配，**不会因为装了主 Fisharium 就自动工作**。没有这些服务时，接通会明确失败、不会假拨号；没装或没配好时，主包的状态面板和「默认模式」仍然能用。不要把任何 key 写进这个目录或提 issue。
 
 ## 它做什么
 
@@ -19,7 +19,7 @@
 - 若她只发了图片/表情、或语音附件/转写暂时不可用，会显示一条 system 说明；不会假装有语音或文字。
 - `/chat` 是同步等待回复的；provider 在声音播放期间保持 `speaking`，音频结束（或纯文字没有音频时的可读时长）回 `connected`。等待最多 190 秒。挂断/停止会 abort fetch、停 MediaRecorder 并清 stream/timer；已送达的消息仍按 8899 正常规则留在她的记录里。
 - Host 路由只允许 loopback + 同源 + `X-Fisharium-Call: lanwei-real` 头；只转本机 8899 / 8898、ffmpeg 和 Breeze Blue TTS，不写任何自己的“记忆”，不保存 API key 到文件。
-- 依赖：本机已有 `D:\鱼屋\聊天\serve.py` 在 8899、AstrBot 在 6185、SenseVoice 在 8898、ffmpeg（默认 `D:\ffmpeg\bin\ffmpeg.exe`，可用 `FISHARIUM_FFMPEG` 改）、带 cv2/numpy 的 Python（默认 `D:\develop\python\python.exe`，可用 `FISHARIUM_PYTHON` 改）；Breeze TTS 配置从本机 `voice_on_demand` 插件读取（可用 `FISHARIUM_BREEZE_PLUGIN` 改路径）。模型来自 OpenCV Zoo 的 YuNet（MIT，见 `tools/models/SOURCE.md`）。本 provider 不启动/不修改 8899/AstrBot/SenseVoice 服务。
+- 依赖：你自己的本地聊天服务在 8899、AstrBot 在 6185、SenseVoice 在 8898、PATH 上有 ffmpeg（或设 `FISHARIUM_FFMPEG`）、带 cv2/numpy 的 Python（PATH 上有 `python` 或设 `FISHARIUM_PYTHON`）；Breeze TTS 配置从你自己的 `voice_on_demand/main.py` 读取，必须设 `FISHARIUM_BREEZE_PLUGIN`。地址见 `.env.example`。模型来自 OpenCV Zoo 的 YuNet（MIT，见 `tools/models/SOURCE.md`）。本 provider 不启动/不修改 8899/AstrBot/SenseVoice 服务。
 
 ## 安装与使用
 
