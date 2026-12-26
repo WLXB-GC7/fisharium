@@ -169,6 +169,8 @@ node tools/live-preview.mjs                          # 打印一个 localhost �
 2. 启用 **dsh-fisharium**；侧栏会出现 **鱼境**。
 3. 白板鱼额外需要 `FISHARIUM_ROOT` / `FISHARIUM_PYTHON`（或上面的用户配置文件）指向本机 runtime；普通 Room、背景、ABYSS、脑镜/全身图和外部 JSON 模式不需要它。
 
+想让 AI 代你装？复制 [docs/AI-INSTALL.md](docs/AI-INSTALL.md) 里的提示词。Breeze Blue 声音 / 语音接入见 [docs/BREEZE-BLUE.md](docs/BREEZE-BLUE.md)。
+
 ```sh
 node tools/build-client.mjs
 node tools/build-client.mjs --demo

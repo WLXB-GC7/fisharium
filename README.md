@@ -169,6 +169,8 @@ Requirements: DeepSeek Harness `0.3.0-rc.4` or newer. `dsh-fisharium` is a DSH p
 2. Enable **dsh-fisharium**; a **鱼境** entry appears in the sidebar.
 3. For the whiteboard fish, additionally set `FISHARIUM_ROOT` / `FISHARIUM_PYTHON` (or the per-user file above) to a local runtime; the ordinary Room, Backdrop, ABYSS, Brain/body atlas and external JSON modes work without it.
 
+Want an AI to do the install? Copy the prompt from [docs/AI-INSTALL.md](docs/AI-INSTALL.md). Breeze Blue voice / speech setup notes are in [docs/BREEZE-BLUE.md](docs/BREEZE-BLUE.md).
+
 ```sh
 node tools/build-client.mjs
 node tools/build-client.mjs --demo
