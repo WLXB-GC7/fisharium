@@ -1,0 +1,95 @@
+name: 🐛 Bug / It doesn't work as the README says
+description: Something breaks, shows wrong numbers, or contradicts what the README promises.
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢来报 bug。这个插件最怕的不是「不好用」，而是**报出来的数和真实状态不一致**——
+        所以下面每一项都会直接影响能不能定位。空着一项，我们只能回问一轮。
+
+        This plugin's worst failure is *showing a number that isn't what the state actually is*.
+        Every field below decides whether we can reproduce it. A blank field costs a round trip.
+
+  - type: input
+    id: keywords
+    attributes:
+      label: Search keywords / 搜索关键词
+      description: |
+        你提之前用什么词搜过 issues？把那些词写下来，后面的人就能用同样的词搜到这一条。
+        What did you search before filing this? Recording your words helps the next person find it.
+      placeholder: 白屏, 0.38.3, external fish, 状态不更新
+    validations:
+      required: true
+
+  - type: dropdown
+    id: path
+    attributes:
+      label: Which path were you in? / 你在哪条路径上
+      description: README 的 "Two ways in" 里列的四条路，选一个。
+      options:
+        - Room HUD + 数字生命房间背景 / Room HUD with a digital-life backdrop
+        - 新生大肥鱼（领养 / 继续上次） / Newborn 大肥鱼 (adopt or continue)
+        - 外部鱼 JSON（只读快照） / External fish JSON (read-only snapshot)
+        - 旧版规则鱼 / Legacy rule fish
+        - 安装或启动阶段就失败了 / It fails during install or startup
+        - Not sure / 不确定
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions / 版本
+      description: |
+        dsh 版本 + 本插件版本（Releases 页的 tag 或插件目录里的版本号）。两样都要，缺一样我们没法对齐代码。
+        dsh version **and** this plugin's version (the release tag or the version in the plugin folder).
+      placeholder: dsh 0.9.x, fisharium v0.38.3
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: 从打开它开始，一步一步写。尽量别写「然后它就不行了」。
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened vs what you expected / 实际发生了什么，你期望什么
+      description: 如果是数值不对，请把**屏幕上显示的**和你认为**真实的**都贴出来。
+    validations:
+      required: true
+
+  - type: textarea
+    id: errors
+    attributes:
+      label: Error text / 报错原文
+      description: |
+        控制台或终端里的报错，原样粘贴（别截图里的文字手打，容易丢字）。没有就写「无报错」。
+        Paste the console/terminal error verbatim; write "none" if there is no error.
+
+  - type: input
+    id: env
+    attributes:
+      label: OS + browser / 系统与浏览器
+      placeholder: macOS 15.1 / Chrome 131
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Before filing / 提之前确认
+      options:
+        - label: 我看了 README 的 Install 与 Honest limits 两节 / I read the README's Install and Honest-limits sections
+          required: true
+        - label: 我确认跑的是 Releases 里的最新版，或说明了为什么停在旧版 / I'm on the latest release, or explained why not
+          required: true
+        - label: 我用上面的关键词搜过已有 issue / I searched existing issues with the keywords above
+          required: true
