@@ -1,0 +1,15 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 装不上 / 跑不起来 —— 先看 README 的 Install 与 Honest limits
+    url: https://github.com/WLXB-GC7/fisharium#install-in-deepseek-harness
+    about: >-
+      大多数「装不上、白屏、找不到入口」都在 README 的安装步骤和已知限制里写清了。
+      看完还不行再来提 issue，那时请把 dsh 版本和报错原文一起贴上。
+      Most "won't install / blank screen / no entry" cases are answered in the README's
+      Install and Honest-limits sections. If it still fails, open an issue with your
+      dsh version and the full error text.
+  - name: 📦 版本对不上 / 想要旧版 —— 看 Releases
+    url: https://github.com/WLXB-GC7/fisharium/releases
+    about: >-
+      当前版本、更新日志、每个版本的下载都在 Releases 页；报 bug 前请先确认你跑的是不是最新版。
+      Check the latest version and changelog on Releases before reporting.
