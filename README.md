@@ -1,5 +1,7 @@
 <div align="center">
 
+
+> 📦 **最新版本 [v0.38.3](https://github.com/WLXB-GC7/fisharium/releases)** · 更新日志与下载都在 Releases 页
 # dsh-fisharium
 
 ### Teach it a signal. Then dive in to watch it learn.
