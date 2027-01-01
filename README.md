@@ -1,7 +1,5 @@
 <div align="center">
 
-
-> 📦 **最新版本 [v0.38.3](https://github.com/WLXB-GC7/fisharium/releases)** · 更新日志与下载都在 Releases 页
 # dsh-fisharium
 
 ### Teach it a signal. Then dive in to watch it learn.
@@ -17,6 +15,8 @@ The original **Room HUD** stays. Choose a digital-life backdrop behind it. Or br
 [English](README.md) · [简体中文](README.zh-CN.md) · [Try the demo](#try-the-demo) · [Quick preview](https://raw.githack.com/WLXB-GC7/fisharium/v0.38.3/demo/index.html) · [Install](#install-in-deepseek-harness) · [Bring your own fish](#bring-your-own-fish)
 
 </div>
+
+> 📦 **最新版本 [v0.38.3](https://github.com/WLXB-GC7/fisharium/releases)** · 更新日志与下载都在 Releases 页
 
 ![dsh-fisharium 0.38: the original Room HUD over the full-screen Crimson Möbius band, and its fragmented vortex phase](docs/preview-hud-035.webp)
 
